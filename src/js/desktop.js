@@ -32,7 +32,7 @@
     ];
     const RIGHT_APPS = [
         {
-            icon: null,
+            icon: "../ressources/stickers/clap.gif",
             name: "Gif",
             // Entries with `children` get a dropdown menu
             children: [

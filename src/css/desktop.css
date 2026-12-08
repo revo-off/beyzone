@@ -45,6 +45,7 @@ body {
 :where(#root img) {
     display: block;
     flex: none;
+    object-fit: contain;
 }
 
 #root {

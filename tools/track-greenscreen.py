@@ -1,6 +1,6 @@
 """Follows the green screen of the editable GIFs, for the Gif Maker.
 
-usage:  python tools/track-greenscreen.py [--preview <folder>]
+usage:  python tools/track-greenscreen.py [ids] [--preview <folder>]
 needs:  pip install pillow numpy
 
 Reads ressources/editable/catalog.json and writes, for each entry,
@@ -11,7 +11,7 @@ ressources/editable/tracks/<id>.json:
   shape     outline of the zone, in 0..1 coordinates of that reference rectangle
   start     first frame showing the green screen: imported animations begin there
   frames    one [centerX, centerY, width, height, angle] per frame, null = no zone
-Run it again after adding a GIF to the catalog.
+Without ids: the whole catalog. Normally run by update-resources.bat.
 --preview also saves one picture per GIF with the tracked rectangle drawn on it.
 """
 import json
@@ -209,7 +209,10 @@ def preview(entry, data, folder):
 def run():
     catalog = json.loads((FOLDER / "catalog.json").read_text(encoding="utf-8"))
     (FOLDER / "tracks").mkdir(exist_ok=True)
-    for entry in catalog:
+    args = sys.argv[1:]
+    if "--preview" in args:
+        del args[args.index("--preview"):][:2]
+    for entry in (e for e in catalog if not args or e["id"] in args):
         data = track(entry)
         out = FOLDER / "tracks" / f"{entry['id']}.json"
         out.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
