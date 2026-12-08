@@ -391,13 +391,22 @@
 
         const clock = h("div", { class: "xp-clock" });
 
+        // Signature next to the clock: click for the show (see party.js)
+        const credit = h("button", { class: "xp-credit", type: "button" }, "par revo.");
+        credit.addEventListener("click", () => {
+            const box = credit.getBoundingClientRect();
+            document.dispatchEvent(
+                new CustomEvent("xp:party", { detail: { x: box.left + box.width / 2, y: box.top } })
+            );
+        });
+
         const taskbar = h(
             "div",
             { class: "xp-taskbar" },
             shine("xp-shine--taskbar"),
             startButton,
             h("div", { class: "xp-taskbar__spacer" }),
-            h("div", { class: "xp-tray" }, clock)
+            h("div", { class: "xp-tray" }, credit, clock)
         );
 
         const appWindow = appDialog();
