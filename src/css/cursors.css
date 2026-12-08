@@ -23,6 +23,7 @@ body {
 #root :is(input:not([type="submit"], [type="button"], [type="checkbox"], [type="radio"]), textarea) {
     cursor: text;
 }
-#root :disabled {
+#root :disabled,
+#root [aria-disabled="true"] {
     cursor: var(--cursor-default);
 }

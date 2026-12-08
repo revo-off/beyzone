@@ -445,12 +445,15 @@
         tick();
         setInterval(tick, 15000);
 
-        // Greyed out with a padlock, and not clickable, until signed in
+        // Greyed out with a padlock until signed in. aria-disabled rather than
+        // disabled: the entry still gets hover, focus and taps to show why
         const setLocked = (locked) => {
             for (const { name } of LEFT_APPS) {
                 const button = menu.querySelector(`[data-app="${name}"]`);
-                button.disabled = locked;
-                button.title = locked ? "Connecte-toi pour y accéder" : "";
+                button.setAttribute("aria-disabled", String(locked));
+                if (locked) button.dataset.hint = "Connecte-toi pour y accéder";
+                else delete button.dataset.hint;
+                button.classList.remove("is-hinting");
             }
             if (locked) appWindow.closeApps(LEFT_APPS.map((app) => app.name));
         };
@@ -468,7 +471,17 @@
         // "Se connecter" opens the login dialog
         const login = loginDialog();
         const notice = noticeDialog();
+        let hintTimer = 0;
         menu.addEventListener("click", (event) => {
+            // Locked entry: nothing opens, the message shows (touch has no hover)
+            const locked = event.target.closest('[aria-disabled="true"]');
+            if (locked) {
+                clearTimeout(hintTimer);
+                menu.querySelectorAll(".is-hinting").forEach((b) => b.classList.remove("is-hinting"));
+                locked.classList.add("is-hinting");
+                hintTimer = setTimeout(() => locked.classList.remove("is-hinting"), 2500);
+                return;
+            }
             // An app entry opens its window
             const app = appsByName.get(event.target.closest("[data-app]")?.dataset.app);
             if (app) {
