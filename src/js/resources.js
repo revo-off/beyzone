@@ -4,14 +4,11 @@ window.BEYZONE_RESOURCES = {
         "axolotl.gif",
         "bee.gif",
         "cat.gif",
-        "clap.gif",
         "elmo.gif",
-        "GIF.png",
         "horse.png",
         "maiaclown.png",
         "marteau.gif",
-        "toupiman.gif",
-        "wand.png"
+        "toupiman.gif"
     ],
     "gifs": [
         "67Maia.gif",
