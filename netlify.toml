@@ -1,0 +1,10 @@
+# No build step: the project root is published as is, because
+# src/index.html loads its images from ../ressources/
+[build]
+  publish = "."
+
+# The page lives in src/, send the home page there
+[[redirects]]
+  from = "/"
+  to = "/src/"
+  status = 302
