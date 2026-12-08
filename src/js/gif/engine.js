@@ -1,6 +1,6 @@
-// Gif Maker engine: reads GIFs / images, puts the user content in the green
-// screen (positions computed by tools/track-greenscreen.py) and writes the GIF.
-// No interface here, see app.js.
+// GIF engine: reads GIFs / images, puts the Gif Maker content in the green
+// screen (positions computed by tools/track-greenscreen.py) and writes GIFs.
+// No interface here, see ui.js, maker.js and effect.js.
 (() => {
     "use strict";
 
@@ -250,8 +250,9 @@
     };
 
     // ---------- Encoding ----------
-    // render(i) must return the ImageData of frame i
-    const encodeGif = async ({ width, height, delays }, render, { onProgress, cancelled }) => {
+    // render(i) must return the ImageData of frame i.
+    // alpha: keep the see-through pixels (otherwise frames are taken as opaque)
+    const encodeGif = async ({ width, height, delays, alpha = false }, render, { onProgress, cancelled }) => {
         const module = await import(ENCODER);
         const { GIFEncoder, quantize, applyPalette } = module.GIFEncoder ? module : module.default;
         const gif = GIFEncoder();
@@ -265,7 +266,9 @@
             // Pixels identical to the previous frame are left transparent:
             // much lighter file
             const hole = palette.length;
-            if (previous) {
+            if (alpha) {
+                for (let n = 0; n < index.length; n++) if (data[n * 4 + 3] < 128) index[n] = hole;
+            } else if (previous) {
                 for (let n = 0, p = 0; n < index.length; n++, p += 4) {
                     if (data[p] === previous[p] && data[p + 1] === previous[p + 1] && data[p + 2] === previous[p + 2]) {
                         index[n] = hole;
@@ -275,11 +278,11 @@
             gif.writeFrame(index, width, height, {
                 palette: [...palette, [0, 0, 0]],
                 delay: delays[i],
-                transparent: Boolean(previous),
+                transparent: alpha || Boolean(previous),
                 transparentIndex: hole,
-                dispose: 1,
+                dispose: alpha ? 2 : 1, // 2: clear before the next frame
             });
-            previous = data;
+            if (!alpha) previous = data;
             onProgress((i + 1) / delays.length);
             if (i % 3 === 0) await pause();
         }

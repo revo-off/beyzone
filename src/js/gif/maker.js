@@ -5,6 +5,8 @@
     "use strict";
 
     const engine = window.BeyzoneGif;
+    const ui = window.BeyzoneUI;
+    const { h, button, rgb, fileInput, swatches } = ui;
 
     const STICKER_DIR = "../ressources/stickers/"; // relative to index.html
     const STICKERS = [
@@ -22,40 +24,18 @@
     const FONTS_URL =
         "https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Comic+Neue:wght@700" +
         "&family=Pacifico&family=Permanent+Marker&family=Press+Start+2P&display=swap";
-    const COLORS = [
-        "#ffffff", "#000000", "#808080", "#ff0000", "#ff8000", "#ffe600", "#00c000",
-        "#00c8ff", "#0040ff", "#8000ff", "#ff40a0", "#804000",
-    ];
     const DESIGN_SIDE = 800; // longest side of the editing canvas
     const MARGIN = 0.12; // room around the zone, to grab what sticks out
-    const MAX_FILE = 25 * 1024 * 1024;
-
-    const h = (tag, props = {}, ...children) => {
-        const node = document.createElement(tag);
-        for (const [key, value] of Object.entries(props)) {
-            if (value == null || value === false) continue;
-            if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-            else node.setAttribute(key, value === true ? "" : value);
-        }
-        node.append(...children.flat().filter((c) => c != null && c !== false));
-        return node;
-    };
-    const button = (label, onclick, props = {}) =>
-        h("button", { type: "button", ...props, class: `xp-win-btn ${props.class || ""}`.trim(), onclick }, label);
-    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
     function mount(container) {
-        const abort = new AbortController(); // set on close: stops async work
-        const gone = () => abort.signal.aborted;
-        let frame = 0; // requestAnimationFrame id
-        let resultUrl = null;
+        const shell = ui.shell(container, ["GIF", "Contenu", "Résultat"], "Gif Maker");
+        const { page, gone, say, fail, show } = shell;
 
         // ---------- State ----------
         let entry = null; // catalog entry picked
         let transparent = false;
         let scene = null;
         let sceneKey = ""; // entry + transparency the content was made for
-        let job = 0; // cancels an encoding when the user goes back
         let design = null; // { width, height }
         let layers = [];
         let strokes = [];
@@ -68,30 +48,6 @@
         if (!document.getElementById("gm-fonts")) {
             document.head.append(h("link", { id: "gm-fonts", rel: "stylesheet", href: FONTS_URL }));
         }
-
-        // ---------- Shell ----------
-        const stepItems = ["GIF", "Contenu", "Résultat"].map((name, i) => h("li", {}, `${i + 1}. ${name}`));
-        const status = h("p", { class: "gm__status", role: "status", hidden: true });
-        const page = h("div", { class: "gm__page" });
-        const root = h("div", { class: "gm" }, h("ol", { class: "gm__steps" }, stepItems), status, page);
-        container.append(root);
-
-        const say = (message = "") => {
-            status.textContent = message;
-            status.hidden = !message;
-        };
-        const fail = (message, error) => {
-            console.error("[Beyzone] Gif Maker :", error);
-            say(location.protocol === "file:" ? "Ouvre le site avec un serveur web (pas en double-cliquant sur le fichier)." : message);
-        };
-        const show = (step, ...content) => {
-            cancelAnimationFrame(frame);
-            job++;
-            say();
-            stepItems.forEach((item, i) => item.classList.toggle("is-current", i === step));
-            page.replaceChildren(...content);
-            page.scrollTop = 0;
-        };
 
         // ---------- Step 1: pick a GIF ----------
         let catalog = null;
@@ -144,12 +100,11 @@
         const contentStep = async () => {
             const key = `${entry.id}:${transparent}`;
             if (key !== sceneKey) {
-                show(1);
+                const current = show(1);
                 say("Préparation du GIF…");
-                const current = job;
                 try {
                     const loaded = await engine.loadScene(entry, transparent);
-                    if (gone() || current !== job) return;
+                    if (!current()) return;
                     scene = loaded;
                 } catch (error) {
                     return fail("Impossible de préparer ce GIF.", error);
@@ -186,19 +141,9 @@
         };
 
         // ---------- Layers ----------
-        function fileInput(onFile) {
-            const input = h("input", { type: "file", accept: "image/*", hidden: true });
-            input.addEventListener("change", () => {
-                const [file] = input.files;
-                input.value = ""; // the same file can be picked again
-                if (file) onFile(file);
-            });
-            return input;
-        }
-
         // cover: fills the whole zone (main picture), otherwise sticker sized
         async function addPicture(source, { cover = false } = {}) {
-            if (typeof source !== "string" && source.size > MAX_FILE) {
+            if (typeof source !== "string" && source.size > ui.MAX_FILE) {
                 say("Fichier trop lourd (25 Mo maximum).");
                 return false;
             }
@@ -328,7 +273,7 @@
                 "aria-label": "Zone de création",
                 tabindex: "0",
             });
-            const result = h("canvas", { class: "gm__canvas", width: scene.width, height: scene.height, hidden: true });
+            const result = h("canvas", { class: "gm__canvas gm__canvas--result", width: scene.width, height: scene.height, hidden: true });
             const panel = h("div", { class: "gm__panel" });
             const selection = h("div", { class: "gm__selection" });
             let dirty = true;
@@ -397,7 +342,6 @@
             };
 
             const loop = (now) => {
-                if (gone()) return;
                 const time = now % scene.duration;
                 const animated = layers.some((layer) => layer.media?.animated);
                 if (preview) {
@@ -408,7 +352,6 @@
                     drawView(now % scene.zoneDuration);
                     dirty = false;
                 }
-                frame = requestAnimationFrame(loop);
             };
 
             // ----- pointer: move, resize, rotate, pinch, draw -----
@@ -533,17 +476,8 @@
                 layers[toFront ? "push" : "unshift"](selected);
                 changed();
             };
-            const slider = (label, { min, max, step, value, text, onInput }) => {
-                const input = h("input", { type: "range", min, max, step, "aria-label": label });
-                input.value = value; // after min / max, or it gets clamped
-                const output = h("output", {}, text(value));
-                input.addEventListener("input", () => {
-                    onInput(Number(input.value));
-                    output.textContent = text(Number(input.value));
-                    changed();
-                });
-                return h("label", { class: "gm__slider" }, h("span", {}, label), input, output);
-            };
+            const slider = (label, options) =>
+                ui.slider(label, { ...options, onInput: (v) => { options.onInput(v); changed(); } });
             const settings = (layer) => {
                 // logarithmic: the middle of the slider is the original ratio
                 const stretch = (label, key) =>
@@ -610,27 +544,6 @@
             };
 
             // ----- tool panels -----
-            const swatches = (current, onPick) => {
-                const row = h("div", { class: "gm__colors" });
-                const buttons = COLORS.map((color) =>
-                    h("button", {
-                        type: "button",
-                        class: "gm__color",
-                        style: `background:${color}`,
-                        "aria-label": `Couleur ${color}`,
-                        "aria-pressed": String(color === current),
-                    })
-                );
-                const custom = h("input", { type: "color", value: current || "#ffffff", "aria-label": "Autre couleur" });
-                const pick = (color) => {
-                    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(COLORS[i] === color)));
-                    onPick(color);
-                };
-                buttons.forEach((b, i) => b.addEventListener("click", () => pick(COLORS[i])));
-                custom.addEventListener("input", () => pick(custom.value));
-                row.append(...buttons, custom);
-                return row;
-            };
             const picker = fileInput(async (file) => {
                 if (await addPicture(file, { cover: tool === "image" })) select(selected);
             });
@@ -790,7 +703,7 @@
                 h(
                     "div",
                     { class: "gm__editor" },
-                    h("div", { class: `gm__stage${background ? "" : " is-see-through"}` }, view, result),
+                    h("div", { class: "gm__stage" }, view, result),
                     h(
                         "div",
                         { class: "gm__tools" },
@@ -809,58 +722,23 @@
                 )
             );
             setTool(tool);
-            frame = requestAnimationFrame(loop);
+            shell.animate(loop);
         };
 
         // ---------- Step 3: result ----------
-        const resultStep = async () => {
-            const progress = h("progress", { max: "1", value: "0", "aria-label": "Création du GIF" });
-            const holder = h("div", { class: "gm__result" }, h("p", {}, "Création du GIF…"), progress);
-            const actions = h("div", { class: "gm__bar" }, button("Modifier", editorStep));
-            show(2, holder, actions);
-            const current = job;
-            const cancelled = () => gone() || current !== job;
-
-            let blob;
-            try {
-                await document.fonts.ready;
-                blob = await engine.encodeGif(scene, composeFrame, {
-                    onProgress: (value) => (progress.value = value),
-                    cancelled,
-                });
-            } catch (error) {
-                if (!cancelled()) fail("La création du GIF a échoué.", error);
-                return;
-            }
-            if (!blob || cancelled()) return;
-
-            if (resultUrl) URL.revokeObjectURL(resultUrl);
-            resultUrl = URL.createObjectURL(blob);
-            const name = `${entry.name}-beyzone.gif`;
-            const file = new File([blob], name, { type: "image/gif" });
-
-            holder.replaceChildren(
-                h("img", { src: resultUrl, alt: "Ton GIF", width: scene.width, height: scene.height }),
-                h("p", {}, `${(blob.size / 1024 / 1024).toFixed(1)} Mo`)
-            );
-            actions.append(
-                button("Nouveau", () => { sceneKey = ""; entry = null; pickStep(); }),
-                // phones: share sheet (save to photos, Discord…)
-                ...(navigator.canShare?.({ files: [file] })
-                    ? [button("Partager", () => navigator.share({ files: [file] }).catch(() => {}))]
-                    : []),
-                h("a", { class: "xp-win-btn xp-win-btn--default gm__download", href: resultUrl, download: name }, "Télécharger")
-            );
-        };
+        const resultStep = () =>
+            shell.result({
+                name: `${entry.name}-beyzone.gif`,
+                width: scene.width,
+                height: scene.height,
+                onEdit: editorStep,
+                onNew: () => { sceneKey = ""; entry = null; pickStep(); },
+                encode: (options) => engine.encodeGif(scene, composeFrame, options),
+            });
 
         pickStep();
 
-        return () => {
-            abort.abort();
-            cancelAnimationFrame(frame);
-            if (resultUrl) URL.revokeObjectURL(resultUrl);
-            root.remove();
-        };
+        return shell.destroy;
     }
 
     window.BEYZONE_APPS = { ...window.BEYZONE_APPS, "Gif Maker": mount };

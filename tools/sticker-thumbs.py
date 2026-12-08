@@ -2,7 +2,7 @@
 
 usage:  python tools/sticker-thumbs.py        (needs: pip install pillow)
 Run it again after adding a sticker, and add its name to STICKERS in
-src/js/gifmaker/app.js.
+src/js/gif/maker.js.
 """
 from pathlib import Path
 

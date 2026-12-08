@@ -1,4 +1,4 @@
-/* Gif Maker window content (see js/gifmaker/app.js).
+/* Content of the GIF apps windows (see js/gif/).
    Mobile first: one column, tools under the canvas; wide screens put them beside. */
 
 .gm {
@@ -170,8 +170,19 @@
     user-select: none;
 }
 /* preview of the final GIF */
-.gm__canvas:not([tabindex]) {
+.gm__canvas--result {
     width: min(100%, 38dvh);
+}
+/* any proportions, as big as the room allows */
+.gm__canvas--fit {
+    width: min(100%, 38dvh * var(--ratio));
+}
+
+/* effect buttons, two per row on phones */
+.gm__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: .375rem;
 }
 
 .gm__tools {
@@ -335,6 +346,8 @@
 .gm__result img {
     width: min(20rem, 100%, 50dvh);
     height: auto;
+    max-height: 50dvh;
+    object-fit: contain;
     border: 2px solid #0831d9;
 }
 .gm__result progress {
@@ -366,7 +379,10 @@
     .gm__canvas {
         max-height: min(65dvh, 100%);
     }
-    .gm__canvas:not([tabindex]) {
+    .gm__canvas--result {
         width: min(100%, 60dvh);
+    }
+    .gm__canvas--fit {
+        width: min(100%, 65dvh * var(--ratio));
     }
 }
