@@ -1,0 +1,459 @@
+// Windows XP desktop: shown 3 seconds after the boot screen.
+// Native JS, no framework and no build step.
+(() => {
+    "use strict";
+
+    const BOOT_DELAY = 1500;
+    const FADE_DURATION = 700;
+
+    // ---------- Data ----------
+    const asset = (name) =>
+        `https://cdn.jsdelivr.net/gh/olja-milovic/windows-xp-assets@main/assets/${name}.webp`;
+
+    const IMAGES = {
+        Avatar: asset("avatar"),
+        All_Programs: asset("all_programs"),
+        Log_Off: asset("log_off"),
+        Turn_Off: asset("turn_off"),
+    };
+
+    // Menu entries. `icon: null` draws a placeholder box:
+    // put the image URL (or an asset(...) call) in `icon` when you have it.
+    const LEFT_APPS = [
+        { icon: null, name: "Maia-card Game" },
+        { icon: null, name: "Maiakart" },
+    ];
+    const RIGHT_APPS = [
+        {
+            icon: null,
+            name: "Gif",
+            // Entries with `children` get a dropdown menu
+            children: [
+                { icon: null, name: "Gif Maker" },
+                { icon: null, name: "Gif Effect" },
+            ],
+        },
+    ];
+    const FOOTER_BUTTONS = [
+        { icon: IMAGES.Log_Off, name: "Se connecter", action: "login" },
+        { icon: IMAGES.Turn_Off, name: "Éteindre l'ordinateur", action: "shutdown" },
+    ];
+
+    // ---------- DOM helpers ----------
+    // h("div", { class: "x", onclick: fn }, child, [children], "text")
+    const h = (tag, props = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+            if (value == null || value === false) continue;
+            if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+            else node.setAttribute(key, value === true ? "" : value);
+        }
+        node.append(...children.flat().filter((c) => c != null && c !== false));
+        return node;
+    };
+
+    const img = (src, alt, height, width = height, className = "") =>
+        src
+            ? h("img", { src, alt, width, height, class: className, draggable: "false" })
+            : h("span", {
+                  class: "xp-icon-placeholder",
+                  style: `width:${width}px;height:${height}px`,
+                  "aria-hidden": "true",
+              });
+
+    // ---------- Components ----------
+    const shine = (modifier) => h("div", { class: `xp-shine ${modifier}` });
+
+    // Entries that open an app window (not the ones with a dropdown), by name
+    const appsByName = new Map();
+
+    const menuButton = (app, { size, nameClass = "" } = {}) => {
+        if (!app.submenu) appsByName.set(app.name, app);
+        return h(
+            "button",
+            {
+                class: `xp-btn ${app.className || ""}`.trim(),
+                type: "button",
+                "data-app": app.submenu ? null : app.name,
+            },
+            img(app.icon, "", size),
+            h(
+                "div",
+                { class: "xp-btn__text" },
+                h(
+                    "div",
+                    { class: nameClass },
+                    app.name,
+                    app.submenu && h("span", { class: "xp-caret", "aria-hidden": "true" })
+                ),
+                app.description && h("div", { class: "xp-btn__desc" }, app.description)
+            )
+        );
+    };
+
+    // Entry with a dropdown. Mobile first: the list opens inline under the
+    // entry; on wide screens CSS turns it into a flyout beside the menu.
+    const setSubOpen = (sub, open) => {
+        sub.classList.toggle("is-open", open);
+        sub.firstElementChild.setAttribute("aria-expanded", String(open));
+    };
+
+    const subMenu = (app, { size }) => {
+        const button = menuButton(
+            { ...app, submenu: true },
+            { size, nameClass: "is-bold xp-btn__name--split" }
+        );
+        button.setAttribute("aria-haspopup", "true");
+        button.setAttribute("aria-expanded", "false");
+
+        const sub = h(
+            "div",
+            { class: "xp-sub" },
+            button,
+            h(
+                "div",
+                { class: "xp-sub__list" },
+                app.children.map((child) => menuButton(child, { size }))
+            )
+        );
+        button.addEventListener("click", () => setSubOpen(sub, !sub.classList.contains("is-open")));
+        return sub;
+    };
+
+    const startMenu = () =>
+        h(
+            "div",
+            { class: "xp-menu" },
+            // Header
+            h(
+                "div",
+                { class: "xp-menu__header" },
+                shine("xp-shine--header"),
+                h("div", { class: "xp-avatar" }, img(IMAGES.Avatar, "Avatar", 48)),
+                h("div", { class: "xp-username" }, "Inconnu")
+            ),
+            // Body
+            h(
+                "div",
+                { class: "xp-menu__body" },
+                h("div", { class: "xp-menu__line xp-menu__line--1" }),
+                h("div", { class: "xp-menu__line xp-menu__line--2" }),
+                h(
+                    "div",
+                    { class: "xp-section xp-section--left" },
+                    LEFT_APPS.map((app) => menuButton(app, { size: 38, nameClass: "is-bold" })),
+                    h(
+                        "div",
+                        { class: "xp-section__bottom" },
+                        h("hr"),
+                        h(
+                            "button",
+                            { class: "xp-btn xp-btn--center", type: "button" },
+                            "Tous les programmes",
+                            img(IMAGES.All_Programs, "", 30, "auto", "xp-all-programs")
+                        )
+                    )
+                ),
+                h(
+                    "div",
+                    { class: "xp-section xp-section--right" },
+                    RIGHT_APPS.map((app) =>
+                        app.children
+                            ? subMenu(app, { size: 30 })
+                            : menuButton(app, { size: 30, nameClass: "is-bold" })
+                    )
+                )
+            ),
+            // Footer
+            h(
+                "div",
+                { class: "xp-menu__footer" },
+                FOOTER_BUTTONS.map(({ icon, name, action }) =>
+                    h(
+                        "button",
+                        { class: "xp-footer-btn", type: "button", "data-action": action },
+                        h("div", { class: "xp-footer-btn__inner" }, img(icon, "", 26), name)
+                    )
+                )
+            )
+        );
+
+    // Classic XP dialog. Native <dialog>: Escape, focus trap and backdrop for free.
+    // On OK it fires `xp:login` on document with { username, password }:
+    // listen to it later to call Supabase.
+    const loginDialog = () => {
+        const username = h("input", {
+            id: "xp-login-user",
+            name: "username",
+            type: "text",
+            autocomplete: "username",
+            autocapitalize: "off",
+            spellcheck: "false",
+            autofocus: true,
+        });
+        const password = h("input", {
+            id: "xp-login-pass",
+            name: "password",
+            type: "password",
+            autocomplete: "current-password",
+        });
+
+        const dialog = h("dialog", { class: "xp-dialog", "aria-labelledby": "xp-login-title" });
+        const close = () => dialog.close();
+
+        const form = h(
+            "form",
+            { class: "xp-dialog__form" },
+            h(
+                "div",
+                { class: "xp-dialog__field" },
+                h("label", { for: "xp-login-user" }, "Nom d'utilisateur :"),
+                username
+            ),
+            h(
+                "div",
+                { class: "xp-dialog__field" },
+                h("label", { for: "xp-login-pass" }, "Mot de passe :"),
+                password
+            ),
+            h(
+                "div",
+                { class: "xp-dialog__buttons" },
+                h("button", { class: "xp-win-btn xp-win-btn--default", type: "submit" }, "OK"),
+                h("button", { class: "xp-win-btn", type: "button", onclick: close }, "Annuler")
+            )
+        );
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            document.dispatchEvent(
+                new CustomEvent("xp:login", {
+                    detail: { username: username.value, password: password.value },
+                })
+            );
+            close();
+        });
+        dialog.addEventListener("close", () => form.reset());
+
+        dialog.append(titleBar("xp-login-title", "Ouvrir une session", close), form);
+        return dialog;
+    };
+
+    // Blue title bar with the red close cross, shared by the XP dialogs
+    function titleBar(id, text, onClose, { flag = true } = {}) {
+        return h(
+            "div",
+            { class: "xp-dialog__title" },
+            h(
+                "span",
+                { class: "xp-dialog__title-text", id },
+                flag && h("span", { class: "xp-start__flag", "aria-hidden": "true" }),
+                text
+            ),
+            h("button", {
+                class: "xp-dialog__close",
+                type: "button",
+                "aria-label": "Fermer",
+                onclick: onClose,
+            })
+        );
+    }
+
+    // Warning popup shown on top of the login dialog (opened right after it)
+    const noticeDialog = () => {
+        const dialog = h("dialog", {
+            class: "xp-dialog xp-dialog--notice",
+            role: "alertdialog",
+            "aria-labelledby": "xp-notice-title",
+            "aria-describedby": "xp-notice-text",
+        });
+        const close = () => dialog.close();
+
+        dialog.append(
+            titleBar("xp-notice-title", "Beyzone", close),
+            h(
+                "div",
+                { class: "xp-dialog__form" },
+                h(
+                    "div",
+                    { class: "xp-notice" },
+                    h("span", { class: "xp-notice__icon", "aria-hidden": "true" }),
+                    h(
+                        "p",
+                        { id: "xp-notice-text" },
+                        "Si vous n'avez pas déjà de compte, contacter l'administrateur par mp sur discord: revo."
+                    )
+                ),
+                h(
+                    "div",
+                    { class: "xp-dialog__buttons xp-dialog__buttons--center" },
+                    h(
+                        "button",
+                        {
+                            class: "xp-win-btn xp-win-btn--default",
+                            type: "button",
+                            autofocus: true,
+                            onclick: close,
+                        },
+                        "OK"
+                    )
+                )
+            )
+        );
+        return dialog;
+    };
+
+    // Window for an app, filling the screen above the taskbar: its icon replaces
+    // the flag in the title bar. There is only one window: opening another app
+    // drops the content of the current one, so a single app lives at a time.
+    // Non-modal (show, not showModal) so the taskbar stays usable.
+    // The content is blank for now (the apps will go in .xp-app__body).
+    const appDialog = () => {
+        const dialog = h("dialog", { class: "xp-app", "aria-labelledby": "xp-app-title" });
+        const iconSlot = h("span", { class: "xp-app__icon" });
+        const title = h("span", { id: "xp-app-title" });
+        const body = h("div", { class: "xp-app__body" });
+        let current = null;
+        const close = () => {
+            dialog.close();
+            body.replaceChildren();
+            current = null;
+        };
+        // Non-modal dialogs don't close on Escape by themselves
+        dialog.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") close();
+        });
+
+        dialog.append(
+            h(
+                "div",
+                { class: "xp-dialog__title" },
+                h("span", { class: "xp-dialog__title-text" }, iconSlot, title),
+                h("button", {
+                    class: "xp-dialog__close",
+                    type: "button",
+                    "aria-label": "Fermer",
+                    onclick: close,
+                })
+            ),
+            body
+        );
+
+        const open = (app) => {
+            if (current !== app.name) {
+                current = app.name;
+                body.replaceChildren();
+                iconSlot.replaceChildren(img(app.icon, "", 20));
+                title.textContent = app.name;
+            }
+            dialog.show();
+        };
+        return { dialog, open };
+    };
+
+    // ---------- App ----------
+    function mountDesktop(root) {
+        let menuOpen = true;
+
+        const menu = startMenu();
+
+        // Drawn in CSS (flag = SVG background), so it stays sharp at any pixel density.
+        // Hover is pure CSS; "pressed" is the .is-open class.
+        const startButton = h(
+            "button",
+            { class: "xp-start", type: "button" },
+            h("span", { class: "xp-start__flag", "aria-hidden": "true" }),
+            h("span", { class: "xp-start__label" }, "démarrer")
+        );
+
+        const clock = h("div", { class: "xp-clock" });
+
+        const taskbar = h(
+            "div",
+            { class: "xp-taskbar" },
+            shine("xp-shine--taskbar"),
+            startButton,
+            h("div", { class: "xp-taskbar__spacer" }),
+            h("div", { class: "xp-tray" }, clock)
+        );
+
+        const appWindow = appDialog();
+        const desktop = h("div", { class: "xp-desktop" }, appWindow.dialog, menu, taskbar);
+
+        const setMenuOpen = (open) => {
+            menuOpen = open;
+            menu.classList.toggle("is-closed", !open);
+            if (!open) menu.querySelectorAll(".xp-sub.is-open").forEach((sub) => setSubOpen(sub, false));
+            startButton.classList.toggle("is-open", open);
+            startButton.setAttribute("aria-expanded", String(open));
+        };
+
+        startButton.addEventListener("click", () => setMenuOpen(!menuOpen));
+
+        // Click on the empty desktop, in the app window or on the taskbar
+        // (but not Start) closes the menu
+        desktop.addEventListener("click", (event) => {
+            const { target } = event;
+            // A click outside a dropdown folds it back
+            menu.querySelectorAll(".xp-sub.is-open").forEach((sub) => {
+                if (!sub.contains(target)) setSubOpen(sub, false);
+            });
+            if (
+                target === desktop ||
+                appWindow.dialog.contains(target) ||
+                (taskbar.contains(target) && !startButton.contains(target))
+            ) {
+                setMenuOpen(false);
+            }
+        });
+
+        // Real clock, e.g. "10:56 PM"
+        const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+        const tick = () => (clock.textContent = timeFormat.format(new Date()));
+        tick();
+        setInterval(tick, 15000);
+
+        // "Se connecter" opens the login dialog
+        const login = loginDialog();
+        const notice = noticeDialog();
+        menu.addEventListener("click", (event) => {
+            // An app entry opens its window
+            const app = appsByName.get(event.target.closest("[data-app]")?.dataset.app);
+            if (app) {
+                setMenuOpen(false);
+                appWindow.open(app);
+                return;
+            }
+            const action = event.target.closest("[data-action]")?.dataset.action;
+            if (!action) return;
+            setMenuOpen(false);
+            if (action === "login") {
+                login.showModal();
+                // Opened second, so it sits on top of the login dialog
+                notice.showModal();
+            } else if (action === "shutdown") {
+                // "Éteindre l'ordinateur" -> fake virus (see virus.js)
+                document.dispatchEvent(new CustomEvent("xp:shutdown"));
+            }
+        });
+
+        root.append(desktop, login, notice);
+        setMenuOpen(true);
+    }
+
+    // ---------- Boot screen -> desktop ----------
+    const root = document.getElementById("root");
+    const boot = document.querySelector(".windows__bg");
+
+    mountDesktop(root);
+
+    // The desktop is built (and its images preloaded) behind the boot screen
+    // but can't be reached with the keyboard until the boot screen is gone.
+    root.inert = true;
+    setTimeout(() => {
+        root.inert = false;
+        if (!boot) return;
+        boot.classList.add("is-done");
+        setTimeout(() => boot.remove(), FADE_DURATION);
+    }, BOOT_DELAY);
+})();
