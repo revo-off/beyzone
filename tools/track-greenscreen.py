@@ -9,6 +9,7 @@ ressources/editable/tracks/<id>.json:
   original  the same GIF without green screen (used by the "transparent" option)
   size      reference width/height of the zone, in GIF pixels
   shape     outline of the zone, in 0..1 coordinates of that reference rectangle
+  start     first frame showing the green screen: imported animations begin there
   frames    one [centerX, centerY, width, height, angle] per frame, null = no zone
 Run it again after adding a GIF to the catalog.
 --preview also saves one picture per GIF with the tracked rectangle drawn on it.
@@ -176,8 +177,10 @@ def track(entry):
     shape = (hull - centre) / (ref_w, ref_h) + .5
 
     original = entry["name"] + ".gif"
+    start = next(i for i, r in enumerate(rects) if r)
     return {
         "key": key,
+        "start": start,
         "original": original if original != entry["file"] and (FOLDER / original).exists() else None,
         "size": [round(float(ref_w), 1), round(float(ref_h), 1)],
         "shape": [[round(float(x), 3), round(float(y), 3)] for x, y in shape],
@@ -211,7 +214,7 @@ def run():
         out = FOLDER / "tracks" / f"{entry['id']}.json"
         out.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
         tracked = sum(1 for r in data["frames"] if r)
-        print(f"{entry['id']}: zone on {tracked}/{len(data['frames'])} frames, "
+        print(f"{entry['id']}: zone on {tracked}/{len(data['frames'])} frames from frame {data['start']}, "
               f"size {data['size']}, original: {data['original']}")
         if "--preview" in sys.argv:
             preview(entry, data, sys.argv[sys.argv.index("--preview") + 1])

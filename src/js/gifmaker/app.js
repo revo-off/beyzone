@@ -222,6 +222,10 @@
                 x: design.width / 2,
                 y: design.height / 2,
                 scale,
+                stretchX: 1,
+                stretchY: 1,
+                speed: 1, // animations only
+                freeze: false, // at the end: stay on the last frame instead of looping
                 angle: 0,
                 flip: false,
             };
@@ -239,13 +243,23 @@
         };
 
         // ---------- Rendering of the user content ----------
+        // size on the canvas, stretching included
+        const boxOf = (layer) => [
+            layer.width * layer.scale * layer.stretchX,
+            layer.height * layer.scale * layer.stretchY,
+        ];
+        // time: ms since the green screen appeared
+        const frameOf = ({ media, speed, freeze }, time) => {
+            const elapsed = time * speed;
+            return media.at(freeze ? Math.min(elapsed, media.duration - 1) : elapsed);
+        };
         const drawLayer = (ctx, layer, time) => {
             ctx.save();
             ctx.translate(layer.x, layer.y);
             ctx.rotate(layer.angle);
-            ctx.scale(layer.scale * (layer.flip ? -1 : 1), layer.scale);
+            ctx.scale(layer.scale * layer.stretchX * (layer.flip ? -1 : 1), layer.scale * layer.stretchY);
             if (layer.media) {
-                ctx.drawImage(layer.media.at(time), -layer.width / 2, -layer.height / 2);
+                ctx.drawImage(frameOf(layer, time), -layer.width / 2, -layer.height / 2);
             } else {
                 ctx.font = layer.font;
                 ctx.textAlign = "center";
@@ -301,7 +315,7 @@
             repaint();
         };
         const composeFrame = (i) =>
-            scene.compose(i, renderContent(scene.starts[i]), background && rgb(background));
+            scene.compose(i, renderContent(Math.max(0, scene.starts[i] - scene.zoneStart)), background && rgb(background));
 
         // ---------- Step 2: editor ----------
         const editorStep = () => {
@@ -324,8 +338,7 @@
             const handleRadius = () => (14 * view.width) / (view.clientWidth || view.width);
             // corner used to resize / rotate, kept inside the canvas
             const handleOf = (layer) => {
-                const x = (layer.width * layer.scale) / 2;
-                const y = (layer.height * layer.scale) / 2;
+                const [x, y] = boxOf(layer).map((side) => side / 2);
                 const cos = Math.cos(layer.angle);
                 const sin = Math.sin(layer.angle);
                 const r = handleRadius();
@@ -366,8 +379,7 @@
                 ctx.stroke();
 
                 if (selected && tool !== "draw") {
-                    const w = selected.width * selected.scale;
-                    const h_ = selected.height * selected.scale;
+                    const [w, h_] = boxOf(selected);
                     ctx.save();
                     ctx.translate(selected.x, selected.y);
                     ctx.rotate(selected.angle);
@@ -393,7 +405,7 @@
                     while (i > 0 && scene.starts[i] > time) i--;
                     result.getContext("2d").putImageData(composeFrame(i), 0, 0);
                 } else if (dirty || animated) {
-                    drawView(now);
+                    drawView(now % scene.zoneDuration);
                     dirty = false;
                 }
                 frame = requestAnimationFrame(loop);
@@ -416,10 +428,8 @@
                     const dy = py - layer.y;
                     const cos = Math.cos(layer.angle);
                     const sin = Math.sin(layer.angle);
-                    return (
-                        Math.abs(dx * cos + dy * sin) <= (layer.width * layer.scale) / 2 &&
-                        Math.abs(dy * cos - dx * sin) <= (layer.height * layer.scale) / 2
-                    );
+                    const [w, h_] = boxOf(layer);
+                    return Math.abs(dx * cos + dy * sin) <= w / 2 && Math.abs(dy * cos - dx * sin) <= h_ / 2;
                 });
             const between = (a, b) => ({
                 distance: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
@@ -523,6 +533,58 @@
                 layers[toFront ? "push" : "unshift"](selected);
                 changed();
             };
+            const slider = (label, { min, max, step, value, text, onInput }) => {
+                const input = h("input", { type: "range", min, max, step, "aria-label": label });
+                input.value = value; // after min / max, or it gets clamped
+                const output = h("output", {}, text(value));
+                input.addEventListener("input", () => {
+                    onInput(Number(input.value));
+                    output.textContent = text(Number(input.value));
+                    changed();
+                });
+                return h("label", { class: "gm__slider" }, h("span", {}, label), input, output);
+            };
+            const settings = (layer) => {
+                // logarithmic: the middle of the slider is the original ratio
+                const stretch = (label, key) =>
+                    slider(label, {
+                        min: -2,
+                        max: 2,
+                        step: 0.05,
+                        value: Math.log2(layer[key]),
+                        text: (v) => `${Math.round(2 ** v * 100)} %`,
+                        onInput: (v) => (layer[key] = 2 ** v),
+                    });
+                const rows = [
+                    stretch("Largeur", "stretchX"),
+                    stretch("Hauteur", "stretchY"),
+                    button("Ratio d'origine", () => {
+                        layer.stretchX = layer.stretchY = 1;
+                        showSelection();
+                        changed();
+                    }),
+                ];
+                if (layer.media?.animated) {
+                    const ending = (label, freeze) =>
+                        button(label, () => {
+                            layer.freeze = freeze;
+                            showSelection();
+                            changed();
+                        }, { "aria-pressed": String(layer.freeze === freeze) });
+                    rows.push(
+                        slider("Vitesse", {
+                            min: 0.25,
+                            max: 4,
+                            step: 0.25,
+                            value: layer.speed,
+                            text: (v) => `× ${v}`,
+                            onInput: (v) => (layer.speed = v),
+                        }),
+                        h("div", { class: "gm__row" }, "À la fin :", ending("Boucle", false), ending("Figer", true))
+                    );
+                }
+                return h("div", { class: "gm__settings" }, rows);
+            };
             const showSelection = () => {
                 selection.replaceChildren(
                     ...(selected && tool !== "draw"
@@ -531,6 +593,7 @@
                               button("Devant", () => reorder(true)),
                               button("Derrière", () => reorder(false)),
                               button("Supprimer", remove),
+                              settings(selected),
                           ]
                         : [h("span", { class: "gm__hint" }, tool === "draw"
                               ? "Dessine directement sur la zone."
@@ -621,6 +684,8 @@
                             x: design.width / 2,
                             y: design.height / 2,
                             scale: 1,
+                            stretchX: 1,
+                            stretchY: 1,
                             angle: 0,
                             flip: false,
                         };

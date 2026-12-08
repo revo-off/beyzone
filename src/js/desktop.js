@@ -25,6 +25,7 @@
 
     // Menu entries. `icon: null` draws a placeholder box:
     // put the image URL (or an asset(...) call) in `icon` when you have it.
+    // The left column is for signed-in players only
     const LEFT_APPS = [
         { icon: null, name: "Maia-card Game" },
         { icon: null, name: "Maiakart" },
@@ -366,7 +367,11 @@
                 unmount = window.BEYZONE_APPS?.[app.name]?.(body) ?? null;
             }
         };
-        return { dialog, open };
+        // closes the window if it shows one of these apps
+        const closeApps = (names) => {
+            if (names.includes(current)) close();
+        };
+        return { dialog, open, closeApps };
     };
 
     // ---------- App ----------
@@ -431,8 +436,20 @@
         tick();
         setInterval(tick, 15000);
 
-        // Signed in or out (see auth.js): header name and session button follow
+        // Greyed out with a padlock, and not clickable, until signed in
+        const setLocked = (locked) => {
+            for (const { name } of LEFT_APPS) {
+                const button = menu.querySelector(`[data-app="${name}"]`);
+                button.disabled = locked;
+                button.title = locked ? "Connecte-toi pour y accéder" : "";
+            }
+            if (locked) appWindow.closeApps(LEFT_APPS.map((app) => app.name));
+        };
+        setLocked(true);
+
+        // Signed in or out (see auth.js): header name, session button and locks follow
         document.addEventListener("xp:session", ({ detail: { username } }) => {
+            setLocked(!username);
             menu.querySelector(".xp-username").textContent = username || GUEST_NAME;
             menu.querySelector('[data-action="login"], [data-action="logout"]').replaceWith(
                 footerButton(username ? LOGOUT_BUTTON : LOGIN_BUTTON)

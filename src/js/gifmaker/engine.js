@@ -183,6 +183,12 @@
             track.frames[i] ? keyMask(data, width, height, track.frames[i], track.key) : null
         );
 
+        // when the green screen shows up and goes away, in ms
+        const first = track.start;
+        const last = track.frames.reduce((found, rect, i) => (rect ? i : found), first);
+        const zoneStart = screen.starts[first];
+        const zoneDuration = screen.starts[last] + screen.delays[last] - zoneStart;
+
         const warp = canvasOf(width, height);
         const warpCtx = context(warp);
 
@@ -233,6 +239,8 @@
             delays: screen.delays,
             starts: screen.starts,
             duration: screen.duration,
+            zoneStart,
+            zoneDuration,
             count: screen.frames.length,
             shape: track.shape,
             size: track.size,
