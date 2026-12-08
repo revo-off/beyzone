@@ -25,21 +25,23 @@
 
     // Menu entries. `icon: null` draws a placeholder box:
     // put the image URL (or an asset(...) call) in `icon` when you have it.
+    const appIcon = (file) => `../ressources/app%20icons/${file}`;
     // The left column is for signed-in players only
     const LEFT_APPS = [
-        { icon: null, name: "Maia-card Game" },
-        { icon: null, name: "Maiakart" },
+        { icon: appIcon("maiacard.ico"), name: "Maia-card Game" },
+        { icon: appIcon("Maiakart.png"), name: "Maiakart" },
     ];
     const RIGHT_APPS = [
         {
-            icon: "../ressources/stickers/GIF.png",
+            icon: appIcon("gif.ico"),
             name: "Gif",
             // Entries with `children` get a dropdown menu
             children: [
-                { icon: "../ressources/stickers/clap.gif", name: "Gif Maker" },
-                { icon: "../ressources/stickers/wand.png", name: "Gif Effect" },
+                { icon: appIcon("gifmaker.ico"), name: "Gif Maker" },
+                { icon: appIcon("gifeffect.ico"), name: "Gif Effect" },
             ],
         },
+        { icon: appIcon("classement.ico"), name: "Classement" }, // open to everyone
     ];
     const LOGIN_BUTTON = { icon: IMAGES.Log_Off, name: "Se connecter", action: "login" };
     const LOGOUT_BUTTON = { icon: IMAGES.Sign_Out, name: "Déconnexion", action: "logout" };

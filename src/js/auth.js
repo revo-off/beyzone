@@ -17,6 +17,7 @@
     } else {
         try {
             client = window.supabase.createClient(supabaseUrl.trim(), supabaseKey.trim());
+            window.BEYZONE_DB = client; // shared with the pages (leaderboard.js)
         } catch (error) {
             console.error("[Beyzone] Configuration Supabase invalide :", error.message);
         }
