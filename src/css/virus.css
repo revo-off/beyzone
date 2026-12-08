@@ -242,10 +242,14 @@
     border: 2px dashed #000;
     animation: xp-pop .15s ease-out, xp-blink 1s steps(1) infinite;
 }
-.xp-sticker--emoji {
-    font-size: 3rem;
-    line-height: 1;
+.xp-sticker--clown {
+    line-height: 0;
     animation: xp-pop .15s ease-out, xp-bob 1.2s ease-in-out infinite alternate;
+}
+.xp-clown {
+    display: block;
+    width: min(7rem, 28vw);
+    height: auto;
 }
 .xp-sticker--bigsmiley {
     line-height: 0;

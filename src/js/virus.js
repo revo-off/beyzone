@@ -265,6 +265,7 @@
     const BEE = `${STICKER_DIR}bee.gif`;
     const TOUPIMAN = `${STICKER_DIR}toupiman.gif`; // 2.4 MB, preloaded too
     const MARTEAU = `${STICKER_DIR}marteau.gif`;
+    const CLOWN = `${STICKER_DIR}maiaclown.png`;
     const picture = (src, width, height) => () =>
         h("img", { class: "xp-feature__media", src, width, height, alt: "", draggable: "false" });
     const floatingHearts = () =>
@@ -404,6 +405,9 @@
     const axolotl = () => h("img", { class: "xp-axolotl", src: AXOLOTL, alt: "", draggable: "false" });
     const marteau = () =>
         h("img", { class: "xp-marteau", src: MARTEAU, width: 500, height: 500, alt: "", draggable: "false" });
+    // Maia the clown, shown twice in the show (see STEPS)
+    const clown = () =>
+        h("img", { class: "xp-clown", src: CLOWN, alt: "", draggable: "false" });
     const smiley = () => h("span", { class: "xp-smiley", "aria-hidden": "true" });
 
     // ---------- the show ----------
@@ -443,7 +447,7 @@
             buttons: [{ label: "OK", disabled: true }],
         }),
         sticker("fun", h("strong", {}, "Juste pour rire"), h("small", {}, "TOP SITES MARRANTS")),
-        sticker("emoji", "🧙‍♂️"),
+        sticker("clown", clown()),
         sticker("axolotl", axolotl()),
         feature({
             title: "Spectacle",
@@ -453,7 +457,7 @@
             width: "15rem",
         }),
         sticker("best", "Meilleur avec ", h("em", {}, "Amis et Famille")),
-        sticker("emoji", "🐶"),
+        sticker("clown", clown()),
         sticker("axolotl-flip", axolotl()), // second one, mirrored
         sticker("smile", smiley(), "Souriez !"),
         sticker("hate", "Je déteste les pop-ups ", h("b", {}, "✕")),
@@ -487,7 +491,7 @@
         // Pick the gif now and start loading it: Paint opens a moment later
         currentGif = pickGif();
         new Image().src = currentGif;
-        [HORSE, CAT, BEE, TOUPIMAN, MARTEAU].forEach((src) => (new Image().src = src));
+        [HORSE, CAT, BEE, TOUPIMAN, MARTEAU, CLOWN].forEach((src) => (new Image().src = src));
 
         layer = h("div", { class: "xp-virus" });
         document.getElementById("root").append(layer);
