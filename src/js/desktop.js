@@ -15,7 +15,13 @@
         All_Programs: asset("all_programs"),
         Log_Off: asset("log_off"),
         Turn_Off: asset("turn_off"),
+        // Drawn here: the asset pack has no second "session" icon
+        Sign_Out: "data:image/svg+xml," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="4" fill="#d9461f" stroke="#fff" stroke-width="1.5"/><path d="M10 6H6v12h4M10 12h9M15.5 8.5 19 12l-3.5 3.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        ),
     };
+
+    const GUEST_NAME = "Inconnu";
 
     // Menu entries. `icon: null` draws a placeholder box:
     // put the image URL (or an asset(...) call) in `icon` when you have it.
@@ -34,8 +40,10 @@
             ],
         },
     ];
+    const LOGIN_BUTTON = { icon: IMAGES.Log_Off, name: "Se connecter", action: "login" };
+    const LOGOUT_BUTTON = { icon: IMAGES.Sign_Out, name: "Déconnexion", action: "logout" };
     const FOOTER_BUTTONS = [
-        { icon: IMAGES.Log_Off, name: "Se connecter", action: "login" },
+        LOGIN_BUTTON, // swapped with LOGOUT_BUTTON once signed in
         { icon: IMAGES.Turn_Off, name: "Éteindre l'ordinateur", action: "shutdown" },
     ];
 
@@ -120,6 +128,13 @@
         return sub;
     };
 
+    const footerButton = ({ icon, name, action }) =>
+        h(
+            "button",
+            { class: "xp-footer-btn", type: "button", "data-action": action },
+            h("div", { class: "xp-footer-btn__inner" }, img(icon, "", 26), name)
+        );
+
     const startMenu = () =>
         h(
             "div",
@@ -130,7 +145,7 @@
                 { class: "xp-menu__header" },
                 shine("xp-shine--header"),
                 h("div", { class: "xp-avatar" }, img(IMAGES.Avatar, "Avatar", 48)),
-                h("div", { class: "xp-username" }, "Inconnu")
+                h("div", { class: "xp-username" }, GUEST_NAME)
             ),
             // Body
             h(
@@ -168,13 +183,7 @@
             h(
                 "div",
                 { class: "xp-menu__footer" },
-                FOOTER_BUTTONS.map(({ icon, name, action }) =>
-                    h(
-                        "button",
-                        { class: "xp-footer-btn", type: "button", "data-action": action },
-                        h("div", { class: "xp-footer-btn__inner" }, img(icon, "", 26), name)
-                    )
-                )
+                FOOTER_BUTTONS.map(footerButton)
             )
         );
 
@@ -413,6 +422,14 @@
         tick();
         setInterval(tick, 15000);
 
+        // Signed in or out (see auth.js): header name and session button follow
+        document.addEventListener("xp:session", ({ detail: { username } }) => {
+            menu.querySelector(".xp-username").textContent = username || GUEST_NAME;
+            menu.querySelector('[data-action="login"], [data-action="logout"]').replaceWith(
+                footerButton(username ? LOGOUT_BUTTON : LOGIN_BUTTON)
+            );
+        });
+
         // "Se connecter" opens the login dialog
         const login = loginDialog();
         const notice = noticeDialog();
@@ -431,6 +448,8 @@
                 login.showModal();
                 // Opened second, so it sits on top of the login dialog
                 notice.showModal();
+            } else if (action === "logout") {
+                document.dispatchEvent(new CustomEvent("xp:logout"));
             } else if (action === "shutdown") {
                 // "Éteindre l'ordinateur" -> fake virus (see virus.js)
                 document.dispatchEvent(new CustomEvent("xp:shutdown"));

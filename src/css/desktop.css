@@ -126,6 +126,10 @@ body {
     box-shadow: 0 0 6px rgba(0, 0, 0, .6);
 }
 .xp-username {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-family: "MS Sans Serif", sans-serif;
     font-size: .875rem;
     line-height: 1.43;

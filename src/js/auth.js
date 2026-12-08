@@ -1,5 +1,6 @@
-// Supabase login: listens to `xp:login` (sent by the dialog in desktop.js)
-// and writes the result in the browser console.
+// Supabase login: listens to `xp:login` and `xp:logout` (sent by desktop.js),
+// answers with `xp:session` { username } (null when signed out)
+// and writes the results in the browser console.
 (() => {
     "use strict";
 
@@ -32,7 +33,7 @@
             return;
         }
 
-        const { data, error } = await client.auth.signInWithPassword({
+        const { error } = await client.auth.signInWithPassword({
             email: name + EMAIL_DOMAIN,
             password,
         });
@@ -41,19 +42,47 @@
             return;
         }
         console.log(`[Beyzone] Connexion réussie : ${name}`);
+    };
 
-        // Also checks that the table and its access rules work
+    const logout = async () => {
+        if (!client) return;
+        // "local": the player stays signed in on their other devices
+        const { error } = await client.auth.signOut({ scope: "local" });
+        if (error) console.error("[Beyzone] Déconnexion échouée :", error.message);
+        else console.log("[Beyzone] Déconnexion réussie");
+    };
+
+    // ---------- Session ----------
+    let userId = null;
+
+    const announce = (username) =>
+        document.dispatchEvent(new CustomEvent("xp:session", { detail: { username } }));
+
+    const showProfile = async (user) => {
         const profile = await client
             .from("profiles")
             .select("username, score, data")
-            .eq("id", data.user.id)
+            .eq("id", user.id)
             .single();
+        if (userId !== user.id) return; // signed out in the meantime
         if (profile.error) {
             console.error("[Beyzone] Profil illisible :", profile.error.message);
         } else {
             console.log("[Beyzone] Profil :", profile.data);
         }
+        announce(profile.data?.username || user.email.split("@")[0]);
     };
 
+    // Fires on login, logout and on page load (the session is remembered)
+    client?.auth.onAuthStateChange((_event, session) => {
+        const user = session?.user;
+        if ((user?.id ?? null) === userId) return;
+        userId = user?.id ?? null;
+        // setTimeout: Supabase calls must not be made from inside this callback
+        if (user) setTimeout(() => showProfile(user), 0);
+        else announce(null);
+    });
+
     document.addEventListener("xp:login", (event) => login(event.detail));
+    document.addEventListener("xp:logout", logout);
 })();
