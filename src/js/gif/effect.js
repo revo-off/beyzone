@@ -1,6 +1,7 @@
 // "Gif Effect" app of the start menu. Three steps: import a picture or a GIF,
 // apply effects (previewed live), get the result.
-// Applied in this order: flip, mirror, distortions, colour filter, overlay.
+// Applied in this order: flip, mirror, distortions, colour filter, shake, overlay.
+// Swirl, implosion and wave are placed by touching the preview.
 (() => {
     "use strict";
 
@@ -14,6 +15,14 @@
     const OVERLAYS = window.BEYZONE_RESOURCES?.overlays || [];
     const OVERLAY_NAMES = { rain: "Pluie" }; // others show their file name
     const FRAME_STEP = 40; // ms, frame rate of an animation with an overlay
+    const SHAKE_STEP = 50; // ms, a new position this often
+    const SHAKE_LOOP = 36; // positions before repeating (1.8 s, twice the rain)
+    const SHAKE_REACH = 0.14; // largest move, of the smallest side, at 100 %
+    // fixed "random" positions in -1..1: the preview and the GIF shake alike
+    const noise = (n) => {
+        const value = Math.sin(n * 12.9898) * 43758.5453;
+        return (value - Math.floor(value)) * 2 - 1;
+    };
     const MAX_FRAMES = 150;
 
     const TRANSFORMS = [
@@ -34,6 +43,14 @@
         ["implode", "Implosion"],
         ["wave", "Vague"],
     ];
+    // radius of each distortion when its zone is at 100 %
+    const RADIUS = {
+        swirl: (width, height) => Math.max(width, height) / 2,
+        implode: (width, height) => Math.min(width, height) / 2,
+        wave: (width, height) => Math.max(width, height) / 2,
+    };
+    // x, y: centre of the zone, 0..1 of the picture. size: of the zone
+    const zone = () => ({ on: false, amount: 0.5, x: 0.5, y: 0.5, size: 1 });
 
     const initial = () => ({
         flipV: false,
@@ -43,9 +60,10 @@
         filter: null,
         color: "#ff40a0",
         strength: 1,
-        swirl: { on: false, amount: 0.5 },
-        implode: { on: false, amount: 0.5 },
-        wave: { on: false, amount: 0.5 },
+        swirl: zone(),
+        implode: zone(),
+        wave: zone(),
+        shake: { on: false, amount: 0.5 },
         overlay: null, // file name
     });
 
@@ -58,8 +76,14 @@
         const map = new Float32Array(width * height * 2);
         const cx = width / 2;
         const cy = height / 2;
-        const swirlRadius = Math.max(width, height) / 2;
-        const implodeRadius = Math.min(width, height) / 2;
+        const placed = (id) => ({
+            x: fx[id].x * width,
+            y: fx[id].y * height,
+            radius: RADIUS[id](width, height) * fx[id].size,
+        });
+        const swirl = placed("swirl");
+        const implode = placed("implode");
+        const wave = placed("wave");
 
         for (let row = 0, n = 0; row < height; row++) {
             for (let column = 0; column < width; column++) {
@@ -67,28 +91,33 @@
                 let x = column + 0.5;
                 let y = row + 0.5;
                 if (fx.wave.on) {
-                    y += fx.wave.amount * height * 0.09 * Math.sin((x / width) * Math.PI * 6);
+                    const r = Math.hypot(x - wave.x, y - wave.y);
+                    if (r < wave.radius) {
+                        // fades out near the edge of the zone
+                        const weight = Math.min(1, (wave.radius - r) / (wave.radius * 0.35));
+                        y += weight * fx.wave.amount * height * 0.09 * Math.sin((x / width) * Math.PI * 6);
+                    }
                 }
                 if (fx.implode.on) {
-                    const dx = x - cx;
-                    const dy = y - cy;
+                    const dx = x - implode.x;
+                    const dy = y - implode.y;
                     const r = Math.hypot(dx, dy);
-                    if (r > 0 && r < implodeRadius) {
-                        const scale = Math.sin((Math.PI * r) / (2 * implodeRadius)) ** -fx.implode.amount;
-                        x = cx + dx * scale;
-                        y = cy + dy * scale;
+                    if (r > 0 && r < implode.radius) {
+                        const scale = Math.sin((Math.PI * r) / (2 * implode.radius)) ** -fx.implode.amount;
+                        x = implode.x + dx * scale;
+                        y = implode.y + dy * scale;
                     }
                 }
                 if (fx.swirl.on) {
-                    const dx = x - cx;
-                    const dy = y - cy;
+                    const dx = x - swirl.x;
+                    const dy = y - swirl.y;
                     const r = Math.hypot(dx, dy);
-                    if (r < swirlRadius) {
-                        const angle = fx.swirl.amount * Math.PI * 2 * (1 - r / swirlRadius) ** 2;
+                    if (r < swirl.radius) {
+                        const angle = fx.swirl.amount * Math.PI * 2 * (1 - r / swirl.radius) ** 2;
                         const cos = Math.cos(angle);
                         const sin = Math.sin(angle);
-                        x = cx + dx * cos - dy * sin;
-                        y = cy + dx * sin + dy * cos;
+                        x = swirl.x + dx * cos - dy * sin;
+                        y = swirl.y + dx * sin + dy * cos;
                     }
                 }
                 if (fx.mirrorH && x > cx) x = width - x; // left half copied to the right
@@ -171,6 +200,8 @@
         let fx = initial();
         let tab = "transform";
         let work = null; // canvas where the frames are computed
+        let target = null; // distortion moved by touching the preview
+        const shakeStep = (time) => Math.floor((time + 1) / SHAKE_STEP) % SHAKE_LOOP;
         let map; // undefined = to compute again
 
         // Draws the result at a given time into `work`
@@ -184,11 +215,23 @@
             const data = map ? remap(image.data, map, width, height) : image.data;
             recolour(data, fx);
             ctx.putImageData(new ImageData(data, width, height), 0, 0);
+            if (fx.shake.on) {
+                // the picture jumps around, leaving see-through edges
+                const reach = fx.shake.amount * SHAKE_REACH * Math.min(width, height);
+                const step = shakeStep(time);
+                const copy = engine.canvasOf(width, height);
+                copy.getContext("2d").drawImage(work, 0, 0);
+                ctx.clearRect(0, 0, width, height);
+                ctx.drawImage(copy, Math.round(noise(step + 1) * reach), Math.round(noise(step + 101) * reach));
+            }
             if (overlay()) {
+                // when shaking, the overlay must not fill the see-through edges
+                ctx.globalCompositeOperation = fx.shake.on ? "source-atop" : "source-over";
                 const drop = overlay().at(time);
                 const scale = Math.max(width / drop.width, height / drop.height); // covers
                 ctx.drawImage(drop, (width - drop.width * scale) / 2, (height - drop.height * scale) / 2,
                     drop.width * scale, drop.height * scale);
+                ctx.globalCompositeOperation = "source-over";
             }
             return work;
         };
@@ -196,11 +239,16 @@
         // Frames of the exported GIF
         const timeline = () => {
             const layer = overlay();
-            if (!layer?.animated) return { delays: source.delays, times: source.starts };
-            // still picture: the animation is the overlay's
-            if (!source.animated) return { delays: layer.delays, times: layer.starts };
-            const count = Math.min(MAX_FRAMES, Math.max(1, Math.round(source.duration / FRAME_STEP)));
-            const delay = source.duration / count;
+            const shaking = fx.shake.on;
+            if (!shaking && !layer?.animated) return { delays: source.delays, times: source.starts };
+            // still picture: the animation is the overlay's, or the shake loop
+            if (!source.animated && !shaking) return { delays: layer.delays, times: layer.starts };
+
+            const step = shaking ? SHAKE_STEP : FRAME_STEP;
+            const count = source.animated
+                ? Math.min(MAX_FRAMES, Math.max(1, Math.round(source.duration / step)))
+                : SHAKE_LOOP;
+            const delay = source.animated ? source.duration / count : step;
             return {
                 delays: Array(count).fill(Math.round(delay)),
                 times: Array.from({ length: count }, (_, i) => i * delay),
@@ -291,21 +339,42 @@
                           ]
                         : []),
                 ],
-                distort: () => [
-                    h("div", { class: "gm__options" }, DISTORTIONS.map(([id, label]) =>
-                        toggle(label, fx[id].on, () => {
-                            fx[id].on = !fx[id].on;
-                            changed(true);
-                            openTab(tab);
-                        })
-                    )),
-                    ...DISTORTIONS.filter(([id]) => fx[id].on).map(([id, label]) =>
+                distort: () => {
+                    const active = DISTORTIONS.filter(([id]) => fx[id].on);
+                    if (!fx[target]?.on) target = active[0]?.[0] || null;
+                    const amount = (id, label) =>
                         ui.slider(label, {
                             min: 0.05, max: 1, step: 0.05, value: fx[id].amount, text: percent,
-                            onInput: (v) => { fx[id].amount = v; changed(true); },
-                        })
-                    ),
-                ],
+                            onInput: (v) => { fx[id].amount = v; target = id === "shake" ? target : id; changed(id !== "shake"); },
+                        });
+                    return [
+                        h("div", { class: "gm__options" },
+                            DISTORTIONS.map(([id, label]) =>
+                                toggle(label, fx[id].on, () => {
+                                    fx[id].on = !fx[id].on;
+                                    if (fx[id].on) target = id;
+                                    changed(true);
+                                    openTab(tab);
+                                })
+                            ),
+                            toggle("Tremblement", fx.shake.on, () => {
+                                fx.shake.on = !fx.shake.on;
+                                changed();
+                                openTab(tab);
+                            })
+                        ),
+                        active.length > 0 &&
+                            h("p", { class: "gm__hint" }, "Touche ou glisse sur l'image pour placer l'effet."),
+                        ...active.flatMap(([id, label]) => [
+                            amount(id, label),
+                            ui.slider("↳ Zone", {
+                                min: 0.2, max: 2, step: 0.05, value: fx[id].size, text: percent,
+                                onInput: (v) => { fx[id].size = v; target = id; changed(true); },
+                            }),
+                        ]),
+                        fx.shake.on && amount("shake", "Tremblement"),
+                    ].filter(Boolean);
+                },
                 overlay: () => [
                     h("div", { class: "gm__options" }, OVERLAYS.map((file) => {
                         const name = file.replace(/\.[^.]*$/, "");
@@ -336,6 +405,75 @@
                 tab = id;
                 tabs.forEach((item, i) => item.setAttribute("aria-pressed", String(TABS[i][0] === id)));
                 panel.replaceChildren(...panels[id]());
+                settings++; // the zones show or hide with the tab
+            };
+
+            // ----- placing the distortions -----
+            const placing = () => tab === "distort" && target && fx[target].on;
+            const position = (event) => {
+                const box = view.getBoundingClientRect();
+                const clamp = (v) => Math.min(1, Math.max(0, v));
+                return [clamp((event.clientX - box.left) / box.width), clamp((event.clientY - box.top) / box.height)];
+            };
+            let dragging = false;
+            const moveTo = ([x, y]) => {
+                fx[target].x = x;
+                fx[target].y = y;
+                changed(true);
+            };
+            view.addEventListener("pointerdown", (event) => {
+                if (!placing()) return;
+                event.preventDefault();
+                try {
+                    view.setPointerCapture(event.pointerId);
+                } catch { /* pointer already gone */ }
+                const [x, y] = position(event);
+                // starting on the centre of another effect grabs that one
+                const reach = 28;
+                const near = DISTORTIONS.map(([id]) => id)
+                    .filter((id) => fx[id].on)
+                    .map((id) => [id, Math.hypot((fx[id].x - x) * view.clientWidth, (fx[id].y - y) * view.clientHeight)])
+                    .sort((a, b) => a[1] - b[1] || (b[0] === target) - (a[0] === target))[0];
+                if (near[1] < reach) target = near[0];
+                dragging = true;
+                moveTo([x, y]);
+            });
+            view.addEventListener("pointermove", (event) => {
+                if (dragging && placing()) moveTo(position(event));
+            });
+            for (const type of ["pointerup", "pointercancel"]) {
+                view.addEventListener(type, () => (dragging = false));
+            }
+            // outline of the zones, on the preview only
+            const drawZones = (ctx) => {
+                const pixel = view.width / (view.clientWidth || view.width);
+                for (const [id, label] of DISTORTIONS) {
+                    if (!fx[id].on) continue;
+                    const x = fx[id].x * view.width;
+                    const y = fx[id].y * view.height;
+                    const colour = id === target ? "#ffe600" : "#ffffff";
+                    ctx.save();
+                    ctx.lineWidth = 1.5 * pixel;
+                    ctx.strokeStyle = colour;
+                    ctx.setLineDash([6 * pixel, 4 * pixel]);
+                    ctx.beginPath();
+                    ctx.arc(x, y, RADIUS[id](view.width, view.height) * fx[id].size, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.arc(x, y, 7 * pixel, 0, Math.PI * 2);
+                    ctx.fillStyle = colour;
+                    ctx.fill();
+                    ctx.strokeStyle = "#000";
+                    ctx.stroke();
+                    ctx.font = `700 ${11 * pixel}px Tahoma, sans-serif`;
+                    ctx.textAlign = "center";
+                    ctx.lineWidth = 3 * pixel;
+                    ctx.strokeText(label, x, y - 12 * pixel);
+                    ctx.fillStyle = colour;
+                    ctx.fillText(label, x, y - 12 * pixel);
+                    ctx.restore();
+                }
             };
 
             const current = show(
@@ -364,13 +502,14 @@
             shell.animate((now) => {
                 // redraw only when a setting or a frame changed (spares phones)
                 const next = [source.at(now), overlay()?.at(now)];
-                const key = String(settings);
+                const key = `${settings}:${fx.shake.on ? shakeStep(now) : ""}`;
                 if (key === drawn && next[0] === frames[0] && next[1] === frames[1]) return;
                 drawn = key;
                 frames = next;
                 const ctx = view.getContext("2d");
                 ctx.clearRect(0, 0, view.width, view.height);
                 ctx.drawImage(render(now), 0, 0);
+                if (tab === "distort") drawZones(ctx);
             });
         };
 
@@ -391,7 +530,7 @@
                 },
                 encode: (options) =>
                     engine.encodeGif(
-                        { width, height, delays, alpha: seeThrough },
+                        { width, height, delays, alpha: seeThrough || fx.shake.on },
                         (i) => render(times[i]).getContext("2d").getImageData(0, 0, width, height),
                         options
                     ),

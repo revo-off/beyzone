@@ -348,6 +348,7 @@
     height: auto;
     max-height: 50dvh;
     object-fit: contain;
+    background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 0 0 / 16px 16px;
     border: 2px solid #0831d9;
 }
 .gm__result progress {
