@@ -1,0 +1,340 @@
+/* Gif Maker window content (see js/gifmaker/app.js).
+   Mobile first: one column, tools under the canvas; wide screens put them beside. */
+
+.gm {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #ece9d8;
+    line-height: 1.3;
+    letter-spacing: normal;
+}
+.gm [hidden] {
+    display: none !important;
+}
+
+.gm__steps {
+    flex: none;
+    display: flex;
+    list-style: none;
+    background: #d3e5fb;
+    border-bottom: 1px solid #7a96c5;
+}
+.gm__steps li {
+    flex: 1;
+    padding: .375rem;
+    text-align: center;
+    color: #5a6d96;
+}
+.gm__steps li.is-current {
+    font-weight: 700;
+    color: #fff;
+    background: #2c5fbb;
+}
+.gm__status {
+    flex: none;
+    padding: .5rem;
+    text-align: center;
+    background: #ffffe1;
+    border-bottom: 1px solid #000;
+}
+
+.gm__page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* bottom action bar, always reachable */
+.gm__bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .5rem;
+    margin-top: auto;
+    padding: .5rem;
+    background: #ece9d8;
+    border-top: 1px solid #aca899;
+}
+.gm__bar .xp-win-btn {
+    min-width: 0;
+}
+.gm .xp-win-btn[aria-pressed="true"] {
+    background: #c1d2ee;
+    box-shadow: inset 1px 1px 3px rgba(0, 0, 0, .4);
+}
+.gm .xp-win-btn:disabled {
+    color: #a1a192;
+    border-color: #c9c7ba;
+    box-shadow: none;
+    cursor: default;
+}
+.gm__check {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 2rem;
+    margin-right: auto;
+    cursor: pointer;
+}
+.gm__check input {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+/* ---------- Step 1 ---------- */
+.gm__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: .5rem;
+    padding: .5rem;
+}
+.gm__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+    padding: .375rem;
+    background: #fff;
+    border: 2px solid #aca899;
+    border-radius: .25rem;
+}
+:where(#root) .gm__card {
+    text-align: center;
+}
+.gm__card img {
+    width: 100%;
+    height: auto;
+}
+.gm__card[aria-pressed="true"] {
+    color: #fff;
+    background: #2c5fbb;
+    border-color: #0831d9;
+}
+
+/* ---------- Step 2: choices ---------- */
+.gm__choices {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    width: min(26rem, 100%);
+    margin: auto;
+    padding: .75rem;
+}
+.gm__choice {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 6rem;
+    justify-content: center;
+    padding: 1rem;
+    background: #fff;
+    border: 2px solid #7a96c5;
+    border-radius: .375rem;
+}
+:where(#root) .gm__choice {
+    text-align: center;
+}
+.gm__choice:hover {
+    border-color: #e5a01a;
+}
+
+/* ---------- Step 2: editor ---------- */
+.gm__editor {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.gm__stage {
+    display: flex;
+    justify-content: center;
+    padding: .25rem;
+    background: #6b6b6b;
+}
+.gm__canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 38dvh;
+    height: auto;
+    outline: none;
+    /* checkerboard = nothing there */
+    background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 0 0 / 16px 16px;
+    touch-action: none; /* the fingers move the layers, not the page */
+    user-select: none;
+}
+/* preview of the final GIF */
+.gm__canvas:not([tabindex]) {
+    width: min(100%, 38dvh);
+}
+
+.gm__tools {
+    display: flex;
+    flex-direction: column;
+}
+.gm__selection {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .25rem;
+    min-height: 2.75rem;
+    padding: .25rem;
+}
+.gm__selection .xp-win-btn {
+    min-width: 0;
+    padding-inline: .5rem;
+}
+.gm__hint {
+    font-size: .75rem;
+    text-align: center;
+    color: #555;
+}
+.gm__tabs {
+    display: flex;
+    border-bottom: 1px solid #919b9c;
+}
+:where(#root) .gm__tab {
+    text-align: center;
+}
+.gm__tab {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.25rem;
+    font-size: .8rem;
+    border: 1px solid #919b9c;
+    border-bottom: 0;
+    border-radius: .25rem .25rem 0 0;
+}
+.gm__tab[aria-pressed="true"] {
+    font-weight: 700;
+    background: #fcfcfe;
+    border-top: 3px solid #ffc73c;
+}
+.gm__panel {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .5rem;
+    background: #fcfcfe;
+}
+.gm__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.gm__row input[type="range"] {
+    flex: 1;
+    min-height: 2rem;
+}
+.gm__input {
+    flex: 1;
+    min-width: 0;
+    height: 2.25rem;
+    padding: .25rem .375rem;
+    font: inherit;
+    font-size: 1rem; /* 16px: keeps iOS from zooming on focus */
+    background: #fff;
+    border: 1px solid #7f9db9;
+}
+
+/* one line, scrolled with the finger */
+.gm__fonts,
+.gm__stickers {
+    display: flex;
+    gap: .375rem;
+    padding-bottom: .25rem;
+    overflow-x: auto;
+}
+.gm__fonts .xp-win-btn,
+.gm__stickers > * {
+    flex: none;
+}
+.gm__fonts .xp-win-btn {
+    min-width: 0;
+}
+.gm__sticker {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    background: #fff;
+    border: 1px solid #7a96c5;
+    border-radius: .25rem;
+}
+.gm__sticker img {
+    max-width: 3.5rem;
+    max-height: 3.5rem;
+}
+
+.gm__colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+.gm__color,
+.gm__colors input[type="color"] {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid #555;
+}
+.gm__color[aria-pressed="true"] {
+    outline: 3px solid #2c5fbb;
+    outline-offset: -1px;
+    box-shadow: inset 0 0 0 3px #fff;
+}
+
+/* ---------- Step 3 ---------- */
+.gm__result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    margin: auto;
+    padding: 1rem;
+}
+.gm__result img {
+    width: min(20rem, 100%, 50dvh);
+    height: auto;
+    border: 2px solid #0831d9;
+}
+.gm__result progress {
+    width: min(16rem, 70vw);
+}
+.gm__download {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+/* ---------- Wide screens: canvas left, tools right ---------- */
+@media (min-width: 48rem) {
+    .gm__editor {
+        flex: 1;
+        flex-direction: row;
+        min-height: 0;
+    }
+    .gm__stage {
+        flex: 1;
+        min-width: 0;
+        align-items: center;
+    }
+    .gm__tools {
+        width: 22rem;
+        overflow-y: auto;
+        border-left: 2px solid #7a96c5;
+    }
+    .gm__canvas {
+        max-height: min(65dvh, 100%);
+    }
+    .gm__canvas:not([tabindex]) {
+        width: min(100%, 60dvh);
+    }
+}

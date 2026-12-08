@@ -316,16 +316,24 @@
     // the flag in the title bar. There is only one window: opening another app
     // drops the content of the current one, so a single app lives at a time.
     // Non-modal (show, not showModal) so the taskbar stays usable.
-    // The content is blank for now (the apps will go in .xp-app__body).
+    // Apps register themselves in window.BEYZONE_APPS[name] = mount(container);
+    // mount returns a function that stops the app (timers, loops…).
+    // The other windows are blank for now.
     const appDialog = () => {
         const dialog = h("dialog", { class: "xp-app", "aria-labelledby": "xp-app-title" });
         const iconSlot = h("span", { class: "xp-app__icon" });
         const title = h("span", { id: "xp-app-title" });
         const body = h("div", { class: "xp-app__body" });
         let current = null;
+        let unmount = null;
+        const clear = () => {
+            unmount?.();
+            unmount = null;
+            body.replaceChildren();
+        };
         const close = () => {
             dialog.close();
-            body.replaceChildren();
+            clear();
             current = null;
         };
         // Non-modal dialogs don't close on Escape by themselves
@@ -349,13 +357,14 @@
         );
 
         const open = (app) => {
+            dialog.show();
             if (current !== app.name) {
                 current = app.name;
-                body.replaceChildren();
+                clear();
                 iconSlot.replaceChildren(img(app.icon, "", 20));
                 title.textContent = app.name;
+                unmount = window.BEYZONE_APPS?.[app.name]?.(body) ?? null;
             }
-            dialog.show();
         };
         return { dialog, open };
     };
