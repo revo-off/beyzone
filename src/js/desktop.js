@@ -26,11 +26,20 @@
     // Menu entries. `icon: null` draws a placeholder box:
     // put the image URL (or an asset(...) call) in `icon` when you have it.
     const appIcon = (file) => `../ressources/app%20icons/${file}`;
-    // The left column is for signed-in players only
     const LEFT_APPS = [
-        { icon: appIcon("maiacard.ico"), name: "Maia-card Game" },
+        {
+            icon: appIcon("maiacard.ico"),
+            name: "Maia-card Game",
+            children: [
+                { icon: appIcon("maiacard.ico"), name: "Paquet du jour" },
+                { icon: appIcon("collection.ico"), name: "Collection" },
+                { icon: appIcon("classement.ico"), name: "Classement" },
+            ],
+        },
         { icon: appIcon("Maiakart.png"), name: "Maiakart" },
     ];
+    // Entries for signed-in players only (the others are open to everyone)
+    const MEMBERS_ONLY = ["Paquet du jour", "Maiakart"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),
@@ -41,7 +50,6 @@
                 { icon: appIcon("gifeffect.ico"), name: "Gif Effect" },
             ],
         },
-        { icon: appIcon("classement.ico"), name: "Classement" }, // open to everyone
     ];
     const LOGIN_BUTTON = { icon: IMAGES.Log_Off, name: "Se connecter", action: "login" };
     const LOGOUT_BUTTON = { icon: IMAGES.Sign_Out, name: "Déconnexion", action: "logout" };
@@ -109,7 +117,7 @@
         sub.firstElementChild.setAttribute("aria-expanded", String(open));
     };
 
-    const subMenu = (app, { size }) => {
+    const subMenu = (app, { size, childSize = size }) => {
         const button = menuButton(
             { ...app, submenu: true },
             { size, nameClass: "is-bold xp-btn__name--split" }
@@ -124,7 +132,7 @@
             h(
                 "div",
                 { class: "xp-sub__list" },
-                app.children.map((child) => menuButton(child, { size }))
+                app.children.map((child) => menuButton(child, { size: childSize }))
             )
         );
         button.addEventListener("click", () => setSubOpen(sub, !sub.classList.contains("is-open")));
@@ -159,7 +167,11 @@
                 h(
                     "div",
                     { class: "xp-section xp-section--left" },
-                    LEFT_APPS.map((app) => menuButton(app, { size: 38, nameClass: "is-bold" })),
+                    LEFT_APPS.map((app) =>
+                        app.children
+                            ? subMenu(app, { size: 38, childSize: 30 })
+                            : menuButton(app, { size: 38, nameClass: "is-bold" })
+                    ),
                     h(
                         "div",
                         { class: "xp-section__bottom" },
@@ -450,14 +462,14 @@
         // Greyed out with a padlock until signed in. aria-disabled rather than
         // disabled: the entry still gets hover, focus and taps to show why
         const setLocked = (locked) => {
-            for (const { name } of LEFT_APPS) {
+            for (const name of MEMBERS_ONLY) {
                 const button = menu.querySelector(`[data-app="${name}"]`);
                 button.setAttribute("aria-disabled", String(locked));
                 if (locked) button.dataset.hint = "Connecte-toi pour y accéder";
                 else delete button.dataset.hint;
                 button.classList.remove("is-hinting");
             }
-            if (locked) appWindow.closeApps(LEFT_APPS.map((app) => app.name));
+            if (locked) appWindow.closeApps(MEMBERS_ONLY);
         };
         setLocked(true);
 

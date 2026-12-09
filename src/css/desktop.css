@@ -326,6 +326,10 @@ body {
 .xp-sub.is-open > .xp-sub__list {
     display: flex;
 }
+/* the left column is narrow on phones: less indent */
+.xp-section--left .xp-sub__list {
+    padding-left: .625rem;
+}
 .xp-sub.is-open > .xp-btn {
     background: #2c5fbb;
     color: #fff;
@@ -356,6 +360,10 @@ body {
     }
     .xp-sub.is-open > .xp-btn .xp-caret {
         transform: none;
+    }
+    .xp-section--left .xp-sub__list {
+        min-width: 14rem;
+        padding-left: .1875rem;
     }
 }
 

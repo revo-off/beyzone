@@ -1,0 +1,170 @@
+// Shared parts of the Maia-card Game: card list, card element with its
+// holographic tilt, and the full-size viewer. Styles in css/cards.css.
+(() => {
+    "use strict";
+
+    const FOLDER = "../ressources/cards/"; // relative to index.html
+    const GIFS = "../ressources/gifs/";
+    const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor.";
+
+    let me = null; // username of the signed-in player
+    const watchers = new Set();
+    document.addEventListener("xp:session", ({ detail }) => {
+        me = detail.username;
+        watchers.forEach((redraw) => redraw());
+    });
+
+    const h = (tag, props = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+            if (value == null || value === false) continue;
+            if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+            else node.setAttribute(key, value === true ? "" : value);
+        }
+        node.append(...children.flat().filter((c) => c != null && c !== false));
+        return node;
+    };
+    const button = (label, onclick, props = {}) =>
+        h("button", { type: "button", ...props, class: `xp-win-btn ${props.class || ""}`.trim(), onclick }, label);
+
+    // ---------- Card list ----------
+    let listPromise = null;
+    // { cardsPerPack, rarities, collections: [{ name, cards: [card] }], byId }
+    const load = () => {
+        listPromise ??= (async () => {
+            const response = await fetch(`${FOLDER}cards.json`);
+            if (!response.ok) throw new Error(`cards.json : erreur ${response.status}`);
+            const config = await response.json();
+            const byId = new Map();
+            const collections = config.collections.map(({ name, cards }) => ({
+                name,
+                // rarest first
+                cards: config.rarities.flatMap((rarity) =>
+                    (cards[rarity.id] || []).map((id) => {
+                        const card = { id, rarity, collection: name };
+                        byId.set(id, card);
+                        return card;
+                    })
+                ),
+            }));
+            return { ...config, collections, byId };
+        })().catch((error) => {
+            listPromise = null; // try again next time
+            throw error;
+        });
+        return listPromise;
+    };
+
+    const gifOf = (card) => `${GIFS}${encodeURIComponent(card.id)}.gif`;
+    const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
+
+    // ---------- Card element ----------
+    // animated: the GIF (heavy) instead of the still preview. down: back shown
+    const element = (card, { animated = false, down = false } = {}) =>
+        h(
+            "div",
+            {
+                class: `card card--${card.rarity.id}${down ? " is-down" : ""}`,
+                style: `--rarity:${card.rarity.color}`,
+            },
+            h(
+                "div",
+                { class: "card__tilt" },
+                h(
+                    "div",
+                    { class: "card__flip" },
+                    h(
+                        "div",
+                        { class: "card__face card__front" },
+                        h("div", { class: "card__name" }, card.id),
+                        h("img", {
+                            class: "card__art",
+                            src: animated ? gifOf(card) : thumbOf(card),
+                            alt: "",
+                            loading: animated ? null : "lazy",
+                            draggable: "false",
+                        }),
+                        h("p", { class: "card__text" }, LOREM),
+                        h("div", { class: "card__foot" },
+                            h("span", {}, card.rarity.label),
+                            h("span", {}, `${card.rarity.points} pts`)),
+                        h("div", { class: "card__holo" }),
+                        h("div", { class: "card__glare" })
+                    ),
+                    h("div", { class: "card__face card__back", "aria-hidden": "true" }, h("span", {}, "Maia-card"))
+                )
+            )
+        );
+
+    // Holographic effect adapted from simeydotme's CodePen (PrQKgo): the card
+    // leans towards the pointer and the two reflection layers slide with it.
+    // At rest (is-idle) it moves by itself.
+    const tilt = (node) => {
+        const move = (event) => {
+            const box = node.getBoundingClientRect();
+            const part = (v) => Math.abs(Math.floor(Math.min(1, Math.max(0, v)) * 100) - 100);
+            const px = part((event.clientX - box.left) / box.width);
+            const py = part((event.clientY - box.top) / box.height);
+            const lp = 50 + (px - 50) / 1.5;
+            const tp = 50 + (py - 50) / 1.5;
+            const vars = {
+                "--lp": `${lp}%`, // gradient
+                "--tp": `${tp}%`,
+                "--sx": `${50 + (px - 50) / 7}%`, // sparkles
+                "--sy": `${50 + (py - 50) / 7}%`,
+                "--o": (20 + Math.abs(50 - px + (50 - py)) * 1.5) / 100,
+                "--rx": `${((tp - 50) / 2) * -1}deg`,
+                "--ry": `${((lp - 50) / 1.5) * 0.5}deg`,
+            };
+            for (const [name, value] of Object.entries(vars)) node.style.setProperty(name, value);
+            node.classList.add("is-active");
+        };
+        const rest = () => {
+            node.classList.remove("is-active");
+            for (const name of ["--lp", "--tp", "--sx", "--sy", "--o", "--rx", "--ry"]) node.style.removeProperty(name);
+        };
+        node.addEventListener("pointermove", move);
+        node.addEventListener("pointerdown", move);
+        node.addEventListener("pointerleave", rest);
+        node.addEventListener("pointercancel", rest);
+        node.addEventListener("pointerup", (event) => event.pointerType !== "mouse" && rest());
+    };
+
+    // Full-size card over the page `host` (which must be position: relative)
+    const view = (host, card, note) => {
+        const node = element(card, { animated: true });
+        node.classList.add("is-idle");
+        tilt(node);
+        const close = () => layer.remove();
+        const layer = h(
+            "div",
+            { class: "cg__viewer", onclick: (event) => event.target === layer && close() },
+            node,
+            note && h("p", {}, note),
+            button("Fermer", close)
+        );
+        layer.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation(); // Escape would close the whole window
+            close();
+        });
+        host.append(layer);
+        layer.querySelector("button").focus({ preventScroll: true });
+    };
+
+    window.BeyzoneCards = {
+        h,
+        button,
+        load,
+        gifOf,
+        element,
+        tilt,
+        view,
+        me: () => me,
+        // calls redraw when the player signs in or out; returns the unsubscribe
+        watch: (redraw) => {
+            watchers.add(redraw);
+            return () => watchers.delete(redraw);
+        },
+    };
+})();

@@ -1,0 +1,316 @@
+// "Paquet du jour": one pack of 5 cards a day. The draw, the daily limit and
+// the points are all done by the database (supabase/cards.sql); this page only
+// plays the show.
+(() => {
+    "use strict";
+
+    const cards = window.BeyzoneCards;
+    const { h, button } = cards;
+
+    const BIG = ["shiny", "legendaire", "epic"]; // extra effects when revealed
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function mount(container) {
+        let alive = true;
+        let timer = 0; // countdown
+        let frame = 0; // particles
+        let particles = [];
+        let list = null;
+
+        const stage = h("div", { class: "cg__stage" });
+        const bar = h("div", { class: "cg__bar" });
+        const sky = h("canvas", { class: "cg__particles", "aria-hidden": "true" });
+        const message = h("p", { class: "cg__message", role: "status", hidden: true });
+        const root = h("div", { class: "cg cg--pack" }, message, stage, bar, sky);
+        container.append(root);
+
+        const say = (text = "") => {
+            message.textContent = text;
+            message.hidden = !text;
+        };
+
+        // ---------- Particles ----------
+        const burst = (node, colour, count, power = 1) => {
+            if (calm()) return;
+            const origin = root.getBoundingClientRect();
+            const box = node.getBoundingClientRect();
+            const x = box.left - origin.left + box.width / 2;
+            const y = box.top - origin.top + box.height / 2;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (80 + Math.random() * 380) * power;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 80,
+                    life: 0.7 + Math.random() * 0.9,
+                    size: 1.5 + Math.random() * 3.5,
+                    colour: i % 4 === 0 ? "#fff" : colour,
+                });
+            }
+            if (frame) return;
+            sky.width = root.clientWidth;
+            sky.height = root.clientHeight;
+            const ctx = sky.getContext("2d");
+            let last = performance.now();
+            const draw = (now) => {
+                const delta = Math.min(0.05, (now - last) / 1000);
+                last = now;
+                ctx.clearRect(0, 0, sky.width, sky.height);
+                particles = particles.filter((p) => (p.life -= delta) > 0);
+                for (const p of particles) {
+                    p.vy += 320 * delta;
+                    p.vx *= 1 - 1.5 * delta;
+                    p.x += p.vx * delta;
+                    p.y += p.vy * delta;
+                    ctx.globalAlpha = Math.min(1, p.life * 1.5);
+                    ctx.fillStyle = p.colour;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                frame = particles.length ? requestAnimationFrame(draw) : 0;
+                if (!frame) ctx.clearRect(0, 0, sky.width, sky.height);
+            };
+            frame = requestAnimationFrame(draw);
+        };
+
+        const flash = (colour = "#fff") => {
+            if (calm()) return;
+            const light = h("div", { class: "cg__flash", style: `--rarity:${colour}`, "aria-hidden": "true" });
+            root.append(light);
+            setTimeout(() => light.remove(), 900);
+        };
+
+        // ---------- Database ----------
+        const call = async (name) => {
+            const client = window.BEYZONE_DB;
+            if (!client) throw new Error("Supabase n'est pas configuré");
+            const { data, error } = await client.rpc(name);
+            if (error) throw new Error(error.message);
+            return data;
+        };
+        const fail = (error, retry) => {
+            console.error("[Beyzone] Paquet du jour :", error.message);
+            say("Le paquet est indisponible pour le moment.");
+            bar.replaceChildren(button("Réessayer", retry));
+        };
+
+        // ---------- Next pack ----------
+        const countdown = (seconds) => {
+            const target = Date.now() + seconds * 1000;
+            const clock = h("strong", {});
+            const tick = () => {
+                const left = Math.max(0, Math.round((target - Date.now()) / 1000));
+                const part = (n) => String(n).padStart(2, "0");
+                clock.textContent = `${part(Math.floor(left / 3600))}:${part(Math.floor(left / 60) % 60)}:${part(left % 60)}`;
+                if (!left) {
+                    clearInterval(timer);
+                    refresh();
+                }
+            };
+            clearInterval(timer);
+            timer = setInterval(tick, 1000);
+            tick();
+            return h("p", { class: "cg__next" }, "Prochain paquet dans ", clock);
+        };
+
+        // ---------- The closed pack ----------
+        const closedPack = () => {
+            say();
+            const pack = h(
+                "button",
+                { type: "button", class: "pack", "aria-label": "Ouvrir mon paquet du jour" },
+                h("span", { class: "pack__top", "aria-hidden": "true" }),
+                h("span", { class: "pack__body", "aria-hidden": "true" },
+                    h("strong", {}, "Maia-card"),
+                    h("img", { src: "../ressources/stickers/maiaclown.png", alt: "", draggable: "false" }),
+                    h("small", {}, `${list.cardsPerPack} cartes`))
+            );
+            const open = button("Ouvrir mon paquet", () => openPack(pack, open), { class: "xp-win-btn--default" });
+            pack.addEventListener("click", () => openPack(pack, open));
+            stage.replaceChildren(h("div", { class: "cg__rays", "aria-hidden": "true" }), pack);
+            bar.replaceChildren(open);
+        };
+
+        let opening = false;
+        const openPack = async (pack, trigger) => {
+            if (opening) return;
+            opening = true;
+            trigger.disabled = true;
+            say();
+            pack.classList.add("is-charging");
+            let state;
+            try {
+                // the shaking lasts at least this long
+                [state] = await Promise.all([call("open_pack"), wait(calm() ? 0 : 1700)]);
+            } catch (error) {
+                opening = false;
+                if (alive) {
+                    pack.classList.remove("is-charging");
+                    fail(error, closedPack);
+                }
+                return;
+            }
+            if (!alive) return;
+            // the GIFs load during the tear
+            for (const id of state.cards) {
+                const card = list.byId.get(id);
+                if (card) new Image().src = cards.gifOf(card);
+            }
+            pack.classList.add("is-open");
+            flash();
+            burst(pack, "#ffe27a", 170, 1.5);
+            await wait(calm() ? 0 : 800);
+            opening = false;
+            if (alive) pile(state);
+        };
+
+        // ---------- The five cards ----------
+        const effects = (node, card) => {
+            const big = BIG.includes(card.rarity.id);
+            burst(node, card.rarity.color, big ? 140 : 45, big ? 1.3 : 0.7);
+            if (!big) return;
+            flash(card.rarity.color);
+            stage.classList.add("is-shaking");
+            setTimeout(() => stage.classList.remove("is-shaking"), 600);
+        };
+        const pointsOf = (drawn) => drawn.reduce((sum, card) => sum + card.rarity.points, 0);
+        const drawnOf = (state) => state.cards.map((id) => list.byId.get(id)).filter(Boolean);
+
+        // Face-down pile: touch to turn the top card, touch again for the next
+        const pile = (state) => {
+            say();
+            const drawn = drawnOf(state);
+            let top = 0;
+            let saved = null; // promise of the state once the cards are granted
+            let turnedAt = 0;
+            const progress = h("p", { class: "cg__next", role: "status" });
+
+            const slots = drawn.map((card, i) => {
+                const node = cards.element(card, { animated: true, down: true });
+                cards.tilt(node);
+                const slot = h("button", { type: "button", class: "cg__stacked", style: `--i:${i}` }, node);
+                // a finger sliding over the card only tilts it
+                let from = null;
+                slot.addEventListener("pointerdown", (event) => (from = [event.clientX, event.clientY]));
+                slot.addEventListener("click", (event) => {
+                    const slid = from && event.detail &&
+                        Math.hypot(event.clientX - from[0], event.clientY - from[1]) > 14;
+                    if (i === top && !slid) touch();
+                });
+                return slot;
+            });
+
+            const arrange = () => {
+                slots.forEach((slot, i) => {
+                    slot.style.setProperty("--depth", i - top);
+                    slot.classList.toggle("is-top", i === top);
+                    slot.classList.toggle("is-gone", i < top);
+                    slot.tabIndex = i === top ? 0 : -1;
+                });
+                const down = slots[top].firstElementChild.classList.contains("is-down");
+                slots[top].setAttribute("aria-label", down ? `Retourner la carte ${top + 1}` : `${drawn[top].id}, ${drawn[top].rarity.label}`);
+                const action = down ? "touche pour la retourner" : top < drawn.length - 1 ? "touche pour la suivante" : "touche pour voir ton paquet";
+                progress.textContent = `Carte ${top + 1} / ${drawn.length} : ${action}`;
+            };
+
+            const touch = async () => {
+                const node = slots[top].firstElementChild;
+                if (node.classList.contains("is-down")) {
+                    node.classList.remove("is-down");
+                    turnedAt = Date.now();
+                    effects(node, drawn[top]);
+                    // once the flip is over, the card shimmers by itself
+                    setTimeout(() => node.classList.add("is-idle"), 700);
+                    // every card has been seen: they are granted now
+                    if (top === drawn.length - 1) saved = claim();
+                    arrange();
+                } else if (Date.now() - turnedAt > 450) { // not by a double tap
+                    if (top < drawn.length - 1) {
+                        top++;
+                        arrange();
+                        slots[top].focus({ preventScroll: true });
+                    } else {
+                        const done = await saved;
+                        if (done && alive) summary(done, true);
+                    }
+                }
+            };
+
+            const skip = button("Passer", async () => {
+                skip.disabled = true;
+                const done = await (saved ??= claim());
+                if (done && alive) summary(done, true);
+            });
+            stage.replaceChildren(h("div", { class: "cg__deck" }, slots));
+            bar.replaceChildren(progress, skip);
+            arrange();
+        };
+
+        // all the cards are seen: they join the collection, points are added
+        const claim = async () => {
+            try {
+                return await call("claim_pack");
+            } catch (error) {
+                if (alive) fail(error, refresh);
+                return null;
+            }
+        };
+
+        // The five cards side by side. fresh: they were just opened
+        const summary = (state, fresh = false) => {
+            say();
+            const drawn = drawnOf(state);
+            const total = pointsOf(drawn);
+            const hand = h("div", { class: "cg__hand" }, drawn.map((card, i) =>
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        class: `cg__slot${fresh ? " is-dealt" : ""}`,
+                        style: `--i:${i}`,
+                        "aria-label": `${card.id}, ${card.rarity.label}`,
+                        onclick: () => cards.view(root, card),
+                    },
+                    cards.element(card, { animated: true })
+                )
+            ));
+            stage.replaceChildren(hand);
+            bar.replaceChildren(
+                h("p", { class: `cg__gain${fresh ? " is-new" : ""}` },
+                    fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
+                countdown(state.secondsLeft)
+            );
+        };
+
+        const refresh = async () => {
+            say("Chargement…");
+            bar.replaceChildren();
+            let state;
+            try {
+                [list, state] = await Promise.all([cards.load(), call("pack_status")]);
+            } catch (error) {
+                if (alive) fail(error, refresh);
+                return;
+            }
+            if (!alive) return;
+            if (!state.cards) closedPack();
+            else if (state.claimed) summary(state);
+            else pile(state);
+        };
+
+        refresh();
+
+        return () => {
+            alive = false;
+            clearInterval(timer);
+            cancelAnimationFrame(frame);
+            root.remove();
+        };
+    }
+
+    window.BEYZONE_APPS = { ...window.BEYZONE_APPS, "Paquet du jour": mount };
+})();
