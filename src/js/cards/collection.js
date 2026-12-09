@@ -21,8 +21,13 @@
             message.textContent = text;
             message.hidden = !text;
         };
-        const total = () => list.byId.size;
+        // Secret cards (shiny) are not counted: they only show once found
+        const regular = (collection) => collection.cards.filter((card) => !card.secret);
+        const total = () => list.collections.reduce((sum, collection) => sum + regular(collection).length, 0);
+        const available = () => list.collections.filter((collection) => regular(collection).length);
         const progress = (found, max) => h("progress", { max, value: found, "aria-label": `${found} sur ${max}` });
+
+        const sameScore = (a, b) => a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
 
         // ---------- Ranking ----------
         let rankingScroll = 0;
@@ -30,7 +35,7 @@
             opened = null;
             let rank = 0;
             const rows = players.map((player, i) => {
-                if (i === 0 || player.found !== players[i - 1].found) rank = i + 1;
+                if (i === 0 || !sameScore(player, players[i - 1])) rank = i + 1;
                 const mine = player.username === cards.me();
                 return h("li", {}, h(
                     "button",
@@ -45,8 +50,13 @@
                     h("span", { class: "cg__rank" }, String(rank)),
                     h("span", { class: "cg__who" },
                         h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
-                        progress(player.found, total())),
-                    h("span", { class: "cg__count" }, `${player.found} / ${total()}`)
+                        progress(player.found, total()),
+                        h("small", { class: "cg__sub" },
+                            `${player.found} / ${total()} cartes`,
+                            player.secrets > 0 && ` · ${player.secrets} secrète${player.secrets > 1 ? "s" : ""}`)),
+                    h("span", { class: "cg__count", title: "Collections complètes" },
+                        `${player.complete} / ${available().length}`,
+                        h("small", {}, "complètes"))
                 ));
             });
             scroll.replaceChildren(
@@ -61,12 +71,19 @@
         const detail = (player) => {
             opened = player.username;
             const sections = list.collections.map((collection) => {
-                const found = collection.cards.filter((card) => player.cards[card.id]).length;
+                const own = (card) => player.cards[card.id];
+                const found = regular(collection).filter(own).length;
+                const secrets = collection.cards.filter((card) => card.secret && own(card)).length;
+                // no slot for a secret card that is not found yet
+                const shown = collection.cards.filter((card) => !card.secret || own(card));
+                if (!shown.length) return null;
                 return h(
                     "section",
                     {},
-                    h("h3", {}, `Collection ${collection.name}`, h("span", {}, `${found} / ${collection.cards.length}`)),
-                    h("div", { class: "cg__grid" }, collection.cards.map((card) => {
+                    h("h3", {}, `Collection ${collection.name}`,
+                        h("span", {}, `${found} / ${regular(collection).length}`,
+                            secrets > 0 && ` · ${secrets} secrète${secrets > 1 ? "s" : ""}`)),
+                    h("div", { class: "cg__grid" }, shown.map((card) => {
                         const count = player.cards[card.id] || 0;
                         if (!count) {
                             return h(
@@ -95,8 +112,9 @@
                 h("div", { class: "cg__head cg__head--sticky" },
                     button("← Retour", ranking),
                     h("h2", {}, player.username),
-                    h("span", { class: "cg__count" }, `${player.found} / ${total()}`)),
-                ...sections
+                    h("span", { class: "cg__count" },
+                        `${player.complete} / ${available().length}`, h("small", {}, "complètes"))),
+                ...sections.filter(Boolean)
             );
             scroll.scrollTop = 0;
         };
@@ -119,12 +137,17 @@
             if (!alive) return;
             say();
             players = rows
-                .map((row) => ({
-                    ...row,
-                    // cards removed from the list since are not counted
-                    found: Object.keys(row.cards).filter((id) => list.byId.has(id)).length,
-                }))
-                .sort((a, b) => b.found - a.found || a.username.localeCompare(b.username));
+                .map((row) => {
+                    const owned = (card) => row.cards[card.id] > 0; // cards removed from the list since are not counted
+                    return {
+                        ...row,
+                        found: list.collections.reduce((sum, c) => sum + regular(c).filter(owned).length, 0),
+                        secrets: [...list.byId.values()].filter((card) => card.secret && owned(card)).length,
+                        complete: available().filter((c) => regular(c).every(owned)).length,
+                    };
+                })
+                .sort((a, b) => b.complete - a.complete || b.found - a.found || b.secrets - a.secrets
+                    || a.username.localeCompare(b.username));
             ranking();
         };
 

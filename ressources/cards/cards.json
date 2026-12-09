@@ -1,23 +1,23 @@
 {
   "cardsPerPack": 5,
   "rarities": [
-    { "id": "shiny", "label": "Shiny", "points": 200, "rate": 0.1, "color": "#7fe6ff" },
-    { "id": "legendaire", "label": "Légendaire", "points": 100, "rate": 0.5, "color": "#ffd21f" },
-    { "id": "epic", "label": "Epic", "points": 75, "rate": 3.4, "color": "#b457ff" },
-    { "id": "tres-rare", "label": "Très rare", "points": 50, "rate": 11, "color": "#2f7bff" },
-    { "id": "rare", "label": "Rare", "points": 25, "rate": 25, "color": "#35d05a" },
-    { "id": "commune", "label": "Commune", "points": 10, "rate": 60, "color": "#a7a7a7" }
+    {"id": "shiny", "label": "Shiny", "points": 200, "rate": 0.1, "color": "#7fe6ff"},
+    {"id": "legendaire", "label": "Légendaire", "points": 100, "rate": 0.5, "color": "#ffd21f"},
+    {"id": "epic", "label": "Epic", "points": 75, "rate": 3.4, "color": "#b457ff"},
+    {"id": "tres-rare", "label": "Très rare", "points": 50, "rate": 11, "color": "#2f7bff"},
+    {"id": "rare", "label": "Rare", "points": 25, "rate": 25, "color": "#35d05a"},
+    {"id": "commune", "label": "Commune", "points": 10, "rate": 60, "color": "#a7a7a7"}
   ],
   "collections": [
     {
       "name": "Maia",
       "cards": {
-        "shiny": [],
+        "shiny": ["MaiabeyPortrait", "MaiabeyCore"],
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia"],
         "epic": ["scubaMaia", "danceMaia", "rageMaia"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia"],
-        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia"],
-        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia"]
+        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia"],
+        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia"]
       }
     },
     {
@@ -30,6 +30,73 @@
         "rare": ["duddyHoldupMaia"],
         "commune": ["duddyKOMaia"]
       }
+    },
+    {
+      "name": "Lunaris",
+      "cards": {
+        "shiny": ["Ari", "Toupiman"],
+        "legendaire": ["Astro&Ari", "Bicheman&Ari", "Myrtille"],
+        "epic": ["AriAura", "AriSovereign"],
+        "tres-rare": ["Rewind", "Sovereign"],
+        "rare": ["AriGun", "BichemanSad", "MyrtilleMort"],
+        "commune": ["CutieMan", "Jenny", "Mia", "Vadim", "Zaira", "Jeshua"]
+      }
     }
-  ]
+  ],
+  "full": ["Myrtille", "AriAura", "AriSovereign", "Rewind", "AriGun", "BichemanSad", "Jenny", "Jeshua"],
+  "art": {
+    "MaiabeyPortrait": "Maia/shiny/MaiabeyPortrait.png",
+    "MaiabeyCore": "Maia/shiny/MaiabeyCore.png",
+    "boule2feuMaia": "Maia/legendaire/boule2feuMaia.gif",
+    "holyMaia": "Maia/legendaire/holyMaia.gif",
+    "loveMaia": "Maia/legendaire/loveMaia.gif",
+    "scubaMaia": "Maia/epic/scubaMaia.gif",
+    "danceMaia": "Maia/epic/danceMaia.gif",
+    "rageMaia": "Maia/epic/rageMaia.gif",
+    "flashMaia": "Maia/tres-rare/flashMaia.gif",
+    "vouvouvouvouMaia": "Maia/tres-rare/vouvouvouvouMaia.gif",
+    "pleurMaia": "Maia/tres-rare/pleurMaia.gif",
+    "AbsoluteMaia": "Maia/rare/AbsoluteMaia.gif",
+    "euhMaia": "Maia/rare/euhMaia.gif",
+    "67Maia": "Maia/rare/67Maia.gif",
+    "pouceMaia": "Maia/rare/pouceMaia.gif",
+    "souffleCoeurMaia": "Maia/rare/souffleCoeurMaia.gif",
+    "dodoMaia": "Maia/rare/dodoMaia.gif",
+    "abrisMaia": "Maia/rare/abrisMaia.gif",
+    "pioupiouMaia": "Maia/commune/pioupiouMaia.gif",
+    "peurMaia": "Maia/commune/peurMaia.gif",
+    "oupsiMaia": "Maia/commune/oupsiMaia.gif",
+    "noMaia": "Maia/commune/noMaia.gif",
+    "mdrrrMaia": "Maia/commune/mdrrrMaia.gif",
+    "mdrrMaia": "Maia/commune/mdrrMaia.gif",
+    "hydrateMaia": "Maia/commune/hydrateMaia.gif",
+    "fuckMaia": "Maia/commune/fuckMaia.gif",
+    "scubaMaia2": "Maia/commune/scubaMaia2.gif",
+    "choqueMaia": "Maia/commune/choqueMaia.gif",
+    "dinguerieMaia": "Maia/commune/dinguerieMaia.gif",
+    "helloMaia": "Maia/commune/helloMaia.gif",
+    "ptnMaia": "Maia/commune/ptnMaia.gif",
+    "duddyHealMaia": "Duddy/legendaire/duddyHealMaia.gif",
+    "duddyQueenMaia": "Duddy/tres-rare/duddyQueenMaia.gif",
+    "duddyHoldupMaia": "Duddy/rare/duddyHoldupMaia.gif",
+    "duddyKOMaia": "Duddy/commune/duddyKOMaia.gif",
+    "Ari": "Lunaris/shiny/Ari.png",
+    "Toupiman": "Lunaris/shiny/Toupiman.gif",
+    "Astro&Ari": "Lunaris/legendaire/Astro&Ari.png",
+    "Bicheman&Ari": "Lunaris/legendaire/Bicheman&Ari.png",
+    "Myrtille": "Lunaris/legendaire/Myrtille.png",
+    "AriAura": "Lunaris/epic/AriAura.png",
+    "AriSovereign": "Lunaris/epic/AriSovereign.png",
+    "Rewind": "Lunaris/tres-rare/Rewind.png",
+    "Sovereign": "Lunaris/tres-rare/Sovereign.png",
+    "AriGun": "Lunaris/rare/AriGun.png",
+    "BichemanSad": "Lunaris/rare/BichemanSad.png",
+    "MyrtilleMort": "Lunaris/rare/MyrtilleMort.png",
+    "CutieMan": "Lunaris/commune/CutieMan.png",
+    "Jenny": "Lunaris/commune/Jenny.png",
+    "Mia": "Lunaris/commune/Mia.png",
+    "Vadim": "Lunaris/commune/Vadim.png",
+    "Zaira": "Lunaris/commune/Zaira.png",
+    "Jeshua": "Lunaris/commune/Jeshua.png"
+  }
 }

@@ -4,7 +4,7 @@
     "use strict";
 
     const FOLDER = "../ressources/cards/"; // relative to index.html
-    const GIFS = "../ressources/gifs/";
+    const SECRET = "shiny"; // rarity of the secret cards: not in the collection until found
     const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor.";
 
     let me = null; // username of the signed-in player
@@ -41,7 +41,7 @@
                 // rarest first
                 cards: config.rarities.flatMap((rarity) =>
                     (cards[rarity.id] || []).map((id) => {
-                        const card = { id, rarity, collection: name };
+                        const card = { id, rarity, collection: name, secret: rarity.id === SECRET, art: config.art[id], full: config.full.includes(id) };
                         byId.set(id, card);
                         return card;
                     })
@@ -55,7 +55,8 @@
         return listPromise;
     };
 
-    const gifOf = (card) => `${GIFS}${encodeURIComponent(card.id)}.gif`;
+    // the picture of a card: ressources/cards/collections/<collection>/<rarity>/<card>.<gif|png|webp>
+    const gifOf = (card) => `${FOLDER}collections/${card.art.split("/").map(encodeURIComponent).join("/")}`;
     const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
 
     // ---------- Card element ----------
@@ -66,7 +67,7 @@
         h(
             "div",
             {
-                class: `card card--${card.rarity.id}${down ? " is-down" : ""}${tags?.isNew ? " has-new" : ""}${tags?.copies > 1 ? " has-extra" : ""}`,
+                class: `card card--${card.rarity.id}${card.full ? " card--full" : ""}${down ? " is-down" : ""}${tags?.isNew ? " has-new" : ""}${tags?.copies > 1 ? " has-extra" : ""}`,
                 style: `--rarity:${card.rarity.color}`,
             },
             h(
