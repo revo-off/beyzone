@@ -182,18 +182,34 @@
         };
         const pointsOf = (drawn) => drawn.reduce((sum, card) => sum + card.rarity.points, 0);
         const drawnOf = (state) => state.cards.map((id) => list.byId.get(id)).filter(Boolean);
+        // For each card opened: is it the first copy (NEW), or how many copies
+        // the player already has besides this one. `owned` is the collection
+        // (with this pack once it is granted).
+        const tagsOf = (state, drawn) => {
+            if (!state.owned) return drawn.map(() => null); // database not updated yet
+            const inPack = {};
+            drawn.forEach((card) => (inPack[card.id] = (inPack[card.id] || 0) + 1));
+            const seen = {};
+            return drawn.map((card) => {
+                const before = (state.owned[card.id] || 0) - (state.claimed ? inPack[card.id] : 0);
+                const earlier = seen[card.id] || 0; // same card earlier in this pack
+                seen[card.id] = earlier + 1;
+                return { isNew: before + earlier === 0, extra: before + earlier };
+            });
+        };
 
         // Face-down pile: touch to turn the top card, touch again for the next
         const pile = (state) => {
             say();
             const drawn = drawnOf(state);
+            const tags = tagsOf(state, drawn);
             let top = 0;
             let saved = null; // promise of the state once the cards are granted
             let turnedAt = 0;
             const progress = h("p", { class: "cg__next", role: "status" });
 
             const slots = drawn.map((card, i) => {
-                const node = cards.element(card, { animated: true, down: true });
+                const node = cards.element(card, { animated: true, down: true, tags: tags[i] });
                 cards.tilt(node);
                 const slot = h("button", { type: "button", class: "cg__stacked", style: `--i:${i}` }, node);
                 // a finger sliding over the card only tilts it
@@ -267,6 +283,7 @@
         const summary = (state, fresh = false) => {
             say();
             const drawn = drawnOf(state);
+            const tags = tagsOf(state, drawn);
             const total = pointsOf(drawn);
             const hand = h("div", { class: "cg__hand" }, drawn.map((card, i) =>
                 h(
@@ -276,9 +293,9 @@
                         class: `cg__slot${fresh ? " is-dealt" : ""}`,
                         style: `--i:${i}`,
                         "aria-label": `${card.id}, ${card.rarity.label}`,
-                        onclick: () => cards.view(root, card),
+                        onclick: () => cards.view(root, card, null, tags[i]),
                     },
-                    cards.element(card, { animated: true })
+                    cards.element(card, { animated: true, tags: tags[i] })
                 )
             ));
             stage.replaceChildren(hand);
@@ -287,11 +304,13 @@
                     fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
                 countdown(state.secondsLeft),
                 // DEV ONLY (remove in production): revo can open as many packs as wanted
-                cards.me() === "revo" &&
-                    button("Nouveau paquet (dev)", () => {
-                        drawWith = "dev_open_pack";
-                        closedPack();
-                    })
+                // (replaceChildren would write "false" for a missing button: hence the list)
+                ...(cards.me() === "revo"
+                    ? [button("Nouveau paquet (dev)", () => {
+                          drawWith = "dev_open_pack";
+                          closedPack();
+                      })]
+                    : [])
             );
         };
 

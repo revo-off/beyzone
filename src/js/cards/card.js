@@ -59,12 +59,14 @@
     const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
 
     // ---------- Card element ----------
-    // animated: the GIF (heavy) instead of the still preview. down: back shown
-    const element = (card, { animated = false, down = false } = {}) =>
+    // animated: the GIF (heavy) instead of the still preview. down: back shown.
+    // tags: { isNew, extra } of a card just opened: a NEW sticker (first copy)
+    // or the number of copies already owned besides this one
+    const element = (card, { animated = false, down = false, tags = null } = {}) =>
         h(
             "div",
             {
-                class: `card card--${card.rarity.id}${down ? " is-down" : ""}`,
+                class: `card card--${card.rarity.id}${down ? " is-down" : ""}${tags?.isNew ? " has-new" : ""}${tags?.extra ? " has-extra" : ""}`,
                 style: `--rarity:${card.rarity.color}`,
             },
             h(
@@ -91,7 +93,24 @@
                         h("div", { class: "card__holo" }),
                         h("div", { class: "card__glare" })
                     ),
-                    h("div", { class: "card__face card__back", "aria-hidden": "true" }, h("span", {}, "Maia-card"))
+                    h("div", { class: "card__face card__back", "aria-hidden": "true" }, h("span", {}, "Maia-card")),
+                    // above the card, so they may stick out of its corners
+                    tags && (tags.isNew || tags.extra) &&
+                        h(
+                            "div",
+                            { class: "card__tags" },
+                            tags.isNew && h("span", { class: "card__new" }, h("b", {}, "NEW")),
+                            tags.extra > 0 &&
+                                h(
+                                    "span",
+                                    {
+                                        class: "card__extra",
+                                        role: "img",
+                                        "aria-label": `${tags.extra} exemplaire${tags.extra > 1 ? "s" : ""} en plus de celle-ci`,
+                                    },
+                                    `x${tags.extra}`
+                                )
+                        )
                 )
             )
         );
@@ -131,8 +150,8 @@
     };
 
     // Full-size card over the page `host` (which must be position: relative)
-    const view = (host, card, note) => {
-        const node = element(card, { animated: true });
+    const view = (host, card, note, tags) => {
+        const node = element(card, { animated: true, tags });
         node.classList.add("is-idle");
         tilt(node);
         const close = () => layer.remove();

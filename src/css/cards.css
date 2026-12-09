@@ -230,6 +230,75 @@
     text-shadow: 0 1px 3px #000;
 }
 
+/* ---------- tags of a card just opened ---------- */
+.card__tags {
+    position: absolute;
+    inset: 0;
+    transform: translateZ(2px); /* above the face, in the 3D of the card */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    pointer-events: none;
+}
+.card.has-new .card__name {
+    padding-left: 14cqw;
+}
+.card.has-extra .card__foot {
+    padding-right: 13cqw;
+}
+/* yellow NEW sticker, top left, sticking out of the corner */
+.card__new {
+    position: absolute;
+    top: -5cqw;
+    left: -6cqw;
+    width: 25cqw;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    rotate: -14deg;
+    filter: drop-shadow(0 .5cqw 1cqw rgba(0, 0, 0, .6));
+    animation: card-sticker .5s .45s cubic-bezier(.3, 1.8, .5, 1) both;
+}
+.card__new::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #ffe600;
+    /* 12-point star */
+    clip-path: polygon(50% 0, 60% 14%, 75% 7%, 79% 24%, 96% 25%, 90% 41%, 100% 54%, 85% 62%, 87% 80%, 70% 79%, 63% 95%, 50% 86%, 37% 95%, 30% 79%, 13% 80%, 15% 62%, 0 54%, 10% 41%, 4% 25%, 21% 24%, 25% 7%, 40% 14%);
+}
+.card__new b {
+    position: relative;
+    font-size: 7.5cqw;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -.02em;
+    color: #d11;
+}
+/* copies already owned, bottom right */
+.card__extra {
+    position: absolute;
+    right: -4cqw;
+    bottom: -4cqw;
+    min-width: 15cqw;
+    padding: 1.5cqw 3cqw;
+    font-size: 8cqw;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    color: #fff;
+    background: #d9461f;
+    border: .8cqw solid #fff;
+    border-radius: 10cqw;
+    box-shadow: 0 .5cqw 1.5cqw rgba(0, 0, 0, .6);
+    animation: card-sticker .5s .55s cubic-bezier(.3, 1.8, .5, 1) both;
+}
+@keyframes card-sticker {
+    from { scale: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .card__new, .card__extra { animation: none; }
+}
+
 /* =================== Daily pack =================== */
 .cg--pack {
     color: #fff;
