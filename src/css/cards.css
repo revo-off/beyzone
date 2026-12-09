@@ -664,6 +664,70 @@
     font-size: .72rem;
     opacity: .75;
 }
+.cg__collection {
+    margin-block: .6rem;
+    background: #fff;
+    border: 1px solid #7f9db9;
+}
+.cg__collection > summary {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .5rem .6rem;
+    cursor: pointer;
+    list-style: none;
+}
+.cg__collection > summary::-webkit-details-marker {
+    display: none;
+}
+.cg__title {
+    display: flex;
+    justify-content: space-between;
+    font-size: .9rem;
+    font-weight: 700;
+    color: #10255b;
+}
+.cg__title::before {
+    content: "▸";
+    margin-right: .4rem;
+    transition: rotate .2s;
+}
+.cg__collection[open] > summary .cg__title::before {
+    rotate: 90deg;
+}
+.cg__title > span {
+    margin-left: auto;
+}
+.cg__collection > summary progress {
+    width: 100%;
+    height: .5rem;
+}
+.cg__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.cg__chips li {
+    padding: .1rem .4rem;
+    font-size: .68rem;
+    color: #222;
+    background: color-mix(in srgb, var(--rarity) 18%, #fff);
+    border: 1px solid var(--rarity);
+    border-radius: 1rem;
+}
+.cg__chips li.is-full {
+    background: color-mix(in srgb, var(--rarity) 45%, #fff);
+}
+.cg__chips b {
+    margin-left: .3rem;
+}
+.cg__collection > .cg__grid {
+    padding: .5rem;
+    border-top: 1px solid #c5d3e6;
+}
 .cg__scroll h3 {
     display: flex;
     justify-content: space-between;

@@ -24,6 +24,7 @@
         // Secret cards (shiny) are not counted: they only show once found
         const regular = (collection) => collection.cards.filter((card) => !card.secret);
         const total = () => list.collections.reduce((sum, collection) => sum + regular(collection).length, 0);
+        const SECRET = "shiny";
         const available = () => list.collections.filter((collection) => regular(collection).length);
         const progress = (found, max) => h("progress", { max, value: found, "aria-label": `${found} sur ${max}` });
 
@@ -77,12 +78,22 @@
                 // no slot for a secret card that is not found yet
                 const shown = collection.cards.filter((card) => !card.secret || own(card));
                 if (!shown.length) return null;
+                // found / total of each rarity (secret ones: only the number found)
+                const chips = list.rarities.map((rarity) => {
+                    const all = collection.cards.filter((card) => card.rarity.id === rarity.id);
+                    const mine = all.filter(own).length;
+                    if (rarity.id === SECRET ? !mine : !all.length) return null;
+                    return h("li", { class: mine === all.length && !rarity.secret ? "is-full" : "", style: `--rarity:${rarity.color}` },
+                        rarity.label, h("b", {}, rarity.id === SECRET ? String(mine) : `${mine}/${all.length}`));
+                });
                 return h(
-                    "section",
-                    {},
-                    h("h3", {}, `Collection ${collection.name}`,
-                        h("span", {}, `${found} / ${regular(collection).length}`,
-                            secrets > 0 && ` · ${secrets} secrète${secrets > 1 ? "s" : ""}`)),
+                    "details",
+                    { class: "cg__collection" },
+                    h("summary", {},
+                        h("span", { class: "cg__title" }, `Collection ${collection.name}`,
+                            h("span", {}, `${found} / ${regular(collection).length}`)),
+                        progress(found, regular(collection).length),
+                        h("ul", { class: "cg__chips" }, chips)),
                     h("div", { class: "cg__grid" }, shown.map((card) => {
                         const count = player.cards[card.id] || 0;
                         if (!count) {
