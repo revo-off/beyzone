@@ -407,6 +407,9 @@
 
         // Signature next to the clock: click for the show (see party.js)
         const credit = h("button", { class: "xp-credit", type: "button" }, "par revo.");
+        for (const type of ["pointerenter", "touchstart", "focus"]) {
+            credit.addEventListener(type, () => document.dispatchEvent(new CustomEvent("xp:party-intent")), { passive: true });
+        }
         credit.addEventListener("click", () => {
             const box = credit.getBoundingClientRect();
             document.dispatchEvent(

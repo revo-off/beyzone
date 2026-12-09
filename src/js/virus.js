@@ -13,9 +13,11 @@
     let zIndex = 10;
 
     // ---------- sounds ----------
-    // Rare glitches and beeps while the screen goes wrong. The files are listed
-    // by update-resources.bat (js/resources.js): beep* and glitch* in ressources/sounds.
+    // Rare glitches and beeps while the screen goes wrong. To add one, put the
+    // file in ressources/sounds and write its name in a list below.
     const SOUND_DIR = "../ressources/sounds/"; // relative to index.html
+    const GLITCHES = ["glitch.wav", "glitch2.mp3", "glitch3.wav", "glitch4.wav"];
+    const BEEPS = ["beep.wav", "beep2.wav", "beep3.wav"];
     const SOUND_CHANCE = 0.22; // of each step of the show
     const SOUND_GAP = 1100; // ms between two sounds
     const SOUND_MAX = 4; // per show
@@ -27,13 +29,13 @@
     let played = 0;
 
     const loadSounds = () => {
-        const files = window.BEYZONE_RESOURCES?.sounds || [];
-        sounds = files.map((file) => {
+        const make = (kind) => (file) => {
             const audio = new Audio(SOUND_DIR + encodeURIComponent(file));
             audio.preload = "auto";
             audio.volume = SOUND_VOLUME;
-            return { kind: file.toLowerCase().startsWith("beep") ? "beep" : "glitch", audio };
-        });
+            return { kind, audio };
+        };
+        sounds = [...GLITCHES.map(make("glitch")), ...BEEPS.map(make("beep"))];
         played = 0;
         lastSound = 0;
     };

@@ -1,6 +1,7 @@
-// "par revo." easter egg: confetti from the tag, then fireworks writing GIFOU.
-// Started by `xp:party` { x, y } (see desktop.js). One canvas that never catches
-// clicks and removes itself when the show is over.
+// "par revo." easter egg: confetti from the tag, then fireworks writing GIFOU,
+// with their sounds. Started by `xp:party` { x, y } (see desktop.js). One canvas
+// that never catches clicks and removes itself when the show is over.
+// `xp:party-intent` (pointer over the tag) starts loading the sounds early.
 (() => {
     "use strict";
 
@@ -13,6 +14,105 @@
 
     const random = (min, max) => min + Math.random() * (max - min);
     let stop = null; // stops the show in progress
+    let runs = 0; // changes with each click
+
+    // ---------- sounds ----------
+    // Each rocket (so each letter) plays one sound of each kind, picked at random:
+    // the launch, the whistle while it climbs, the explosion when the letter opens.
+    // To add one, put the file in ressources/sounds and write its name below.
+    const SOUND_DIR = "../ressources/sounds/"; // relative to index.html
+    const SOUNDS = {
+        launch: ["fw_launch.wav"],
+        whistle: ["fw_whistle 1.wav", "fw_whistle 2.wav", "fw_whistle 3.wav"],
+        boom: ["fw_boom 1.wav", "fw_boom 2.wav", "fw_boom 3.wav", "fw_boom 4.wav", "fw_boom 5.wav", "fw_boom 6.wav"],
+    };
+    const VOLUME = { launch: 0.5, whistle: 0.4, boom: 0.75 };
+    const WAIT_FOR_SOUNDS = 1500; // ms, the show starts without them after that
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let context = null; // plays (created at the first click)
+    let decoder = null; // decodes, no click needed
+    let prepared = null; // { plan, ready } for the next show
+    let playing = [];
+    const loaded = new Map(); // file -> { buffer, gain } once decoded
+    const loading = new Map(); // file -> promise
+
+    // Only the sounds drawn for a show are downloaded (some weigh over 1 MB)
+    const load = (file) => {
+        if (!loading.has(file)) {
+            loading.set(file, (async () => {
+                try {
+                    decoder ??= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+                    const response = await fetch(SOUND_DIR + encodeURIComponent(file));
+                    if (!response.ok) throw new Error(`erreur ${response.status}`);
+                    const buffer = await decoder.decodeAudioData(await response.arrayBuffer());
+                    // some files are recorded very quietly: bring each one to the same level
+                    let peak = 0;
+                    for (let c = 0; c < buffer.numberOfChannels; c++) {
+                        for (const sample of buffer.getChannelData(c)) peak = Math.max(peak, Math.abs(sample));
+                    }
+                    loaded.set(file, { buffer, gain: peak ? 0.9 / peak : 1 });
+                } catch (error) {
+                    console.warn(`[Beyzone] Son ${file} indisponible :`, error.message);
+                    loading.delete(file); // maybe next time
+                }
+            })());
+        }
+        return loading.get(file);
+    };
+
+    const pick = (list, not) => {
+        const choices = list.length > 1 ? list.filter((file) => file !== not) : list;
+        return choices[Math.floor(Math.random() * choices.length)];
+    };
+    const prepare = () => {
+        if (prepared) return prepared;
+        const booms = [...SOUNDS.boom].sort(() => Math.random() - 0.5); // not twice the same
+        const plan = [...WORD].map((_, i) => ({
+            launch: pick(SOUNDS.launch),
+            whistle: null,
+            boom: booms[i % booms.length],
+        }));
+        plan.forEach((rocket, i) => (rocket.whistle = pick(SOUNDS.whistle, plan[i - 1]?.whistle)));
+        const files = [...new Set(plan.flatMap((rocket) => Object.values(rocket)))];
+        prepared = { plan, ready: Promise.all(files.map(load)) };
+        return prepared;
+    };
+
+    // when: AudioContext time. until: cut with a short fade (the whistle ends
+    // as the rocket explodes)
+    const play = (file, when, kind, pan, until) => {
+        const sound = loaded.get(file);
+        if (!sound) return;
+        const source = context.createBufferSource();
+        source.buffer = sound.buffer;
+        source.playbackRate.value = random(0.94, 1.06);
+        const volume = context.createGain();
+        volume.gain.value = VOLUME[kind] * sound.gain;
+        source.connect(volume);
+        let end = volume;
+        if (context.createStereoPanner) { // the letters spread from left to right
+            const panner = context.createStereoPanner();
+            panner.pan.value = pan;
+            volume.connect(panner);
+            end = panner;
+        }
+        end.connect(context.destination);
+        source.start(when);
+        if (until) {
+            volume.gain.setValueAtTime(volume.gain.value, until - 0.12);
+            volume.gain.linearRampToValueAtTime(0.0001, until);
+            source.stop(until + 0.02);
+        }
+        playing.push(source);
+        source.onended = () => (playing = playing.filter((s) => s !== source));
+    };
+    const stopSounds = () => {
+        for (const source of playing) {
+            try { source.stop(); } catch { /* already finished */ }
+        }
+        playing = [];
+    };
 
     // Where the sparks of each letter go, centred in the upper part of the screen
     const letters = (width, height) => {
@@ -51,8 +151,22 @@
         });
     };
 
-    const start = ({ x, y }) => {
+    const start = async ({ x, y }) => {
         stop?.();
+        const mine = ++runs;
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // The sounds are ready (or the show goes on without them)
+        let sound = null;
+        if (!calm && AudioContext) {
+            sound = prepare();
+            prepared = null; // the next show draws other sounds
+            context ??= new AudioContext();
+            context.resume?.();
+            await Promise.race([sound.ready, wait(WAIT_FOR_SOUNDS)]);
+            if (mine !== runs) return; // clicked again while waiting
+        }
+
         const width = window.innerWidth;
         const height = window.innerHeight;
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -65,8 +179,19 @@
         const ctx = canvas.getContext("2d");
         ctx.scale(ratio, ratio);
 
-        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const word = letters(width, height);
+
+        // the rockets start at the same moment as the animation
+        const playShow = () => {
+            const start = context.currentTime + 0.03;
+            sound.plan.forEach((rocket, i) => {
+                const launch = start + word[i].launch;
+                const pan = (i - (word.length - 1) / 2) * 0.3;
+                play(rocket.launch, launch, "launch", pan);
+                play(rocket.whistle, launch, "whistle", pan, launch + RISE);
+                play(rocket.boom, launch + RISE, "boom", pan);
+            });
+        };
 
         // confetti thrown up and towards the middle of the screen
         const confetti = calm ? [] : Array.from({ length: 150 }, () => ({
@@ -92,7 +217,14 @@
         let begin = null;
         let last = 0;
         const draw = (now) => {
-            begin ??= now;
+            if (begin === null) {
+                begin = now;
+                try {
+                    if (sound) playShow();
+                } catch (error) { // a sound problem must never stop the fireworks
+                    console.warn("[Beyzone] Sons du feu d'artifice :", error.message);
+                }
+            }
             const time = (now - begin) / 1000;
             const delta = Math.min(0.05, time - last);
             last = time;
@@ -160,6 +292,7 @@
         };
 
         stop = () => {
+            stopSounds();
             cancelAnimationFrame(frame);
             canvas.remove();
             stop = null;
@@ -168,4 +301,8 @@
     };
 
     document.addEventListener("xp:party", (event) => start(event.detail));
+    // pointer over the tag: the sounds download while the player reaches for it
+    document.addEventListener("xp:party-intent", () => {
+        if (AudioContext && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) prepare();
+    });
 })();
