@@ -41,7 +41,7 @@
                 // rarest first
                 cards: config.rarities.flatMap((rarity) =>
                     (cards[rarity.id] || []).map((id) => {
-                        const card = { id, rarity, collection: name, secret: rarity.id === SECRET, art: config.art[id], full: config.full.includes(id) };
+                        const card = { id, rarity, collection: name, secret: rarity.id === SECRET, art: config.art[id] };
                         byId.set(id, card);
                         return card;
                     })
@@ -67,7 +67,7 @@
         h(
             "div",
             {
-                class: `card card--${card.rarity.id}${card.full ? " card--full" : ""}${down ? " is-down" : ""}${tags?.isNew ? " has-new" : ""}${tags?.copies > 1 ? " has-extra" : ""}`,
+                class: `card card--${card.rarity.id} card--full${down ? " is-down" : ""}${tags?.isNew ? " has-new" : ""}${tags?.copies > 1 ? " has-extra" : ""}`,
                 style: `--rarity:${card.rarity.color}`,
             },
             h(
