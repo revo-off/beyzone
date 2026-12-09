@@ -53,11 +53,21 @@ begin
         raise exception 'no race in progress';
     end if;
     elapsed := extract(epoch from clock_timestamp()) - started;
-    if score < 0 or hits < 0 or time_ms < 1000 or time_ms > 900000
-       or time_ms / 1000.0 > elapsed + 3          -- longer than the real time
-       or (finished and time_ms < min_finish)
-       or score > time_ms / 1000.0 * 200 + 500 then -- the speed limit is 200
-        raise exception 'invalid result';
+    -- one message per check, to know which one refuses a result
+    if score < 0 or hits < 0 then
+        raise exception 'invalid result: negative score or hits (score %, hits %)', score, hits;
+    end if;
+    if time_ms < 1000 or time_ms > 900000 then
+        raise exception 'invalid result: time out of range (% ms)', time_ms;
+    end if;
+    if time_ms / 1000.0 > elapsed + 3 then -- longer than the real time
+        raise exception 'invalid result: time % ms but only % s since the start', time_ms, round(elapsed, 1);
+    end if;
+    if finished and time_ms < min_finish then
+        raise exception 'invalid result: finished in % ms, under the minimum of % ms', time_ms, min_finish;
+    end if;
+    if score > time_ms / 1000.0 * 200 + 500 then -- the speed limit is 200
+        raise exception 'invalid result: score % too high for % ms', score, time_ms;
     end if;
 
     kart := (kart - 'startedAt') || jsonb_build_object(
