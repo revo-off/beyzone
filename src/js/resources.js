@@ -47,5 +47,14 @@ window.BEYZONE_RESOURCES = {
     ],
     "overlays": [
         "rain.gif"
+    ],
+    "sounds": [
+        "beep.wav",
+        "beep2.wav",
+        "beep3.wav",
+        "glitch.wav",
+        "glitch2.mp3",
+        "glitch3.wav",
+        "glitch4.wav"
     ]
 };

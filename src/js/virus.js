@@ -12,6 +12,52 @@
     let timer = null;
     let zIndex = 10;
 
+    // ---------- sounds ----------
+    // Rare glitches and beeps while the screen goes wrong. The files are listed
+    // by update-resources.bat (js/resources.js): beep* and glitch* in ressources/sounds.
+    const SOUND_DIR = "../ressources/sounds/"; // relative to index.html
+    const SOUND_CHANCE = 0.22; // of each step of the show
+    const SOUND_GAP = 1100; // ms between two sounds
+    const SOUND_MAX = 4; // per show
+    const SOUND_VOLUME = 0.5;
+    const GLITCH_SHARE = 0.6; // of the sounds
+    let sounds = [];
+    let playing = [];
+    let lastSound = 0;
+    let played = 0;
+
+    const loadSounds = () => {
+        const files = window.BEYZONE_RESOURCES?.sounds || [];
+        sounds = files.map((file) => {
+            const audio = new Audio(SOUND_DIR + encodeURIComponent(file));
+            audio.preload = "auto";
+            audio.volume = SOUND_VOLUME;
+            return { kind: file.toLowerCase().startsWith("beep") ? "beep" : "glitch", audio };
+        });
+        played = 0;
+        lastSound = 0;
+    };
+    // Maybe plays one sound: not on every step, never too close to the last one
+    const maybeSound = () => {
+        const now = Date.now();
+        if (!sounds.length || played >= SOUND_MAX || now - lastSound < SOUND_GAP || Math.random() > SOUND_CHANCE) return;
+        const kind = Math.random() < GLITCH_SHARE ? "glitch" : "beep";
+        const choices = sounds.filter((sound) => sound.kind === kind);
+        const pool = choices.length ? choices : sounds;
+        const { audio } = pool[rand(pool.length - 1)];
+        const copy = audio.cloneNode(); // the same file can overlap itself
+        copy.volume = SOUND_VOLUME;
+        playing.push(copy);
+        copy.addEventListener("ended", () => (playing = playing.filter((a) => a !== copy)));
+        copy.play().catch(() => {}); // refused without a prior click: stays silent
+        lastSound = now;
+        played++;
+    };
+    const stopSounds = () => {
+        playing.forEach((audio) => audio.pause());
+        playing = [];
+    };
+
     // ---------- helpers ----------
     const h = (tag, props = {}, ...children) => {
         const node = document.createElement(tag);
@@ -25,6 +71,7 @@
     };
 
     const clear = () => {
+        stopSounds();
         clearTimeout(timer);
         timer = null;
         stopDrawing();
@@ -486,6 +533,7 @@
         new Image().src = currentGif;
         [HORSE, CAT, BEE, TOUPIMAN, MARTEAU, CLOWN].forEach((src) => (new Image().src = src));
 
+        loadSounds();
         layer = h("div", { class: "xp-virus" });
         document.getElementById("root").append(layer);
 
@@ -498,6 +546,7 @@
         let index = 0;
         const next = () => {
             STEPS[index++]();
+            if (index > 1) maybeSound(); // the first error message stays silent
             // Starts slow, then speeds up
             if (index < STEPS.length) timer = setTimeout(next, Math.max(220, 800 - index * 50));
         };
