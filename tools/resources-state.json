@@ -46,14 +46,7 @@
   "editable/gangSignMaia.gif": "ddef48e061a47663f89369e202ee8af1fcb856ab",
   "editable/gsboule2feuMaia.gif": "2d632da41c0821f0ab0a1adb84e8084b53c37ed5",
   "editable/gsgangSignMaia.gif": "c71deab9c4d1061e409de001b6e8dfce436052dd",
-  "editable/gsreveMaia.gif": "7d880a3670d7c2d14ae3eb7dcd6317efe9d4ac79",
-  "sounds/beep.wav": "6feb8085fffffffd06d23fd357798a789bf9c71c",
-  "sounds/beep2.wav": "f803183878e077ec3da7268096ca9573f02b14f0",
-  "sounds/beep3.wav": "e39a9ba026fc378555bbc455160d876c204bee35",
-  "sounds/glitch.wav": "5ffeb2d8874e510ba0ddf54ec404dbfcd6668308",
-  "sounds/glitch2.mp3": "1e8f0ded3212e475d3ccd31eb367437acb6179c4",
-  "sounds/glitch3.wav": "2e323b355a53f3a0994c0a0e8daa456593b638b8",
-  "sounds/glitch4.wav": "e21f767d494bd90aba040bad5a42ed6698e70280"
+  "editable/gsreveMaia.gif": "7d880a3670d7c2d14ae3eb7dcd6317efe9d4ac79"
  },
  "entries": {
   "gsboule2feuMaia": "615eed38d4050fb89ad352ca5c8ab9e67666da59",

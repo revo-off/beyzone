@@ -6,7 +6,7 @@
     const BOOT_DELAY = 1500;
     const FADE_DURATION = 700;
     const STARTUP_SOUND = "../ressources/sounds/startup.mp3"; // relative to index.html
-    const STARTUP_VOLUME = 0.5;
+    const STARTUP_VOLUME = 0.3;
 
     // ---------- Data ----------
     const asset = (name) =>

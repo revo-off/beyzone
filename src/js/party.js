@@ -26,7 +26,7 @@
         whistle: ["fw_whistle 1.wav", "fw_whistle 2.wav", "fw_whistle 3.wav"],
         boom: ["fw_boom 1.wav", "fw_boom 2.wav", "fw_boom 3.wav", "fw_boom 4.wav", "fw_boom 5.wav", "fw_boom 6.wav"],
     };
-    const VOLUME = { launch: 0.5, whistle: 0.4, boom: 0.75 };
+    const VOLUME = { launch: 0.2, whistle: 0.2, boom: 0.3 };
     const WAIT_FOR_SOUNDS = 1500; // ms, the show starts without them after that
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
