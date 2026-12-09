@@ -6,8 +6,7 @@
     const BOOT_DELAY = 1500;
     const FADE_DURATION = 700;
     const STARTUP_SOUND = "../ressources/sounds/startup.mp3"; // relative to index.html
-    const STARTUP_VOLUME = 0.6;
-    const LATE_START = 10000; // ms: a blocked jingle may still play on a touch until then
+    const STARTUP_VOLUME = 0.5;
 
     // ---------- Data ----------
     const asset = (name) =>
@@ -534,23 +533,13 @@
 
     mountDesktop(root);
 
-    // Start-up jingle, played as the boot screen fades. It loads behind the boot
-    // screen. Browsers refuse sound before the visitor has touched the page: then
-    // it plays at the first touch / key, if that comes soon enough.
+    // Start-up jingle, played as the boot screen fades (it loads behind it).
+    // Browsers refuse sound until the visitor has touched the page: when that
+    // happens it simply stays silent, it is never played late.
     const startup = new Audio(STARTUP_SOUND);
     startup.preload = "auto";
     startup.volume = STARTUP_VOLUME;
-    const playStartup = () =>
-        startup.play().catch(() => {
-            const begun = Date.now();
-            const late = () => {
-                removeEventListener("pointerdown", late, true);
-                removeEventListener("keydown", late, true);
-                if (Date.now() - begun < LATE_START) startup.play().catch(() => {});
-            };
-            addEventListener("pointerdown", late, true);
-            addEventListener("keydown", late, true);
-        });
+    const playStartup = () => startup.play().catch(() => {});
 
     // The desktop is built (and its images preloaded) behind the boot screen
     // but can't be reached with the keyboard until the boot screen is gone.
