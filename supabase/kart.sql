@@ -1,0 +1,102 @@
+-- Maiakart: results and ranking of the players.
+-- Run once in the Supabase SQL Editor, AFTER cards.sql (which already forbids
+-- the browser to write in `profiles`: results only go through these functions).
+-- Everything is kept in profiles.data -> 'kart':
+--   races, finishes  number of races played / finished
+--   bestScore        best score, with bestScoreTime / bestScoreHits of that race
+--   bestTime         best time of a finished race (ms)
+--   startedAt        start of the race in progress (set by kart_start)
+--
+-- The race itself runs in the browser, so a result cannot be fully proven.
+-- The server refuses the impossible ones: no start, a time longer than the real
+-- time elapsed since the start, a finish faster than the shortest possible race,
+-- a score above what the speed limit allows.
+
+-- A race begins: the server notes the time
+create or replace function public.kart_start() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    update public.profiles p
+    set data = coalesce(p.data, '{}'::jsonb) || jsonb_build_object(
+        'kart', coalesce(p.data -> 'kart', '{}'::jsonb)
+                || jsonb_build_object('startedAt', extract(epoch from clock_timestamp())))
+    where p.id = player;
+end;
+$$;
+
+-- A race ends. score: points after the penalties (200 per vehicle touched);
+-- time_ms: duration of the race; hits: vehicles touched; finished: the line
+-- was crossed (otherwise the time ran out). One result per start.
+create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    kart jsonb;
+    started numeric;
+    elapsed numeric; -- seconds since kart_start
+    min_finish constant int := 60000; -- ms: the course cannot be crossed faster
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    kart := coalesce(content -> 'kart', '{}'::jsonb);
+    started := (kart ->> 'startedAt')::numeric;
+    if started is null then
+        raise exception 'no race in progress';
+    end if;
+    elapsed := extract(epoch from clock_timestamp()) - started;
+    if score < 0 or hits < 0 or time_ms < 1000 or time_ms > 900000
+       or time_ms / 1000.0 > elapsed + 3          -- longer than the real time
+       or (finished and time_ms < min_finish)
+       or score > time_ms / 1000.0 * 200 + 500 then -- the speed limit is 200
+        raise exception 'invalid result';
+    end if;
+
+    kart := (kart - 'startedAt') || jsonb_build_object(
+        'races', coalesce((kart ->> 'races')::int, 0) + 1,
+        'finishes', coalesce((kart ->> 'finishes')::int, 0) + (case when finished then 1 else 0 end));
+    if score > coalesce((kart ->> 'bestScore')::int, -1) then
+        kart := kart || jsonb_build_object(
+            'bestScore', score, 'bestScoreTime', time_ms, 'bestScoreHits', hits);
+    end if;
+    if finished and time_ms < coalesce((kart ->> 'bestTime')::int, 2147483647) then
+        kart := kart || jsonb_build_object('bestTime', time_ms);
+    end if;
+    update public.profiles p set data = jsonb_set(coalesce(content, '{}'::jsonb), '{kart}', kart)
+    where p.id = player;
+    return kart;
+end;
+$$;
+
+-- Everyone's results, for the ranking page (nothing else is exposed)
+create or replace function public.kart_ranking()
+returns table (username text, best_score int, best_score_time int, best_score_hits int,
+               best_time int, races int, finishes int)
+language sql stable security definer set search_path = '' as $$
+    select p.username,
+           (p.data -> 'kart' ->> 'bestScore')::int,
+           (p.data -> 'kart' ->> 'bestScoreTime')::int,
+           (p.data -> 'kart' ->> 'bestScoreHits')::int,
+           (p.data -> 'kart' ->> 'bestTime')::int,
+           (p.data -> 'kart' ->> 'races')::int,
+           coalesce((p.data -> 'kart' ->> 'finishes')::int, 0)
+    from public.profiles p
+    where (p.data -> 'kart' ->> 'races')::int > 0
+    order by 2 desc, 3, p.username
+    limit 100;
+$$;
+
+revoke all on function public.kart_start() from public, anon;
+revoke all on function public.kart_finish(int, int, int, boolean) from public, anon;
+revoke all on function public.kart_ranking() from public;
+grant execute on function public.kart_start() to authenticated;
+grant execute on function public.kart_finish(int, int, int, boolean) to authenticated;
+grant execute on function public.kart_ranking() to anon, authenticated;

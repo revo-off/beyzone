@@ -159,6 +159,8 @@
     const hitSpeed = 20;
     const LANE = { A: -2.3, B: -0.5, C: 1.2 };
     const mapLength = 15000;
+    const HIT_PENALTY = 200; // points lost for each vehicle touched
+    const HIT_PAUSE = 1.5; // s: a vehicle touched stays touched for this long
     const FRAME = 1000 / 25; // ms, the original runs at 25 images a second
 
     // a random course made of curves and hills, ending with the finish line
@@ -209,6 +211,7 @@
         const time = h("b", {}, "000");
         const score = h("b", {}, "00000000");
         const lap = h("b", {}, `0'00"000`);
+        const hitFlash = h("div", { class: "kk__hit", hidden: true }, `-${HIT_PENALTY}`);
         const tacho = h("div", { class: "kk__tacho" }, "0");
         const hud = h(
             "div",
@@ -219,9 +222,10 @@
         );
 
         const text = h("p", { class: "kk__text blink", role: "status" }, "INSERT COIN");
+        const saved = h("p", { class: "kk__saved", role: "status", hidden: true });
         const highscore = h("ol", { class: "kk__scores", "aria-label": "Meilleurs temps" });
         const coin = h("button", { type: "button", class: "kk__coin", onclick: () => insertCoin() }, "Toucher pour jouer");
-        const home = h("div", { class: "kk__home" }, h("h2", {}, "Maiakart"), text, coin, highscore);
+        const home = h("div", { class: "kk__home" }, h("h2", {}, "Maiakart"), text, saved, coin, highscore);
 
         const mute = h("button", {
             type: "button",
@@ -236,7 +240,7 @@
             },
         }, "🔊");
 
-        const view = h("div", { class: "kk__view" }, road, hud, tacho, home, mute);
+        const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, mute);
 
         // Pad: held buttons set the same flags as the arrow keys
         const KEYS = {};
@@ -285,6 +289,9 @@
         const highscores = [];
         const audio = new GameAudio();
         let then = timestamp();
+        let penalty = 0; // points lost by touching vehicles
+        let hits = 0;
+        let flashTimer = 0;
         let inGame, start, playerX, speed, scoreVal, pos, cloudOffset, sectionProg, mapIndex, countDown;
         const lines = [];
         const cars = [];
@@ -388,6 +395,7 @@
             reset();
             road.style.opacity = 1;
             root.classList.add("is-playing");
+            api()?.rpc("kart_start").then(({ error }) => error && console.error("[Beyzone] Maiakart :", error.message), () => {});
             audio.play("beep", 500);
             inGame = true;
             starting = false;
@@ -400,10 +408,38 @@
             );
         };
 
+        // The result is kept by the database: score and time of the race
+        const api = () => window.BEYZONE_DB;
+        const save = async (finalScore, ms, won) => {
+            saved.hidden = false;
+            if (!api()) {
+                saved.textContent = "Résultat non enregistré (hors ligne)";
+                return;
+            }
+            saved.textContent = "Enregistrement…";
+            try {
+                const { data, error } = await api().rpc("kart_finish", {
+                    score: finalScore,
+                    time_ms: ms,
+                    hits,
+                    finished: won,
+                });
+                if (error) throw new Error(error.message);
+                if (alive) saved.textContent = `Enregistré · record : ${data.bestScore.toLocaleString("fr-FR")} pts`;
+            } catch (error) {
+                console.error("[Beyzone] Maiakart : résultat refusé :", error.message);
+                if (alive) saved.textContent = "Résultat non enregistré";
+            }
+        };
+
         const finish = (won) => {
+            const finalScore = Math.max(0, Math.floor(scoreVal - penalty));
+            const ms = timestamp() - start;
             root.classList.remove("is-playing");
             road.style.opacity = 0.4;
             text.textContent = won ? `FINISH ${lap.textContent}` : "TIME UP";
+            score.textContent = pad(finalScore, 8);
+            save(finalScore, ms, won);
             coin.textContent = "Rejouer";
             coin.hidden = false;
             if (won) {
@@ -467,7 +503,7 @@
                 finish(false);
             } else {
                 time.textContent = pad(countDown, 3);
-                score.textContent = pad(scoreVal, 8);
+                score.textContent = pad(Math.max(0, scoreVal - penalty), 8);
                 tacho.textContent = speed | 0;
                 const t = new Date(timestamp() - start);
                 lap.textContent = `${t.getMinutes()}'${pad(t.getSeconds(), 2)}"${pad(t.getMilliseconds(), 3)}`;
@@ -484,9 +520,21 @@
                     car.pos = speed < 30 ? startPos : endPos - 2;
                     car.lane = randomProperty(LANE);
                 }
+                car.cool = Math.max(0, (car.cool || 0) - step);
                 if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
                     speed = Math.min(hitSpeed, speed);
-                    if (inGame) audio.play("honk");
+                    if (inGame) {
+                        audio.play("honk");
+                        // one penalty per vehicle touched, not one per image
+                        if (!car.cool) {
+                            penalty += HIT_PENALTY;
+                            hits++;
+                            hitFlash.hidden = false;
+                            clearTimeout(flashTimer);
+                            flashTimer = setTimeout(() => (hitFlash.hidden = true), 700);
+                        }
+                        car.cool = HIT_PAUSE;
+                    }
                 }
             }
 
@@ -536,6 +584,9 @@
             playerX = 0;
             speed = 0;
             scoreVal = 0;
+            penalty = 0;
+            hits = 0;
+            saved.hidden = true;
             pos = 0;
             cloudOffset = 0;
             sectionProg = 0;
@@ -594,6 +645,7 @@
         return () => {
             alive = false;
             cancelAnimationFrame(frameId);
+            clearTimeout(flashTimer);
             observer.disconnect();
             removeEventListener("keydown", keyUpdate);
             removeEventListener("keyup", keyUpdate);
@@ -602,5 +654,5 @@
         };
     }
 
-    window.BEYZONE_APPS = { ...window.BEYZONE_APPS, Maiakart: mount };
+    window.BEYZONE_APPS = { ...window.BEYZONE_APPS, "Course Maiakart": mount };
 })();

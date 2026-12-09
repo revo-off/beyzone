@@ -37,10 +37,17 @@
                 { icon: appIcon("collection.ico"), name: "Collection" },
             ],
         },
-        { icon: appIcon("Maiakart.png"), name: "Maiakart" },
+        {
+            icon: appIcon("Maiakart.png"),
+            name: "Maiakart",
+            children: [
+                { icon: appIcon("Maiakart.png"), name: "Course Maiakart" },
+                { icon: appIcon("classement.ico"), name: "Classement Maiakart" },
+            ],
+        },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Maiakart"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),
