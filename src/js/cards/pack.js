@@ -17,6 +17,7 @@
         let frame = 0; // particles
         let particles = [];
         let list = null;
+        let drawWith = "open_pack"; // DEV ONLY: "dev_open_pack" for the extra packs of revo
 
         const stage = h("div", { class: "cg__stage" });
         const bar = h("div", { class: "cg__bar" });
@@ -119,6 +120,7 @@
 
         // ---------- The closed pack ----------
         const closedPack = () => {
+            clearInterval(timer);
             say();
             const pack = h(
                 "button",
@@ -145,7 +147,8 @@
             let state;
             try {
                 // the shaking lasts at least this long
-                [state] = await Promise.all([call("open_pack"), wait(calm() ? 0 : 1700)]);
+                [state] = await Promise.all([call(drawWith), wait(calm() ? 0 : 1700)]);
+                drawWith = "open_pack";
             } catch (error) {
                 opening = false;
                 if (alive) {
@@ -282,7 +285,13 @@
             bar.replaceChildren(
                 h("p", { class: `cg__gain${fresh ? " is-new" : ""}` },
                     fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
-                countdown(state.secondsLeft)
+                countdown(state.secondsLeft),
+                // DEV ONLY (remove in production): revo can open as many packs as wanted
+                cards.me() === "revo" &&
+                    button("Nouveau paquet (dev)", () => {
+                        drawWith = "dev_open_pack";
+                        closedPack();
+                    })
             );
         };
 
