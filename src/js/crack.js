@@ -2,7 +2,7 @@
 // glitches like a dying LCD. At the 20th click an iron shutter falls; 3 seconds
 // later the screen is repaired and it can start again.
 // Purely visual: one overlay that never catches clicks (except the shutter,
-// which blocks them while it is down). Clicks inside a window (apps, login,
+// which blocks them while it is down). Clicks on the menu, the taskbar or inside a window (apps, login,
 // games) do not count, so they stay usable.
 (() => {
     "use strict";
@@ -477,14 +477,14 @@
         if (step >= STEPS) lastAct();
     };
 
-    // Counted: clicks on the desktop (not in a window, dialog, or the fake virus)
+    // Counted: clicks on the background only (not the menu, the taskbar, a window or the fake virus)
     document.addEventListener(
         "click",
         (event) => {
             if (busy || document.querySelector(".windows__bg")) return;
             const { target } = event;
             if (!(target instanceof Element)) return;
-            if (target.closest("dialog, .xp-virus, .xp-crack")) return;
+            if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar")) return;
             onClick(event.clientX, event.clientY);
         },
         true
