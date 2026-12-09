@@ -825,3 +825,28 @@
         animation: none !important;
     }
 }
+
+/* Collection page on a large screen: bigger texts, easier to read */
+@media (min-width: 48rem) {
+    .cg__scroll > * {
+        width: min(60rem, 100%);
+    }
+    .cg__head h2 { font-size: 1.5rem; }
+    .cg__player { min-height: 4.5rem; gap: 1rem; font-size: 1.1rem; }
+    .cg__rank { width: 2.5rem; font-size: 1.4rem; }
+    .cg__name { font-size: 1.25rem; }
+    .cg__who { gap: .4rem; }
+    .cg__who progress, .cg__collection > summary progress { height: .8rem; }
+    .cg__count { font-size: 1.3rem; }
+    .cg__count small { font-size: .9rem; }
+    .cg__sub { font-size: 1rem; }
+    .cg__collection > summary { gap: .6rem; padding: .8rem 1rem; }
+    .cg__title { font-size: 1.3rem; }
+    .cg__chips { gap: .4rem; }
+    .cg__chips li { padding: .2rem .7rem; font-size: 1rem; }
+    .cg__collection > .cg__grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; padding: 1rem; }
+    .cg__copies { font-size: 1rem; }
+    .cg__missing span { font-size: 2.6rem; }
+    .cg__missing strong { font-size: .95rem; }
+    .cg__missing small { font-size: .85rem; }
+}

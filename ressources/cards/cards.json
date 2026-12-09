@@ -34,12 +34,12 @@
     {
       "name": "Lunaris",
       "cards": {
-        "shiny": ["Ari", "Toupiman"],
+        "shiny": ["Toupiman", "AriAura"],
         "legendaire": ["Astro&Ari", "Bicheman&Ari", "Myrtille"],
-        "epic": ["AriAura", "AriSovereign"],
+        "epic": ["AriSovereign", "Ari"],
         "tres-rare": ["Rewind", "Sovereign"],
         "rare": ["AriGun", "BichemanSad", "MyrtilleMort"],
-        "commune": ["CutieMan", "Jenny", "Mia", "Vadim", "Zaira", "Jeshua"]
+        "commune": ["CutieMan", "Jenny", "Mia", "Vadim", "Zaira", "Joshua"]
       }
     }
   ],
@@ -79,13 +79,13 @@
     "duddyQueenMaia": "Duddy/tres-rare/duddyQueenMaia.gif",
     "duddyHoldupMaia": "Duddy/rare/duddyHoldupMaia.gif",
     "duddyKOMaia": "Duddy/commune/duddyKOMaia.gif",
-    "Ari": "Lunaris/shiny/Ari.png",
     "Toupiman": "Lunaris/shiny/Toupiman.gif",
+    "AriAura": "Lunaris/shiny/AriAura.png",
     "Astro&Ari": "Lunaris/legendaire/Astro&Ari.png",
     "Bicheman&Ari": "Lunaris/legendaire/Bicheman&Ari.png",
     "Myrtille": "Lunaris/legendaire/Myrtille.png",
-    "AriAura": "Lunaris/epic/AriAura.png",
     "AriSovereign": "Lunaris/epic/AriSovereign.png",
+    "Ari": "Lunaris/epic/Ari.png",
     "Rewind": "Lunaris/tres-rare/Rewind.png",
     "Sovereign": "Lunaris/tres-rare/Sovereign.png",
     "AriGun": "Lunaris/rare/AriGun.png",
@@ -96,6 +96,6 @@
     "Mia": "Lunaris/commune/Mia.png",
     "Vadim": "Lunaris/commune/Vadim.png",
     "Zaira": "Lunaris/commune/Zaira.png",
-    "Jeshua": "Lunaris/commune/Jeshua.png"
+    "Joshua": "Lunaris/commune/Joshua.png"
   }
 }
