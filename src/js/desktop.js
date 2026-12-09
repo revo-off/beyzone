@@ -533,22 +533,37 @@
 
     mountDesktop(root);
 
-    // Start-up jingle, played as the boot screen fades (it loads behind it).
-    // Browsers refuse sound until the visitor has touched the page: when that
-    // happens it simply stays silent, it is never played late.
+    // Start-up jingle (loads behind the boot screen). Browsers only allow sound
+    // after a touch of the visitor: that is why the boot screen waits for one
+    // before it fades, and the jingle starts inside that click.
     const startup = new Audio(STARTUP_SOUND);
     startup.preload = "auto";
     startup.volume = STARTUP_VOLUME;
-    const playStartup = () => startup.play().catch(() => {});
 
     // The desktop is built (and its images preloaded) behind the boot screen
-    // but can't be reached with the keyboard until the boot screen is gone.
+    // but can't be reached until the boot screen is gone.
     root.inert = true;
-    setTimeout(() => {
+    if (!boot) {
         root.inert = false;
-        if (!boot) return;
+        return;
+    }
+    const hint = boot.querySelector(".windows__hint");
+    const enter = (event) => {
+        // a modifier or Tab / Escape alone is not "continue"
+        if (event.type === "keydown" && (event.repeat || ["Shift", "Control", "Alt", "Meta", "Tab", "Escape"].includes(event.key))) {
+            return;
+        }
+        removeEventListener("click", enter, true);
+        removeEventListener("keydown", enter, true);
+        startup.play().catch(() => {}); // still silent if the browser refuses
+        root.inert = false;
         boot.classList.add("is-done");
-        playStartup();
         setTimeout(() => boot.remove(), FADE_DURATION);
+    };
+    setTimeout(() => {
+        boot.classList.add("is-ready");
+        addEventListener("click", enter, true);
+        addEventListener("keydown", enter, true);
+        hint?.focus({ preventScroll: true });
     }, BOOT_DELAY);
 })();
