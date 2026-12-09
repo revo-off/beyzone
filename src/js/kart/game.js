@@ -15,7 +15,7 @@
         },
         IMAGE: {
             TREE: { src: `${DIR}game/tree.png`, width: 132, height: 192 },
-            HERO: { src: `${DIR}Maiakart.png`, width: 130, height: 130 },
+            HERO: { src: `${DIR}Maiakart.png`, width: 150, height: 150 },
             CAR: { src: `${DIR}game/car04.png`, width: 50, height: 36 },
             FINISH: { src: `${DIR}game/finish.png`, width: 339, height: 180, offset: -0.5 },
             SKY: { src: `${DIR}game/cloud.jpg` },
