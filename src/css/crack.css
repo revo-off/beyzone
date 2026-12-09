@@ -1,0 +1,199 @@
+/* Broken screen (see crack.js): glass cracks, glitches, then an iron shutter. */
+
+.xp-crack {
+    position: fixed;
+    inset: 0;
+    z-index: 30; /* above the fake virus (20) */
+    overflow: hidden;
+    pointer-events: none; /* only the shutter catches clicks */
+}
+
+/* ---------- Glass ---------- */
+.xp-crack__glass {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, .5));
+}
+.xp-crack__shade {
+    fill: none;
+    stroke: rgba(0, 0, 30, .16);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.xp-crack__edge {
+    fill: rgba(255, 255, 255, .96);
+    stroke: rgba(255, 255, 255, .55);
+    stroke-width: .6;
+    stroke-linejoin: round;
+}
+.xp-crack__chip {
+    fill: #fff;
+    stroke: rgba(0, 0, 30, .5);
+    stroke-width: .8;
+}
+.xp-crack__facets path {
+    stroke: rgba(255, 255, 255, .12);
+    stroke-width: .5;
+}
+.xp-crack__bsod {
+    fill: #00009c;
+}
+.xp-crack__rim {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 4;
+    stroke-linejoin: bevel;
+}
+.xp-crack__rim2 {
+    fill: none;
+    stroke: rgba(0, 0, 40, .55);
+    stroke-width: 1.2;
+    stroke-linejoin: bevel;
+}
+.xp-crack__text {
+    fill: #fff;
+    font-family: "Lucida Console", Consolas, monospace;
+}
+
+/* ---------- Glitches ---------- */
+.xp-crack__glitch {
+    position: absolute;
+    inset: 0;
+}
+.xp-crack__glitch > * {
+    position: absolute;
+}
+.xp-crack__stripe {
+    mix-blend-mode: hard-light;
+    animation: xp-crack-flicker 1.6s steps(1, end) infinite;
+}
+.xp-crack__invert {
+    -webkit-backdrop-filter: invert(1);
+    backdrop-filter: invert(1);
+    animation: xp-crack-jump .9s steps(1, end) infinite;
+}
+.xp-crack__ink {
+    background: #050505;
+    box-shadow: 0 0 6px rgba(0, 0, 0, .6);
+}
+.xp-crack__dead {
+    opacity: .92;
+    animation: xp-crack-flicker 2.4s steps(1, end) infinite;
+}
+@keyframes xp-crack-flicker {
+    0%   { opacity: .9; }
+    8%   { opacity: .2; }
+    12%  { opacity: .9; }
+    55%  { opacity: .9; }
+    58%  { opacity: .45; }
+    61%  { opacity: .9; }
+}
+@keyframes xp-crack-jump {
+    0%   { transform: translateX(0); }
+    35%  { transform: translateX(6px); }
+    40%  { transform: translateX(-4px); }
+    45%  { transform: translateX(0); }
+}
+
+/* Scanlines and flicker of the whole screen, from the middle of the show */
+.xp-crack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+}
+.xp-crack[data-level="10"]::after,
+.xp-crack[data-level="11"]::after,
+.xp-crack[data-level="12"]::after,
+.xp-crack[data-level="13"]::after,
+.xp-crack[data-level="14"]::after,
+.xp-crack[data-level="15"]::after,
+.xp-crack[data-level="16"]::after,
+.xp-crack[data-level="17"]::after,
+.xp-crack[data-level="18"]::after,
+.xp-crack[data-level="19"]::after,
+.xp-crack[data-level="20"]::after {
+    opacity: 1;
+    animation: xp-crack-scan 3.2s steps(1, end) infinite;
+}
+@keyframes xp-crack-scan {
+    0%   { background-color: transparent; }
+    30%  { background-color: rgba(255, 255, 255, .05); }
+    33%  { background-color: rgba(0, 0, 0, .35); }
+    36%  { background-color: transparent; }
+    80%  { background-color: rgba(120, 220, 255, .06); }
+    82%  { background-color: transparent; }
+}
+/* the last clicks darken the room */
+.xp-crack[data-level="17"] .xp-crack__glass,
+.xp-crack[data-level="18"] .xp-crack__glass,
+.xp-crack[data-level="19"] .xp-crack__glass,
+.xp-crack[data-level="20"] .xp-crack__glass {
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, .7)) drop-shadow(0 0 10px rgba(0, 160, 255, .45));
+}
+
+/* ---------- Iron shutter ---------- */
+.xp-crack__shutter {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    transform: translateY(-101%);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, 0) 18%, rgba(0, 0, 0, .32) 92%, rgba(0, 0, 0, .55) 100%),
+        repeating-linear-gradient(180deg, #b9bec4 0 2.2rem, #8c9299 2.2rem 2.4rem, #5b6066 2.4rem 2.55rem);
+    box-shadow: 0 .6rem 1.6rem rgba(0, 0, 0, .6);
+    pointer-events: auto; /* blocks the clicks while it is down */
+}
+.xp-crack__bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.2rem;
+    background: linear-gradient(#e6e9ec, #7d838a 55%, #4a4f55);
+    border-top: 2px solid #fff;
+}
+.xp-crack__bar::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4rem;
+    height: .8rem;
+    border-radius: .4rem;
+    background: #2b2e32;
+    box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255, 255, 255, .6);
+    translate: -50% -50%;
+}
+/* falls with a small rebound, then goes back up */
+.xp-crack__shutter.is-down {
+    visibility: visible;
+    animation: xp-shutter-fall .9s cubic-bezier(.55, 0, .75, .35) forwards;
+}
+.xp-crack__shutter.is-up {
+    visibility: visible;
+    transform: none;
+    animation: xp-shutter-rise 1s cubic-bezier(.4, 0, .3, 1) forwards;
+}
+@keyframes xp-shutter-fall {
+    0%   { transform: translateY(-101%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+    78%  { transform: translateY(0); animation-timing-function: ease-out; }
+    88%  { transform: translateY(-3%); animation-timing-function: ease-in; }
+    100% { transform: translateY(0); }
+}
+@keyframes xp-shutter-rise {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-101%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xp-crack__stripe,
+    .xp-crack__invert,
+    .xp-crack__dead,
+    .xp-crack::after { animation: none !important; }
+}
