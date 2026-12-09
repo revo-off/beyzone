@@ -161,6 +161,8 @@
     const hitSpeed = 20;
     const LANE = { A: -2.3, B: -0.5, C: 1.2 };
     const mapLength = 15000;
+    // [position on the road, lane] of the other vehicles at the start
+    const START_CARS = [[0, LANE.C], [10, LANE.B], [20, LANE.C], [35, LANE.C], [50, LANE.A], [60, LANE.B], [70, LANE.A]];
     const HIT_PENALTY = 200; // points lost for each vehicle touched
     const HIT_PAUSE = 1.5; // s: a vehicle touched stays touched for this long
     const FRAME = 1000 / 25; // ms, the original runs at 25 images a second
@@ -240,13 +242,13 @@
                 mute.setAttribute("aria-pressed", String(off));
                 mute.setAttribute("aria-label", off ? "Remettre le son" : "Couper le son");
             },
-        }, h("img", { src: `${ICONS}volume.svg`, alt: "", draggable: "false" }), h("span", { class: "kk__cross", "aria-hidden": "true" }));
+        }, h("img", { src: `${ICONS}volume.ico`, alt: "", draggable: "false" }), h("span", { class: "kk__cross", "aria-hidden": "true" }));
         const replayButton = h("button", {
             type: "button",
             class: "kk__tool",
             "aria-label": "Recommencer la course",
             onclick: () => replay(),
-        }, h("img", { src: `${ICONS}replay.svg`, alt: "", draggable: "false" }));
+        }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
         const tools = h("div", { class: "kk__tools" }, mute, replayButton);
 
         const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, tools);
@@ -602,7 +604,19 @@
             cloudOffset = 0;
             sectionProg = 0;
             mapIndex = 0;
-            for (const line of lines) line.curve = line.y = 0;
+            // the road ahead goes back to flat, without the finish line that may
+            // have been laid out when the race is restarted before the end
+            for (const line of lines) {
+                line.curve = line.y = 0;
+                line.special = null;
+            }
+            // the other vehicles go back to their places
+            cars.forEach((car, i) => {
+                car.pos = START_CARS[i][0];
+                car.lane = START_CARS[i][1];
+                car.cool = 0;
+            });
+            hero.style.transform = "none";
             text.textContent = "INSERT COIN";
             text.classList.add("blink");
             coin.textContent = "Toucher pour jouer";
@@ -620,7 +634,7 @@
             if (key !== "theme") audio.load(ASSETS.AUDIO[key], key, () => {});
         }
 
-        [[0, LANE.C], [10, LANE.B], [20, LANE.C], [35, LANE.C], [50, LANE.A], [60, LANE.B], [70, LANE.A]].forEach(
+        START_CARS.forEach(
             ([position, lane]) => {
                 const element = h("div", { class: "kk__car" });
                 road.append(element);
