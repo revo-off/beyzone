@@ -1,0 +1,606 @@
+// "Maiakart": an OutRun-style race (pseudo-3D road made of DOM strips), adapted
+// from arcs' CodePen "OutRun" (aGzNKY). Mobile first: the road is drawn at a fixed
+// logical size and scaled to the window; the HUD is plain responsive HTML; on
+// touch screens the pad (steer, gas, brake) sits under the road. The keyboard
+// (arrows, C = coin, M = mute) still works. Styles in css/kart.css.
+(() => {
+    "use strict";
+
+    const DIR = "../ressources/kart/"; // relative to index.html
+    const ASSETS = {
+        COLOR: {
+            TAR: ["#959298", "#9c9a9d"],
+            RUMBLE: ["#959298", "#f5f2f6"],
+            GRASS: ["#eedccd", "#e6d4c5"],
+        },
+        IMAGE: {
+            TREE: { src: `${DIR}game/tree.png`, width: 132, height: 192 },
+            HERO: { src: `${DIR}Maiakart.png`, width: 130, height: 130 },
+            CAR: { src: `${DIR}game/car04.png`, width: 50, height: 36 },
+            FINISH: { src: `${DIR}game/finish.png`, width: 339, height: 180, offset: -0.5 },
+            SKY: { src: `${DIR}game/cloud.jpg` },
+        },
+        AUDIO: {
+            theme: `${DIR}game/theme.mp3`,
+            engine: `${DIR}game/engine.wav`,
+            honk: `${DIR}game/honk.wav`,
+            beep: `${DIR}game/beep.wav`,
+        },
+    };
+
+    // ---------- Helpers ----------
+    const pad = (value, size, char = "0") => String(Math.floor(Math.abs(value))).padStart(size, char);
+    const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+    const timestamp = () => Date.now();
+    const accelerate = (v, acceleration, dt) => v + acceleration * dt;
+    const isCollide = (x1, w1, x2, w2) => (x1 - x2) ** 2 <= (w2 + w1) ** 2;
+    const rand = (min, max) => (Math.random() * (max - min) + min) | 0;
+    const randomProperty = (obj) => {
+        const keys = Object.keys(obj);
+        return obj[keys[(keys.length * Math.random()) << 0]];
+    };
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function drawQuad(element, layer, color, x1, y1, w1, x2, y2, w2) {
+        const style = element.style;
+        style.zIndex = layer;
+        style.background = color;
+        style.top = y2 + "px";
+        style.left = x1 - w1 / 2 - w1 + "px";
+        style.width = w1 * 3 + "px";
+        style.height = y1 - y2 + "px";
+        const leftOffset = w1 + x2 - x1 + Math.abs(w2 / 2 - w1 / 2);
+        style.clipPath = `polygon(${leftOffset}px 0, ${leftOffset + w2}px 0, 66.66% 100%, 33.33% 100%)`;
+    }
+
+    // ---------- Sounds (Web Audio, like the original) ----------
+    class GameAudio {
+        constructor() {
+            const Context = window.AudioContext || window.webkitAudioContext;
+            this.ctx = Context ? new Context() : null;
+            this.files = {};
+            this.destination = null;
+            this.ready = false;
+            if (!this.ctx) return;
+            this.destination = this.ctx.createGain();
+            this.destination.connect(this.ctx.destination);
+            // the browser lets sound start after a tap or a key press
+            this.volume = navigator.userActivation?.hasBeenActive ? 1 : 0;
+            const unlock = () => {
+                this.resume();
+                if (this.volume === 0 && !this.muted) this.volume = 1;
+                removeEventListener("pointerdown", unlock);
+                removeEventListener("keydown", unlock);
+            };
+            addEventListener("pointerdown", unlock);
+            addEventListener("keydown", unlock);
+            this.unlock = unlock;
+            this.load(ASSETS.AUDIO.theme, "theme", () => {
+                if (this.closed) return;
+                const source = this.ctx.createBufferSource();
+                source.buffer = this.files.theme;
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.6;
+                source.connect(gain);
+                gain.connect(this.destination);
+                source.loop = true;
+                source.start(0);
+                this.theme = source;
+            });
+        }
+
+        get volume() {
+            return this.destination ? this.destination.gain.value : 0;
+        }
+
+        set volume(level) {
+            if (this.destination) this.destination.gain.value = level;
+        }
+
+        resume() {
+            if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        }
+
+        toggleMute() {
+            this.muted = this.volume !== 0;
+            this.volume = this.muted ? 0 : 1;
+            this.resume();
+            return this.muted;
+        }
+
+        play(key, pitch) {
+            if (!this.ctx || !this.files[key]) return;
+            const source = this.ctx.createBufferSource();
+            source.buffer = this.files[key];
+            source.connect(this.destination);
+            if (pitch) source.detune.value = pitch;
+            source.start(0);
+        }
+
+        load(src, key, callback) {
+            if (!this.ctx) return;
+            fetch(src)
+                .then((response) => response.arrayBuffer())
+                .then((data) => this.ctx.decodeAudioData(data))
+                .then((buffer) => {
+                    this.files[key] = buffer;
+                    callback();
+                })
+                .catch(() => {}); // no sound is better than no game
+        }
+
+        close() {
+            this.closed = true;
+            removeEventListener("pointerdown", this.unlock);
+            removeEventListener("keydown", this.unlock);
+            try {
+                this.theme?.stop();
+            } catch {}
+            this.ctx?.close().catch(() => {});
+        }
+    }
+
+    // ---------- Constants of the road ----------
+    const LW = 640; // logical width of the road picture on a phone
+    const MAX_SCALE = 1.1;
+    const roadW = 4000;
+    const segL = 200;
+    const camD = 0.2;
+    const H = 1500;
+    const N = 70;
+
+    const maxSpeed = 200;
+    const accel = 38;
+    const breaking = -80;
+    const decel = -40;
+    const maxOffSpeed = 40;
+    const offDecel = -70;
+    const enemySpeed = 8;
+    const hitSpeed = 20;
+    const LANE = { A: -2.3, B: -0.5, C: 1.2 };
+    const mapLength = 15000;
+    const FRAME = 1000 / 25; // ms, the original runs at 25 images a second
+
+    // a random course made of curves and hills, ending with the finish line
+    function genMap() {
+        const map = [];
+        let i = 0;
+        for (; i < mapLength; i += rand(0, 50)) {
+            const section = { from: i, to: (i = i + rand(300, 600)) };
+            const randHeight = rand(-5, 5);
+            const randCurve = rand(5, 30) * (Math.random() >= 0.5 ? 1 : -1);
+            const randInterval = rand(20, 40);
+            if (Math.random() > 0.9) Object.assign(section, { curve: () => randCurve, height: () => randHeight });
+            else if (Math.random() > 0.8) Object.assign(section, { curve: () => 0, height: (n) => Math.sin(n / randInterval) * 1000 });
+            else if (Math.random() > 0.8) Object.assign(section, { curve: () => 0, height: () => randHeight });
+            else Object.assign(section, { curve: () => randCurve, height: () => 0 });
+            map.push(section);
+        }
+        map.push({ from: i, to: i + N, curve: () => 0, height: () => 0, special: ASSETS.IMAGE.FINISH });
+        map.push({ from: Infinity });
+        return map;
+    }
+
+    // ---------- DOM helper ----------
+    const h = (tag, props = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+            if (value == null || value === false) continue;
+            if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+            else node.setAttribute(key, value === true ? "" : value);
+        }
+        node.append(...children.flat().filter((c) => c != null && c !== false));
+        return node;
+    };
+
+    function mount(container) {
+        let alive = true;
+        let frameId = 0;
+        let width = LW;
+        let halfWidth = LW / 2;
+        let height = 400;
+
+        // ---------- Markup ----------
+        const road = h("div", { class: "kk__road" });
+        const cloud = h("div", { class: "kk__cloud" });
+        const hero = h("div", { class: "kk__hero" });
+        road.append(cloud, hero);
+
+        const time = h("b", {}, "000");
+        const score = h("b", {}, "00000000");
+        const lap = h("b", {}, `0'00"000`);
+        const tacho = h("div", { class: "kk__tacho" }, "0");
+        const hud = h(
+            "div",
+            { class: "kk__hud" },
+            h("span", { class: "kk__chip kk__chip--time", "data-label": "TIME" }, time),
+            h("span", { class: "kk__chip kk__chip--score", "data-label": "SCORE" }, score),
+            h("span", { class: "kk__chip kk__chip--lap", "data-label": "LAP" }, lap)
+        );
+
+        const text = h("p", { class: "kk__text blink", role: "status" }, "INSERT COIN");
+        const highscore = h("ol", { class: "kk__scores", "aria-label": "Meilleurs temps" });
+        const coin = h("button", { type: "button", class: "kk__coin", onclick: () => insertCoin() }, "Toucher pour jouer");
+        const home = h("div", { class: "kk__home" }, h("h2", {}, "Maiakart"), text, coin, highscore);
+
+        const mute = h("button", {
+            type: "button",
+            class: "kk__mute",
+            "aria-label": "Couper le son",
+            "aria-pressed": "false",
+            onclick: () => {
+                const off = audio.toggleMute();
+                mute.setAttribute("aria-pressed", String(off));
+                mute.setAttribute("aria-label", off ? "Remettre le son" : "Couper le son");
+                mute.textContent = off ? "🔇" : "🔊";
+            },
+        }, "🔊");
+
+        const view = h("div", { class: "kk__view" }, road, hud, tacho, home, mute);
+
+        // Pad: held buttons set the same flags as the arrow keys
+        const KEYS = {};
+        const hold = (label, code, extra = "") => {
+            const press = (on) => (event) => {
+                event.preventDefault();
+                KEYS[code] = on;
+                pressed.classList.toggle("is-down", on);
+                if (on) pressed.setPointerCapture?.(event.pointerId);
+            };
+            const pressed = h("button", {
+                type: "button",
+                class: `kk__key ${extra}`.trim(),
+                "aria-label": label.aria,
+                onpointerdown: press(true),
+                onpointerup: press(false),
+                onpointercancel: press(false),
+                onlostpointercapture: press(false),
+                oncontextmenu: (event) => event.preventDefault(),
+            }, label.text);
+            return pressed;
+        };
+        const pad_ = h(
+            "div",
+            { class: "kk__pad" },
+            h("div", { class: "kk__steer" },
+                hold({ text: "◀", aria: "Tourner à gauche" }, "ArrowLeft"),
+                hold({ text: "▶", aria: "Tourner à droite" }, "ArrowRight")),
+            h("div", { class: "kk__pedals" },
+                hold({ text: "FREIN", aria: "Freiner" }, "ArrowDown", "kk__key--brake"),
+                hold({ text: "GAZ", aria: "Accélérer" }, "ArrowUp", "kk__key--gas"))
+        );
+        const guide = h(
+            "p",
+            { class: "kk__guide" },
+            h("span", {}, h("kbd", {}, "C"), "jouer"),
+            h("span", {}, h("kbd", {}, "M"), "son"),
+            h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "→"), "diriger"),
+            h("span", {}, h("kbd", {}, "↑"), h("kbd", {}, "↓"), "accélérer / freiner")
+        );
+
+        const root = h("div", { class: "kk" }, view, pad_, guide);
+        container.append(root);
+
+        // ---------- State ----------
+        const highscores = [];
+        const audio = new GameAudio();
+        let then = timestamp();
+        let inGame, start, playerX, speed, scoreVal, pos, cloudOffset, sectionProg, mapIndex, countDown;
+        const lines = [];
+        const cars = [];
+        const map = genMap();
+
+        class Line {
+            constructor() {
+                this.x = this.y = this.z = 0;
+                this.X = this.Y = this.W = 0;
+                this.curve = 0;
+                this.scale = 0;
+                this.elements = [];
+                this.special = null;
+            }
+            project(camX, camY, camZ) {
+                this.scale = camD / (this.z - camZ);
+                this.X = (1 + this.scale * (this.x - camX)) * halfWidth;
+                this.Y = Math.ceil(((1 - this.scale * (this.y - camY)) * height) / 2);
+                this.W = this.scale * roadW * halfWidth;
+            }
+            clearSprites() {
+                for (const e of this.elements) e.style.background = "transparent";
+            }
+            drawSprite(depth, layer, sprite, offset) {
+                let destX = this.X + this.scale * halfWidth * offset;
+                let destY = this.Y + 4;
+                const destW = (sprite.width * this.W) / 265;
+                const destH = (sprite.height * this.W) / 265;
+                destX += destW * offset;
+                destY += destH * -1;
+                const obj = layer instanceof Element ? layer : this.elements[layer + 6];
+                const style = obj.style;
+                style.background = `url('${sprite.src}') no-repeat`;
+                style.backgroundSize = `${destW}px ${destH}px`;
+                style.left = destX + "px";
+                style.top = destY + "px";
+                style.width = destW + "px";
+                style.height = destH + "px";
+                style.zIndex = depth;
+            }
+        }
+
+        // ---------- Size: the road is drawn at LW wide and scaled to the window ----------
+        const resize = () => {
+            const cw = view.clientWidth;
+            const ch = view.clientHeight;
+            if (!cw || !ch) return;
+            // The road fills the window. Up to ~700 px wide it is shrunk to fit LW
+            // wide; on a large screen the picture is enlarged a little (at most
+            // 1.1x) and shows more of the landscape instead.
+            let scale = Math.min(cw / LW, MAX_SCALE);
+            height = Math.round(ch / scale);
+            if (height < 300) {
+                height = 300;
+                scale = ch / height;
+            }
+            width = Math.round(cw / scale);
+            halfWidth = width / 2;
+            road.style.width = `${width}px`;
+            road.style.height = `${height}px`;
+            road.style.transform = `scale(${scale})`;
+            hero.style.top = `${height - ASSETS.IMAGE.HERO.height - 14}px`;
+            hero.style.left = `${halfWidth - ASSETS.IMAGE.HERO.width / 2}px`;
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(view);
+
+        // ---------- Controls ----------
+        const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyC", "KeyM"]);
+        const keyUpdate = (event) => {
+            if (!GAME_KEYS.has(event.code) || event.target.closest?.("input, textarea, select")) return;
+            event.preventDefault();
+            const down = event.type === "keydown";
+            if (event.code.startsWith("Arrow")) {
+                KEYS[event.code] = down;
+                return;
+            }
+            if (down || event.repeat) return;
+            if (event.code === "KeyM") mute.click();
+            else insertCoin();
+        };
+        addEventListener("keydown", keyUpdate);
+        addEventListener("keyup", keyUpdate);
+
+        // 3, 2, then the race starts
+        let starting = false;
+        const insertCoin = async () => {
+            if (inGame || starting) return;
+            starting = true;
+            audio.resume();
+            coin.hidden = true;
+            text.classList.remove("blink");
+            text.textContent = "3";
+            audio.play("beep");
+            await sleep(1000);
+            if (!alive) return;
+            text.textContent = "2";
+            audio.play("beep");
+            await sleep(1000);
+            if (!alive) return;
+            reset();
+            road.style.opacity = 1;
+            root.classList.add("is-playing");
+            audio.play("beep", 500);
+            inGame = true;
+            starting = false;
+        };
+
+        // ---------- Game loop ----------
+        const updateHighscore = () => {
+            highscore.replaceChildren(
+                ...highscores.slice(0, 6).map((entry, i) => h("li", {}, `${pad(i + 1, 2)}. ${entry}`))
+            );
+        };
+
+        const finish = (won) => {
+            root.classList.remove("is-playing");
+            road.style.opacity = 0.4;
+            text.textContent = won ? `FINISH ${lap.textContent}` : "TIME UP";
+            coin.textContent = "Rejouer";
+            coin.hidden = false;
+            if (won) {
+                highscores.push(lap.textContent);
+                highscores.sort();
+                updateHighscore();
+            }
+            inGame = false;
+            starting = false;
+        };
+
+        function update(step) {
+            pos += speed;
+            while (pos >= N * segL) pos -= N * segL;
+            while (pos < 0) pos += N * segL;
+
+            const startPos = (pos / segL) | 0;
+            const endPos = (startPos + N - 1) % N;
+
+            scoreVal += speed * step;
+            countDown -= step;
+
+            // left / right
+            playerX -= (lines[startPos].curve / 5000) * step * speed;
+            if (KEYS.ArrowRight) {
+                hero.style.transform = "rotate(7deg)";
+                playerX += 0.007 * step * speed;
+            } else if (KEYS.ArrowLeft) {
+                hero.style.transform = "rotate(-7deg)";
+                playerX -= 0.007 * step * speed;
+            } else hero.style.transform = "none";
+            playerX = clamp(playerX, -3, 3);
+
+            // speed
+            if (inGame && KEYS.ArrowUp) speed = accelerate(speed, accel, step);
+            else if (KEYS.ArrowDown) speed = accelerate(speed, breaking, step);
+            else speed = accelerate(speed, decel, step);
+            if (Math.abs(playerX) > 0.55 && speed >= maxOffSpeed) speed = accelerate(speed, offDecel, step);
+            speed = clamp(speed, 0, maxSpeed);
+
+            // course
+            const current = map[mapIndex];
+            const use = current.from < scoreVal && current.to > scoreVal;
+            if (use) sectionProg += speed * step;
+            lines[endPos].curve = use ? current.curve(sectionProg) : 0;
+            lines[endPos].y = use ? current.height(sectionProg) : 0;
+            lines[endPos].special = null;
+            if (current.to <= scoreVal) {
+                mapIndex++;
+                sectionProg = 0;
+                lines[endPos].special = map[mapIndex].special;
+            }
+
+            // win / lose + HUD
+            if (!inGame) {
+                speed = accelerate(speed, breaking, step);
+                speed = clamp(speed, 0, maxSpeed);
+            } else if (lines[startPos].special) {
+                finish(true);
+            } else if (countDown <= 0) {
+                finish(false);
+            } else {
+                time.textContent = pad(countDown, 3);
+                score.textContent = pad(scoreVal, 8);
+                tacho.textContent = speed | 0;
+                const t = new Date(timestamp() - start);
+                lap.textContent = `${t.getMinutes()}'${pad(t.getSeconds(), 2)}"${pad(t.getMilliseconds(), 3)}`;
+            }
+
+            if (speed > 0) audio.play("engine", speed * 4);
+
+            cloud.style.backgroundPosition = `${(cloudOffset -= lines[startPos].curve * step * speed * 0.13) | 0}px 0`;
+
+            // other cars
+            for (const car of cars) {
+                car.pos = (car.pos + enemySpeed * step) % N;
+                if ((car.pos | 0) === endPos) {
+                    car.pos = speed < 30 ? startPos : endPos - 2;
+                    car.lane = randomProperty(LANE);
+                }
+                if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
+                    speed = Math.min(hitSpeed, speed);
+                    if (inGame) audio.play("honk");
+                }
+            }
+
+            // road
+            let maxy = height;
+            const camH = H + lines[startPos].y;
+            let x = 0;
+            let dx = 0;
+            for (let n = startPos; n < startPos + N; n++) {
+                const l = lines[n % N];
+                const level = N * 2 - n;
+
+                l.project(playerX * roadW - x, camH, startPos * segL - (n >= N ? N * segL : 0));
+                x += dx;
+                dx += l.curve;
+
+                l.clearSprites();
+                if (n % 10 === 0) l.drawSprite(level, 0, ASSETS.IMAGE.TREE, -2);
+                if ((n + 5) % 10 === 0) l.drawSprite(level, 0, ASSETS.IMAGE.TREE, 1.3);
+                if (l.special) l.drawSprite(level, 0, l.special, l.special.offset || 0);
+                for (const car of cars) if ((car.pos | 0) === n % N) l.drawSprite(level, car.element, car.type, car.lane);
+
+                if (l.Y >= maxy) continue;
+                maxy = l.Y;
+
+                const even = ((n / 2) | 0) % 2;
+                const grass = ASSETS.COLOR.GRASS[even];
+                const rumble = ASSETS.COLOR.RUMBLE[even];
+                const tar = ASSETS.COLOR.TAR[even];
+                const p = lines[(n - 1) % N];
+
+                drawQuad(l.elements[0], level, grass, width / 4, p.Y, halfWidth + 2, width / 4, l.Y, halfWidth);
+                drawQuad(l.elements[1], level, grass, (width / 4) * 3, p.Y, halfWidth + 2, (width / 4) * 3, l.Y, halfWidth);
+                drawQuad(l.elements[2], level, rumble, p.X, p.Y, p.W * 1.15, l.X, l.Y, l.W * 1.15);
+                drawQuad(l.elements[3], level, tar, p.X, p.Y, p.W, l.X, l.Y, l.W);
+                if (!even) {
+                    drawQuad(l.elements[4], level, ASSETS.COLOR.RUMBLE[1], p.X, p.Y, p.W * 0.4, l.X, l.Y, l.W * 0.4);
+                    drawQuad(l.elements[5], level, tar, p.X, p.Y, p.W * 0.35, l.X, l.Y, l.W * 0.35);
+                }
+            }
+        }
+
+        function reset() {
+            inGame = false;
+            start = timestamp();
+            countDown = map[map.length - 2].to / 130 + 10;
+            playerX = 0;
+            speed = 0;
+            scoreVal = 0;
+            pos = 0;
+            cloudOffset = 0;
+            sectionProg = 0;
+            mapIndex = 0;
+            for (const line of lines) line.curve = line.y = 0;
+            text.textContent = "INSERT COIN";
+            text.classList.add("blink");
+            coin.textContent = "Toucher pour jouer";
+            coin.hidden = false;
+            road.style.opacity = 0.4;
+            root.classList.remove("is-playing");
+        }
+
+        // ---------- Init ----------
+        hero.style.width = `${ASSETS.IMAGE.HERO.width}px`;
+        hero.style.height = `${ASSETS.IMAGE.HERO.height}px`;
+        hero.style.backgroundImage = `url('${ASSETS.IMAGE.HERO.src}')`;
+        cloud.style.backgroundImage = `url('${ASSETS.IMAGE.SKY.src}')`;
+        for (const key of Object.keys(ASSETS.AUDIO)) {
+            if (key !== "theme") audio.load(ASSETS.AUDIO[key], key, () => {});
+        }
+
+        [[0, LANE.C], [10, LANE.B], [20, LANE.C], [35, LANE.C], [50, LANE.A], [60, LANE.B], [70, LANE.A]].forEach(
+            ([position, lane]) => {
+                const element = h("div", { class: "kk__car" });
+                road.append(element);
+                cars.push({ pos: position, type: ASSETS.IMAGE.CAR, lane, element });
+            }
+        );
+        for (let i = 0; i < N; i++) {
+            const line = new Line();
+            line.z = i * segL + 270;
+            for (let j = 0; j < 6 + 2; j++) {
+                const element = h("div", { class: "kk__strip" });
+                road.append(element);
+                line.elements.push(element);
+            }
+            lines.push(line);
+        }
+
+        updateHighscore();
+        reset();
+        resize();
+
+        (function loop() {
+            if (!alive) return;
+            frameId = requestAnimationFrame(loop);
+            const now = timestamp();
+            const delta = now - then;
+            if (delta > FRAME) {
+                then = now - (delta % FRAME);
+                update(Math.min(delta, 100) / 1000); // a long pause does not throw the car away
+            }
+        })();
+
+        return () => {
+            alive = false;
+            cancelAnimationFrame(frameId);
+            observer.disconnect();
+            removeEventListener("keydown", keyUpdate);
+            removeEventListener("keyup", keyUpdate);
+            audio.close();
+            root.remove();
+        };
+    }
+
+    window.BEYZONE_APPS = { ...window.BEYZONE_APPS, Maiakart: mount };
+})();

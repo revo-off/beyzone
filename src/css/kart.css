@@ -1,0 +1,272 @@
+/* "Maiakart" (js/kart/game.js): an OutRun-style race, mobile first.
+   The road is drawn at a fixed size and scaled by the script; everything else
+   (HUD, title, pad) is responsive HTML. */
+@font-face {
+    font-family: "Press Start 2P";
+    font-display: swap;
+    src: url("../../ressources/kart/game/PressStart2P.ttf") format("truetype");
+}
+
+.kk {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Press Start 2P", monospace;
+    line-height: 1.3;
+    color: #fff;
+    background: #222;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.kk [hidden] {
+    display: none !important;
+}
+
+/* ---------- Road ---------- */
+.kk__view {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #222;
+    container-type: size;
+}
+.kk__road {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: #222;
+    transition: opacity 2s steps(8, end);
+}
+.kk__road * {
+    position: absolute;
+    image-rendering: pixelated;
+}
+.kk__cloud {
+    width: 100%;
+    height: 57%;
+    background-size: auto 100%;
+}
+.kk__hero {
+    z-index: 2000;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    transform-origin: 50% 85%;
+    transition: transform .12s;
+}
+
+/* ---------- HUD ---------- */
+.kk__hud {
+    position: absolute;
+    inset: .6rem .6rem auto;
+    z-index: 3000;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .5rem .8rem;
+    pointer-events: none;
+}
+.kk:not(.is-playing) .kk__hud,
+.kk:not(.is-playing) .kk__tacho {
+    display: none;
+}
+.kk__chip {
+    font-size: clamp(8px, 3.3cqw, 17px);
+    letter-spacing: 1px;
+    color: #fff;
+    text-shadow: -2px 0 #000, 0 2px #000, 2px 0 #000, 0 -2px #000;
+    white-space: nowrap;
+}
+.kk__chip::before {
+    content: attr(data-label);
+    display: inline-block;
+    padding: .15em .3em;
+    margin-right: .7em;
+    letter-spacing: 0;
+    font-weight: 900;
+    text-shadow: none;
+    background: #fff;
+    border: 2px solid #7dd8c9;
+    border-radius: .35em;
+}
+.kk__chip--time { color: #f4f430; }
+.kk__chip--time::before { color: #f57214; }
+.kk__chip--score::before { color: #a61a9d; }
+.kk__chip--lap::before { color: #0082df; }
+.kk__tacho {
+    position: absolute;
+    right: .8rem;
+    bottom: .6rem;
+    z-index: 3000;
+    font-size: clamp(14px, 6cqw, 23px);
+    letter-spacing: 2px;
+    color: #e62e13;
+    text-shadow: -2px 0 #000, 0 2px #000, 2px 0 #000, 0 -2px #000;
+    pointer-events: none;
+}
+.kk__tacho::after {
+    content: "km/h";
+    margin-left: 5px;
+    font-size: .78em;
+    color: #fab453;
+}
+
+/* ---------- Title screen ---------- */
+.kk__home {
+    position: absolute;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 1rem .75rem 2.75rem;
+    text-align: center;
+}
+.kk.is-playing .kk__home {
+    display: none;
+}
+.kk__home h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 12cqw, 4rem);
+    font-weight: 400;
+    background: linear-gradient(#25d8b1, #e2bbf0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.kk__text {
+    margin: 0;
+    font-size: clamp(.7rem, 4.2cqw, 1.2rem);
+    color: #d9bbf3;
+    text-shadow: 0 2px #000, 2px 0 #000;
+}
+.blink {
+    animation: kk-blink 2s steps(4, end) infinite;
+}
+@keyframes kk-blink {
+    50% { opacity: 0; }
+}
+.kk__coin {
+    min-height: 3.25rem;
+    padding: .8rem 1.2rem;
+    font: inherit;
+    font-size: clamp(.65rem, 3.6cqw, 1rem);
+    color: #fff;
+    background: #a61a9d;
+    border: 3px solid #e2bbf0;
+    border-radius: .8rem;
+    cursor: pointer;
+}
+.kk__coin:active {
+    background: #7d1376;
+}
+.kk__scores {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: .35rem 1.2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(.5rem, 2.8cqw, .8rem);
+    color: #9e95a8;
+}
+.kk__scores:empty {
+    display: none;
+}
+.kk__mute {
+    position: absolute;
+    left: .6rem;
+    bottom: .5rem;
+    z-index: 3500;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+    background: rgba(0, 0, 0, .55);
+    border: 2px solid #868686;
+    border-radius: .5rem;
+    cursor: pointer;
+}
+
+/* ---------- Pad (touch) ---------- */
+.kk__pad {
+    flex: none;
+    display: flex;
+    gap: .75rem;
+    padding: .6rem;
+    padding-bottom: max(.6rem, env(safe-area-inset-bottom, 0px));
+    background: #111;
+    touch-action: none;
+}
+.kk__steer,
+.kk__pedals {
+    flex: 1;
+    display: flex;
+    gap: .5rem;
+}
+.kk__key {
+    flex: 1;
+    min-width: 0;
+    min-height: 4.5rem;
+    padding: 0;
+    font: inherit;
+    font-size: clamp(.8rem, 4vw, 1.2rem);
+    color: #fff;
+    background: #2b2b34;
+    border: 3px solid #868686;
+    border-radius: .8rem;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+}
+/* arrows: this font has no such glyph */
+.kk__steer .kk__key {
+    font-family: system-ui, sans-serif;
+    font-size: 2rem;
+}
+.kk__key--gas { border-color: #35d05a; }
+.kk__key--brake { border-color: #e62e13; }
+.kk__key.is-down {
+    background: #55556a;
+    transform: scale(.96);
+}
+
+/* ---------- Keyboard help (large screens with a mouse) ---------- */
+.kk__guide {
+    display: none;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1.2rem;
+    margin: 0;
+    padding: .6rem;
+    font-size: .6rem;
+    color: #868686;
+    background: #111;
+}
+.kk__guide kbd {
+    display: inline-block;
+    margin-right: .4rem;
+    padding: .35rem;
+    font: inherit;
+    border: 2px solid #868686;
+    border-radius: .3rem;
+}
+@media (hover: hover) and (pointer: fine) {
+    .kk__pad { display: none; }
+    .kk__guide { display: flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blink { animation: none; }
+    .kk__hero { transition: none; }
+}
