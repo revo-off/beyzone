@@ -28,6 +28,7 @@
         const sfx = {
             next: sound("nextcard.wav", 0.5), // on to the next card
             flip: sound("cardflip.ogg", 0.6), // a card is turned over
+            legend: sound("legendary_open.wav", 0.7), // a legendary card is revealed (not shiny)
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
         };
@@ -43,7 +44,7 @@
         // The sound of the rare cards (cards.hoverSound) is shared with the collection.
         // The waiting sound of the closed pack grows from 30 % to 50 % of the volume,
         // until the pack is completely open.
-        const IDLE_FROM = 0.3, IDLE_TO = 0.5, IDLE_RAMP = 12000; // ms
+        const IDLE_FROM = 0.3, IDLE_TO = 1, IDLE_RAMP = 12000; // ms
         let rampTimer = 0;
         const startIdle = () => {
             if (!sfx.idle.paused) return; // already playing
@@ -221,6 +222,7 @@
         // ---------- The five cards ----------
         const effects = (node, card) => {
             const big = BIG.includes(card.rarity.id);
+            if (card.rarity.id === "legendaire") play(sfx.legend);
             burst(node, card.rarity.color, big ? 140 : 45, big ? 1.3 : 0.7);
             if (!big) return;
             flash(card.rarity.color);
