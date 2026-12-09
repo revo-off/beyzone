@@ -148,10 +148,10 @@
 .card--full .card__foot {
     text-shadow: 0 0 3px #000, 0 1px 2px #000;
 }
-.card--full.has-new .card__name {
+.card.card--full.has-new .card__name {
     margin-left: 14cqw;
 }
-.card--full.has-new .card__name {
+.card.card--full.has-new .card__name {
     padding-left: 2.5cqw;
 }
 .card__text {
