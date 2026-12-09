@@ -25,8 +25,10 @@ begin
     select jsonb_agg(public.draw_card(cfg)) into drawn
     from generate_series(1, (cfg ->> 'cardsPerPack')::int);
     update public.profiles
-    set data = jsonb_set(content, '{pack}', jsonb_build_object(
-        'day', public.card_day(), 'cards', drawn, 'claimed', false))
+    set data = jsonb_set(
+        jsonb_set(content, '{pack}', jsonb_build_object(
+            'day', public.card_day(), 'cards', drawn, 'claimed', false)),
+        '{packs}', to_jsonb(public.packs_opened(content) + 1))
     where id = player;
     return public.pack_status();
 end;

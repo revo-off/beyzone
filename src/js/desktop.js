@@ -35,7 +35,6 @@
             children: [
                 { icon: appIcon("maiacard.ico"), name: "Paquet du jour" },
                 { icon: appIcon("collection.ico"), name: "Collection" },
-                { icon: appIcon("classement.ico"), name: "Classement" },
             ],
         },
         { icon: appIcon("Maiakart.png"), name: "Maiakart" },

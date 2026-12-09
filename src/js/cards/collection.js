@@ -1,5 +1,5 @@
-// "Collection" page: players ranked by number of different cards found, then,
-// for one player, the found and missing cards of each collection.
+// "Collection" page: players ranked by score (with their completion and the number
+// of packs opened), then, for one player, the cards of each collection.
 (() => {
     "use strict";
 
@@ -28,7 +28,11 @@
         const available = () => list.collections.filter((collection) => regular(collection).length);
         const progress = (found, max) => h("progress", { max, value: found, "aria-label": `${found} sur ${max}` });
 
-        const sameScore = (a, b) => a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
+        const sameScore = (a, b) =>
+            a.score === b.score && a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
+        const points = (score) => `${score.toLocaleString("fr-FR")} pt${score > 1 ? "s" : ""}`;
+        const packsText = (n) => `${n} paquet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`;
+        const secretsText = (n) => `${n} secrète${n > 1 ? "s" : ""}`;
 
         // ---------- Ranking ----------
         let rankingScroll = 0;
@@ -54,14 +58,15 @@
                         progress(player.found, total()),
                         h("small", { class: "cg__sub" },
                             `${player.found} / ${total()} cartes`,
-                            player.secrets > 0 && ` · ${player.secrets} secrète${player.secrets > 1 ? "s" : ""}`)),
-                    h("span", { class: "cg__count", title: "Collections complètes" },
-                        `${player.complete} / ${available().length}`,
-                        h("small", {}, "complètes"))
+                            player.secrets > 0 && ` · ${secretsText(player.secrets)}`,
+                            ` · ${packsText(player.packs)}`)),
+                    h("span", { class: "cg__count", title: "Score" },
+                        points(player.score),
+                        h("small", {}, `${player.complete} / ${available().length} complètes`))
                 ));
             });
             scroll.replaceChildren(
-                h("div", { class: "cg__head" }, h("h2", {}, "Collections des joueurs"), button("Actualiser", () => load())),
+                h("div", { class: "cg__head" }, h("h2", {}, "Classement des joueurs"), button("Actualiser", () => load())),
                 h("ol", { class: "cg__players" }, rows)
             );
             scroll.scrollTop = rankingScroll;
@@ -124,7 +129,9 @@
                     button("← Retour", ranking),
                     h("h2", {}, player.username),
                     h("span", { class: "cg__count" },
-                        `${player.complete} / ${available().length}`, h("small", {}, "complètes"))),
+                        points(player.score),
+                        h("small", {}, `${player.complete} / ${available().length} complètes`),
+                        h("small", {}, packsText(player.packs)))),
                 ...sections.filter(Boolean)
             );
             scroll.scrollTop = 0;
@@ -152,13 +159,15 @@
                     const owned = (card) => row.cards[card.id] > 0; // cards removed from the list since are not counted
                     return {
                         ...row,
+                        score: row.score || 0,
+                        packs: row.packs || 0,
                         found: list.collections.reduce((sum, c) => sum + regular(c).filter(owned).length, 0),
                         secrets: [...list.byId.values()].filter((card) => card.secret && owned(card)).length,
                         complete: available().filter((c) => regular(c).every(owned)).length,
                     };
                 })
-                .sort((a, b) => b.complete - a.complete || b.found - a.found || b.secrets - a.secrets
-                    || a.username.localeCompare(b.username));
+                .sort((a, b) => b.score - a.score || b.complete - a.complete || b.found - a.found
+                    || b.secrets - a.secrets || a.username.localeCompare(b.username));
             ranking();
         };
 

@@ -87,6 +87,13 @@ language sql immutable set search_path = '' as $$
     where col.value -> 'cards' -> (r.value ->> 'id') ? card;
 $$;
 
+-- Number of packs a player has opened (kept in data.packs; a player from before
+-- the counter who already has a pack counts at least 1)
+create or replace function public.packs_opened(content jsonb) returns int
+language sql immutable set search_path = '' as $$
+    select coalesce((content ->> 'packs')::int, case when content ? 'pack' then 1 else 0 end);
+$$;
+
 -- Adds the cards of the waiting pack to the collection and the score (once)
 create or replace function public.credit_pack(player uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -165,8 +172,10 @@ begin
         select jsonb_agg(public.draw_card(cfg)) into drawn
         from generate_series(1, (cfg ->> 'cardsPerPack')::int);
         update public.profiles
-        set data = jsonb_set(content, '{pack}', jsonb_build_object(
-            'day', public.card_day(), 'cards', drawn, 'claimed', false))
+        set data = jsonb_set(
+            jsonb_set(content, '{pack}', jsonb_build_object(
+                'day', public.card_day(), 'cards', drawn, 'claimed', false)),
+            '{packs}', to_jsonb(public.packs_opened(content) + 1))
         where id = player;
     end if;
     return public.pack_status();
@@ -185,14 +194,18 @@ begin
 end;
 $$;
 
--- Everyone's collection, for the "Collection" page (nothing else is exposed)
-create or replace function public.collections()
-returns table (username text, cards jsonb)
+-- Everyone's collection, score and number of packs opened, for the "Collection"
+-- page (nothing else is exposed). The result changed: the old one is dropped.
+drop function if exists public.collections();
+create function public.collections()
+returns table (username text, cards jsonb, score int, packs int)
 language sql stable security definer set search_path = '' as $$
-    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb) from public.profiles p;
+    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data)
+    from public.profiles p;
 $$;
 
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
+revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
 revoke all on function public.credit_pack(uuid) from public, anon, authenticated;
 revoke all on function public.pack_status() from public, anon;
 revoke all on function public.open_pack() from public, anon;
