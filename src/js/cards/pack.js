@@ -283,7 +283,7 @@
                     slot.tabIndex = i === top ? 0 : -1;
                 });
                 const down = slots[top].firstElementChild.classList.contains("is-down");
-                slots[top].setAttribute("aria-label", down ? `Retourner la carte ${top + 1}` : `${drawn[top].id}, ${drawn[top].rarity.label}`);
+                slots[top].setAttribute("aria-label", down ? `Retourner la carte ${top + 1}` : `${drawn[top].title}, ${drawn[top].rarity.label}`);
                 const action = down ? "touche pour la retourner" : top < drawn.length - 1 ? "touche pour la suivante" : "touche pour voir ton paquet";
                 progress.textContent = `Carte ${top + 1} / ${drawn.length} : ${action}`;
             };
@@ -350,7 +350,7 @@
                         type: "button",
                         class: `cg__slot${fresh ? " is-dealt" : ""}`,
                         style: `--i:${i}`,
-                        "aria-label": `${card.id}, ${card.rarity.label}`,
+                        "aria-label": `${card.title}, ${card.rarity.label}`,
                         onclick: () => cards.view(root, card, null, tags[i]),
                     },
                     cards.element(card, { animated: true, tags: tags[i] })

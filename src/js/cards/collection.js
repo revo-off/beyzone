@@ -111,7 +111,7 @@
                                 "div",
                                 { class: "cg__missing", style: `--rarity:${card.rarity.color}` },
                                 h("span", { "aria-hidden": "true" }, "?"),
-                                h("strong", {}, card.id),
+                                h("strong", {}, card.title),
                                 h("small", {}, `${card.rarity.label} · manquante`)
                             );
                         }
@@ -120,7 +120,7 @@
                             {
                                 type: "button",
                                 class: "cg__owned",
-                                "aria-label": `${card.id}, ${card.rarity.label}, ${count} exemplaire(s)`,
+                                "aria-label": `${card.title}, ${card.rarity.label}, ${count} exemplaire(s)`,
                                 onclick: () => cards.view(root, card, `Possédée ${count} fois`),
                             },
                             cards.element(card),

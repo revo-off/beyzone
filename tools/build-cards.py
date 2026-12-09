@@ -280,6 +280,27 @@ def scan(config):
     return collections, art
 
 
+LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor."
+
+
+def write_texts(names):
+    """ressources/cards/texts.json: title and text of each card, edited by hand.
+    A new card is added with its file name and the lorem ipsum; what is already
+    written is never touched."""
+    path = CARDS / "texts.json"
+    texts = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    added = [n for n in names if n not in texts]
+    for name in added:
+        texts[name] = {"title": name, "text": LOREM}
+    ordered = {n: texts[n] for n in names}
+    ordered.update({n: t for n, t in texts.items() if n not in ordered})  # cards no longer on disk
+    path.write_text(json.dumps(ordered, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+    if added:
+        print(f"texts.json : {len(added)} carte(s) ajoutée(s)")
+    for gone in sorted(set(texts) - set(names)):
+        print(f"texts.json : {gone} n'a plus de carte (texte conservé)")
+
+
 def main():
     config = json.loads((CARDS / "cards.json").read_text(encoding="utf-8"))
     collections, found = scan(config)
@@ -289,6 +310,7 @@ def main():
     config["collections"] = collections
     config["art"] = {n: files[0].relative_to(COLLECTIONS).as_posix() for n, files in found.items()}
     names = list(found)
+    write_texts(names)
 
     (CARDS / "thumbs").mkdir(exist_ok=True)
     wanted = set()

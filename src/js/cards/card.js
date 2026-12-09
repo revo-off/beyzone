@@ -59,7 +59,11 @@
     // { cardsPerPack, rarities, collections: [{ name, cards: [card] }], byId }
     const load = () => {
         listPromise ??= (async () => {
-            const response = await fetch(`${FOLDER}cards.json`);
+            // texts.json (title and text of each card) is optional: without it, a card shows its file name
+            const [response, texts] = await Promise.all([
+                fetch(`${FOLDER}cards.json`),
+                fetch(`${FOLDER}texts.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+            ]);
             if (!response.ok) throw new Error(`cards.json : erreur ${response.status}`);
             const config = await response.json();
             const byId = new Map();
@@ -68,7 +72,15 @@
                 // rarest first
                 cards: config.rarities.flatMap((rarity) =>
                     (cards[rarity.id] || []).map((id) => {
-                        const card = { id, rarity, collection: name, secret: rarity.id === SECRET, art: config.art[id] };
+                        const card = {
+                            id,
+                            title: texts[id]?.title || id,
+                            text: texts[id]?.text || LOREM,
+                            rarity,
+                            collection: name,
+                            secret: rarity.id === SECRET,
+                            art: config.art[id],
+                        };
                         byId.set(id, card);
                         return card;
                     })
@@ -106,7 +118,7 @@
                     h(
                         "div",
                         { class: "card__face card__front" },
-                        h("div", { class: "card__name" }, card.id),
+                        h("div", { class: "card__name" }, card.title),
                         h("img", {
                             class: "card__art",
                             src: animated ? gifOf(card) : thumbOf(card),
@@ -114,7 +126,7 @@
                             loading: animated ? null : "lazy",
                             draggable: "false",
                         }),
-                        h("p", { class: "card__text" }, LOREM),
+                        h("p", { class: "card__text" }, card.text),
                         h("div", { class: "card__foot" },
                             h("span", {}, card.rarity.label),
                             h("span", {}, `${card.rarity.points} pts`)),

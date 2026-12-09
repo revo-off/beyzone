@@ -15,7 +15,7 @@
         "shiny": ["MaiabeyPortrait", "MaiabeyCore"],
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia"],
         "epic": ["scubaMaia", "danceMaia", "rageMaia"],
-        "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia"],
+        "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard"],
         "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia"],
         "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia"]
       }
@@ -55,6 +55,7 @@
     "flashMaia": "Maia/tres-rare/flashMaia.gif",
     "vouvouvouvouMaia": "Maia/tres-rare/vouvouvouvouMaia.gif",
     "pleurMaia": "Maia/tres-rare/pleurMaia.gif",
+    "MaiaCanard": "Maia/tres-rare/MaiaCanard.png",
     "AbsoluteMaia": "Maia/rare/AbsoluteMaia.gif",
     "euhMaia": "Maia/rare/euhMaia.gif",
     "67Maia": "Maia/rare/67Maia.gif",
