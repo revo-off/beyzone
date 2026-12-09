@@ -26,8 +26,8 @@
             return audio;
         };
         const sfx = {
-            hover: sound("legendary_hover.wav", 0.6), // epic or better, under the pointer
             next: sound("nextcard.wav", 0.5), // on to the next card
+            flip: sound("cardflip.ogg", 0.6), // a card is turned over
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
         };
@@ -40,16 +40,26 @@
             audio.pause();
             audio.currentTime = 0;
         };
-        // the sound of a rare card while the mouse is over it (not on touch screens)
-        const hoverSound = (slot, card, faceUp) => {
-            const over = () => {
-                if (BIG.includes(card.rarity.id) && faceUp() && slot.matches(":hover")) {
-                    if (sfx.hover.paused) play(sfx.hover);
-                }
-            };
-            slot.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && over());
-            slot.addEventListener("pointerleave", () => stop(sfx.hover));
-            return over;
+        // The sound of the rare cards (cards.hoverSound) is shared with the collection.
+        // The waiting sound of the closed pack grows from 30 % to 50 % of the volume,
+        // until the pack is completely open.
+        const IDLE_FROM = 0.3, IDLE_TO = 0.5, IDLE_RAMP = 12000; // ms
+        let rampTimer = 0;
+        const startIdle = () => {
+            if (!sfx.idle.paused) return; // already playing
+            const since = Date.now();
+            sfx.idle.volume = IDLE_FROM;
+            play(sfx.idle);
+            clearInterval(rampTimer);
+            rampTimer = setInterval(() => {
+                const part = Math.min(1, (Date.now() - since) / IDLE_RAMP);
+                sfx.idle.volume = IDLE_FROM + (IDLE_TO - IDLE_FROM) * part;
+                if (part === 1) clearInterval(rampTimer);
+            }, 100);
+        };
+        const stopIdle = () => {
+            clearInterval(rampTimer);
+            stop(sfx.idle);
         };
         let drawWith = "open_pack"; // DEV ONLY: "dev_open_pack" for the extra packs of revo
 
@@ -156,7 +166,7 @@
         const closedPack = () => {
             clearInterval(timer);
             say();
-            if (sfx.idle.paused) play(sfx.idle);
+            startIdle();
             const pack = h(
                 "button",
                 { type: "button", class: "pack", "aria-label": "Ouvrir mon paquet du jour" },
@@ -178,8 +188,7 @@
             opening = true;
             trigger.disabled = true;
             say();
-            stop(sfx.idle);
-            pack.classList.add("is-charging");
+            pack.classList.add("is-charging"); // the waiting sound goes on until the pack is open
             let state;
             try {
                 // the shaking lasts at least this long
@@ -200,6 +209,7 @@
                 if (card) new Image().src = cards.gifOf(card);
             }
             pack.classList.add("is-open");
+            stopIdle();
             play(sfx.open);
             flash();
             burst(pack, "#ffe27a", 170, 1.5);
@@ -238,7 +248,7 @@
         // Face-down pile: touch to turn the top card, touch again for the next
         const pile = (state) => {
             say();
-            stop(sfx.idle);
+            stopIdle();
             const drawn = drawnOf(state);
             const tags = tagsOf(state, drawn);
             let top = 0;
@@ -251,7 +261,7 @@
                 const node = cards.element(card, { animated: true, down: true, tags: tags[i] });
                 cards.tilt(node);
                 const slot = h("button", { type: "button", class: "cg__stacked", style: `--i:${i}` }, node);
-                hovers[i] = hoverSound(slot, card, () => i === top && !node.classList.contains("is-down"));
+                hovers[i] = cards.hoverSound(slot, card, () => i === top && !node.classList.contains("is-down"));
                 // a finger sliding over the card only tilts it
                 let from = null;
                 slot.addEventListener("pointerdown", (event) => (from = [event.clientX, event.clientY]));
@@ -280,6 +290,7 @@
                 const node = slots[top].firstElementChild;
                 if (node.classList.contains("is-down")) {
                     node.classList.remove("is-down");
+                    play(sfx.flip);
                     turnedAt = Date.now();
                     effects(node, drawn[top]);
                     hovers[top](); // the pointer is already over it
@@ -289,7 +300,7 @@
                     if (top === drawn.length - 1) saved = claim();
                     arrange();
                 } else if (Date.now() - turnedAt > 450) { // not by a double tap
-                    stop(sfx.hover);
+                    cards.stopRare();
                     play(sfx.next);
                     if (top < drawn.length - 1) {
                         top++;
@@ -325,8 +336,8 @@
         // The five cards side by side. fresh: they were just opened
         const summary = (state, fresh = false) => {
             say();
-            stop(sfx.idle);
-            stop(sfx.hover);
+            stopIdle();
+            cards.stopRare();
             const drawn = drawnOf(state);
             const tags = tagsOf(state, drawn);
             const total = pointsOf(drawn);
@@ -342,7 +353,7 @@
                     },
                     cards.element(card, { animated: true, tags: tags[i] })
                 );
-                hoverSound(slot, card, () => true);
+                cards.hoverSound(slot, card);
                 return slot;
             }));
             stage.replaceChildren(hand);
@@ -382,6 +393,8 @@
         return () => {
             alive = false;
             Object.values(sfx).forEach(stop);
+            clearInterval(rampTimer);
+            cards.stopRare();
             clearInterval(timer);
             cancelAnimationFrame(frame);
             root.remove();

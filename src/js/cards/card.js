@@ -27,6 +27,33 @@
     const button = (label, onclick, props = {}) =>
         h("button", { type: "button", ...props, class: `xp-win-btn ${props.class || ""}`.trim(), onclick }, label);
 
+    // ---------- Sound of the rare cards ----------
+    // epic or better: a sound while the mouse is over the card, or the card is
+    // looked at in the viewer. One shared sound: it never overlaps itself.
+    const RARE = ["shiny", "legendaire", "epic"];
+    const rareSound = new Audio("../ressources/sounds/legendary_hover.wav"); // relative to index.html
+    rareSound.preload = "auto";
+    rareSound.volume = 0.6;
+    const stopRare = () => {
+        rareSound.pause();
+        rareSound.currentTime = 0;
+    };
+    const playRare = () => {
+        if (!rareSound.paused) return;
+        rareSound.currentTime = 0;
+        rareSound.play().catch(() => {}); // refused without a prior click: stays silent
+    };
+    // Plays it while the mouse is over `slot` (not on touch screens) when faceUp().
+    // Returns a function to call again when the card turns under a still pointer.
+    const hoverSound = (slot, card, faceUp = () => true) => {
+        const over = () => {
+            if (RARE.includes(card.rarity.id) && faceUp() && slot.matches(":hover")) playRare();
+        };
+        slot.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && over());
+        slot.addEventListener("pointerleave", stopRare);
+        return over;
+    };
+
     // ---------- Card list ----------
     let listPromise = null;
     // { cardsPerPack, rarities, collections: [{ name, cards: [card] }], byId }
@@ -155,7 +182,12 @@
         const node = element(card, { animated: true, tags });
         node.classList.add("is-idle");
         tilt(node);
-        const close = () => layer.remove();
+        hoverSound(node, card);
+        const close = () => {
+            clearTimeout(started);
+            stopRare();
+            layer.remove();
+        };
         const layer = h(
             "div",
             { class: "cg__viewer", onclick: (event) => event.target === layer && close() },
@@ -170,6 +202,9 @@
         });
         host.append(layer);
         layer.querySelector("button").focus({ preventScroll: true });
+        // looking at a rare card (a little later: the page under the viewer
+        // first loses the pointer, which stops the sound)
+        const started = setTimeout(() => RARE.includes(card.rarity.id) && playRare(), 150);
     };
 
     window.BeyzoneCards = {
@@ -179,6 +214,8 @@
         gifOf,
         element,
         tilt,
+        hoverSound,
+        stopRare,
         view,
         me: () => me,
         // calls redraw when the player signs in or out; returns the unsubscribe

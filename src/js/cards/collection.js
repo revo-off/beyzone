@@ -115,7 +115,7 @@
                                 h("small", {}, `${card.rarity.label} · manquante`)
                             );
                         }
-                        return h(
+                        const owned = h(
                             "button",
                             {
                                 type: "button",
@@ -126,6 +126,8 @@
                             cards.element(card),
                             count > 1 && h("span", { class: "cg__copies" }, `×${count}`)
                         );
+                        cards.hoverSound(owned, card);
+                        return owned;
                     }))
                 );
             });
@@ -182,6 +184,7 @@
         return () => {
             alive = false;
             unwatch();
+            cards.stopRare();
             root.remove();
         };
     }
