@@ -2,11 +2,12 @@
 // from arcs' CodePen "OutRun" (aGzNKY). Mobile first: the road is drawn at a fixed
 // logical size and scaled to the window; the HUD is plain responsive HTML; on
 // touch screens the pad (steer, gas, brake) sits under the road. The keyboard
-// (arrows, C = coin, M = mute) still works. Styles in css/kart.css.
+// (arrows) still works. Styles in css/kart.css.
 (() => {
     "use strict";
 
     const DIR = "../ressources/kart/"; // relative to index.html
+    const ICONS = "../ressources/app%20icons/";
     const ASSETS = {
         COLOR: {
             TAR: ["#959298", "#9c9a9d"],
@@ -59,6 +60,7 @@
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
             this.files = {};
+            this.muted = false;
             this.destination = null;
             this.ready = false;
             if (!this.ctx) return;
@@ -102,7 +104,7 @@
         }
 
         toggleMute() {
-            this.muted = this.volume !== 0;
+            this.muted = !this.muted; // (a tap just happened: the sound may start)
             this.volume = this.muted ? 0 : 1;
             this.resume();
             return this.muted;
@@ -227,20 +229,27 @@
         const coin = h("button", { type: "button", class: "kk__coin", onclick: () => insertCoin() }, "Toucher pour jouer");
         const home = h("div", { class: "kk__home" }, h("h2", {}, "Maiakart"), text, saved, coin, highscore);
 
+        // Sound on / off (a red cross over the icon when it is off) and replay
         const mute = h("button", {
             type: "button",
-            class: "kk__mute",
+            class: "kk__tool",
             "aria-label": "Couper le son",
             "aria-pressed": "false",
             onclick: () => {
                 const off = audio.toggleMute();
                 mute.setAttribute("aria-pressed", String(off));
                 mute.setAttribute("aria-label", off ? "Remettre le son" : "Couper le son");
-                mute.textContent = off ? "🔇" : "🔊";
             },
-        }, "🔊");
+        }, h("img", { src: `${ICONS}volume.svg`, alt: "", draggable: "false" }), h("span", { class: "kk__cross", "aria-hidden": "true" }));
+        const replayButton = h("button", {
+            type: "button",
+            class: "kk__tool",
+            "aria-label": "Recommencer la course",
+            onclick: () => replay(),
+        }, h("img", { src: `${ICONS}replay.svg`, alt: "", draggable: "false" }));
+        const tools = h("div", { class: "kk__tools" }, mute, replayButton);
 
-        const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, mute);
+        const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, tools);
 
         // Pad: held buttons set the same flags as the arrow keys
         const KEYS = {};
@@ -276,8 +285,6 @@
         const guide = h(
             "p",
             { class: "kk__guide" },
-            h("span", {}, h("kbd", {}, "C"), "jouer"),
-            h("span", {}, h("kbd", {}, "M"), "son"),
             h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "→"), "diriger"),
             h("span", {}, h("kbd", {}, "↑"), h("kbd", {}, "↓"), "accélérer / freiner")
         );
@@ -360,38 +367,33 @@
         observer.observe(view);
 
         // ---------- Controls ----------
-        const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyC", "KeyM"]);
+        const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
         const keyUpdate = (event) => {
             if (!GAME_KEYS.has(event.code) || event.target.closest?.("input, textarea, select")) return;
             event.preventDefault();
-            const down = event.type === "keydown";
-            if (event.code.startsWith("Arrow")) {
-                KEYS[event.code] = down;
-                return;
-            }
-            if (down || event.repeat) return;
-            if (event.code === "KeyM") mute.click();
-            else insertCoin();
+            KEYS[event.code] = event.type === "keydown";
         };
         addEventListener("keydown", keyUpdate);
         addEventListener("keyup", keyUpdate);
 
         // 3, 2, then the race starts
         let starting = false;
+        let run = 0; // a new start cancels the countdown of the previous one
         const insertCoin = async () => {
             if (inGame || starting) return;
             starting = true;
+            const mine = ++run;
             audio.resume();
             coin.hidden = true;
             text.classList.remove("blink");
             text.textContent = "3";
             audio.play("beep");
             await sleep(1000);
-            if (!alive) return;
+            if (!alive || mine !== run) return;
             text.textContent = "2";
             audio.play("beep");
             await sleep(1000);
-            if (!alive) return;
+            if (!alive || mine !== run) return;
             reset();
             road.style.opacity = 1;
             root.classList.add("is-playing");
@@ -399,6 +401,15 @@
             audio.play("beep", 500);
             inGame = true;
             starting = false;
+        };
+
+        // Starts again from the 3, 2 countdown, whatever the state of the race
+        const replay = () => {
+            run++;
+            starting = false;
+            inGame = false;
+            reset();
+            insertCoin();
         };
 
         // ---------- Game loop ----------
