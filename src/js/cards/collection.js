@@ -91,11 +91,16 @@
                     return h("li", { class: mine === all.length && !rarity.secret ? "is-full" : "", style: `--rarity:${rarity.color}` },
                         rarity.label, h("b", {}, rarity.id === SECRET ? String(mine) : `${mine}/${all.length}`));
                 });
+                // finished, but some secret cards are still to be found (no number: it stays a secret)
+                const secretsLeft = collection.cards.some((card) => card.secret && !own(card));
+                const finished = regular(collection).length > 0 && found === regular(collection).length;
                 return h(
                     "details",
                     { class: "cg__collection" },
                     h("summary", {},
                         h("span", { class: "cg__title" }, `Collection ${collection.name}`,
+                            finished && secretsLeft &&
+                                h("span", { class: "cg__secret" }, "★ Il reste des cartes secrètes à trouver !"),
                             h("span", {}, `${found} / ${regular(collection).length}`)),
                         progress(found, regular(collection).length),
                         h("ul", { class: "cg__chips" }, chips)),
