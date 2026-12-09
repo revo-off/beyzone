@@ -457,31 +457,34 @@
     opacity: 0;
 }
 
-/* ---------- aura of the rarity ---------- */
-.cg__stacked .card::before,
-.cg__slot .card::before {
+/* ---------- aura of the rarity ----------
+   It belongs to the tilting layer (card__tilt), just behind the faces: it leans
+   and shrinks with the card when the pointer moves over it. */
+.cg__stacked .card__tilt::before,
+.cg__slot .card__tilt::before {
     content: "";
     position: absolute;
     inset: 0;
+    transform: translateZ(-2px);
     border-radius: 5% / 3.5%;
     box-shadow: 0 0 1rem .4rem var(--rarity), 0 0 3rem 1rem var(--rarity);
     opacity: 0;
     transition: opacity .25s ease;
 }
-.cg__stacked .card--commune::before,
-.cg__slot .card--commune::before {
+.cg__stacked .card--commune .card__tilt::before,
+.cg__slot .card--commune .card__tilt::before {
     box-shadow: 0 0 1rem .3rem var(--rarity);
 }
 /* on the top card: when the mouse is over it (or keyboard focus)… */
-.cg__stacked.is-top:hover .card::before,
-.cg__stacked.is-top:focus-visible .card::before,
-.cg__slot .card::before {
+.cg__stacked.is-top:hover .card__tilt::before,
+.cg__stacked.is-top:focus-visible .card__tilt::before,
+.cg__slot .card__tilt::before {
     opacity: 1;
     animation: cg-halo 1.4s ease-in-out infinite alternate;
 }
 /* …and always on touch screens, which have no hover */
 @media (hover: none) {
-    .cg__stacked.is-top .card::before {
+    .cg__stacked.is-top .card__tilt::before {
         opacity: 1;
         animation: cg-halo 1.4s ease-in-out infinite alternate;
     }
@@ -507,7 +510,7 @@
     animation: cg-deal .6s cubic-bezier(.2, 1.3, .4, 1) both;
     animation-delay: calc(var(--i) * .14s);
 }
-.cg__slot .card::before {
+.cg__slot .card__tilt::before {
     box-shadow: 0 0 .5rem .2rem var(--rarity), 0 0 1.25rem .35rem var(--rarity);
 }
 .cg__stage.is-shaking {
@@ -708,7 +711,7 @@
 @keyframes cg-pop { from { scale: .4; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .cg__rays, .pack, .pack__top, .pack__body, .cg__deck, .cg__slot, .card::before, .card__tilt, .card__holo, .card__glare {
+    .cg__rays, .pack, .pack__top, .pack__body, .cg__deck, .cg__slot, .card__tilt::before, .card__tilt, .card__holo, .card__glare {
         animation: none !important;
     }
 }

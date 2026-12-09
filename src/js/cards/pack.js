@@ -183,8 +183,8 @@
         const pointsOf = (drawn) => drawn.reduce((sum, card) => sum + card.rarity.points, 0);
         const drawnOf = (state) => state.cards.map((id) => list.byId.get(id)).filter(Boolean);
         // For each card opened: is it the first copy (NEW), or how many copies
-        // the player already has besides this one. `owned` is the collection
-        // (with this pack once it is granted).
+        // the player has now, this one included (x2 at the second one).
+        // `owned` is the collection (with this pack once it is granted).
         const tagsOf = (state, drawn) => {
             if (!state.owned) return drawn.map(() => null); // database not updated yet
             const inPack = {};
@@ -194,7 +194,7 @@
                 const before = (state.owned[card.id] || 0) - (state.claimed ? inPack[card.id] : 0);
                 const earlier = seen[card.id] || 0; // same card earlier in this pack
                 seen[card.id] = earlier + 1;
-                return { isNew: before + earlier === 0, extra: before + earlier };
+                return { isNew: before + earlier === 0, copies: before + earlier + 1 };
             });
         };
 
