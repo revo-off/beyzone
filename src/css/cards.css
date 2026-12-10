@@ -853,6 +853,14 @@
     /* 16-point star, stretched into a label */
     clip-path: polygon(50% 0, 58% 12%, 69% 4%, 74% 18%, 86% 12%, 88% 28%, 100% 30%, 94% 44%, 100% 56%, 92% 66%, 98% 80%, 84% 80%, 82% 96%, 70% 88%, 62% 100%, 54% 88%, 46% 100%, 38% 88%, 28% 96%, 24% 82%, 12% 90%, 12% 76%, 0 70%, 8% 58%, 0 46%, 10% 38%, 4% 24%, 17% 24%, 18% 8%, 30% 16%, 40% 4%);
 }
+/* same sticker in cyan: the secret cards found (collection ranking) */
+.cg__perfect--secret {
+    color: #04323d;
+    text-shadow: 0 1px 1px rgba(255, 255, 255, .7);
+}
+.cg__perfect--secret::before {
+    background: #22d3ee;
+}
 @media (prefers-reduced-motion: reduce) {
     .cg__perfect { animation: none; }
 }
