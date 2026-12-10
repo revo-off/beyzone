@@ -82,6 +82,10 @@
         // ---------- One player ----------
         const detail = (player) => {
             opened = player.username;
+            // a shiny card of another player is seen only by those who have it too:
+            // the others get it censored, and cannot open it
+            const viewer = players.find((p) => p.username === cards.me());
+            const censored = (card) => card.secret && player !== viewer && !(viewer?.cards[card.id] > 0);
             const sections = list.collections.map((collection) => {
                 const own = (card) => player.cards[card.id];
                 const found = regular(collection).filter(own).length;
@@ -119,6 +123,19 @@
                                 h("span", { "aria-hidden": "true" }, "?"),
                                 h("strong", {}, card.title),
                                 h("small", {}, `${card.rarity.label} · manquante`)
+                            );
+                        }
+                        if (censored(card)) {
+                            return h(
+                                "div",
+                                {
+                                    class: "cg__owned cg__censored",
+                                    role: "img",
+                                    "aria-label": "Carte shiny censurée : tu ne l'as pas encore",
+                                    title: "Censuré : trouve cette carte pour la voir",
+                                },
+                                cards.element(card),
+                                h("span", { class: "cg__censor" }, "Censuré")
                             );
                         }
                         const owned = h(
