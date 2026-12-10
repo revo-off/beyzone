@@ -154,7 +154,7 @@
         };
 
         // ---------- Gauge of the Mega Maia-packs ----------
-        // A golden pack at each threshold of the score (every 10 000 points, see
+        // A golden pack at each threshold of the score (every 5 000 points, see
         // "mega" in cards.json): the bar goes from the last one to the next.
         const fmt = (n) => n.toLocaleString("fr-FR");
         let gauge = null; // { mega, score } of the last state
@@ -444,14 +444,14 @@
 
         // ---------- The Mega pack opens... or not ----------
         // The golden pack tears open to 80 %, goes back to 50 %, up to 70 %, down to
-        // 20 % and finally opens for good: five seconds of coming and going.
+        // 20 % and finally opens for good: ten seconds of coming and going.
         // [opening reached (0 to 1), ms to get there, what the pack "says"]
         const YOYO = [
-            [0.8, 1300, "Ça s'ouvre…"],
-            [0.5, 600, "Non, attends…"],
-            [0.7, 500, "Ah si, ça revient !"],
-            [0.2, 900, "Ah… non."],
-            [1, 1700, "Cette fois c'est la bonne !"],
+            [0.8, 2600, "Ça s'ouvre…"],
+            [0.5, 1200, "Non, attends…"],
+            [0.7, 1000, "Ah si, ça revient !"],
+            [0.2, 1800, "Ah… non."],
+            [1, 3400, "Cette fois c'est la bonne !"],
         ];
         const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
         const yoyo = (pack, caption) => {
