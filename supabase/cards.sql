@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":4,"rarities":[{"id":"shiny","label":"Shiny","points":200,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":100,"rate":1,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":75,"rate":3,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":50,"rate":11,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":25,"rate":25,"color":"#35d05a"},{"id":"commune","label":"Commune","points":10,"rate":59.9,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":4,"mega":{"thresholds":[5000,10000,50000,100000],"every":50000,"rates":{"shiny":1,"legendaire":10,"commune":89}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"rate":1,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"rate":3,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"rate":11,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"rate":25,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"rate":59.9,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -97,12 +97,86 @@ begin
 end;
 $$;
 
+-- ---------- Mega Maia-packs ----------
+-- One golden pack with ONE card at each score threshold (config "mega": the
+-- thresholds, then one every "every" points). The packs earned and the packs
+-- opened (data.mega.opened) give the packs waiting.
+
+-- Where the score is: packs earned, last threshold, next threshold
+create or replace function public.mega_info(cfg jsonb, points int) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare
+    steps int[] := array(
+        select t.v::int from jsonb_array_elements_text(cfg -> 'mega' -> 'thresholds') as t(v) order by t.v::int);
+    every int := (cfg -> 'mega' ->> 'every')::int;
+    earned int := 0;
+    previous int := 0;
+    coming int;
+    step int;
+begin
+    foreach step in array steps loop
+        if points >= step then
+            earned := earned + 1;
+            previous := step;
+        elsif coming is null then
+            coming := step;
+        end if;
+    end loop;
+    if coming is null then -- past the list: one every "every" points
+        earned := earned + (points - previous) / every;
+        previous := previous + ((points - previous) / every) * every;
+        coming := previous + every;
+    end if;
+    return jsonb_build_object('earned', earned, 'previous', previous, 'next', coming);
+end;
+$$;
+
+create or replace function public.mega_state(cfg jsonb, content jsonb, points int) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare
+    info jsonb := public.mega_info(cfg, points);
+    opened int := coalesce((content -> 'mega' ->> 'opened')::int, 0);
+begin
+    return info || jsonb_build_object(
+        'opened', opened, 'available', greatest((info ->> 'earned')::int - opened, 0));
+end;
+$$;
+
+-- The card of a Mega pack: each rarity of config.mega.rates has its rate (in %),
+-- from the rarest one; what is left goes to the last one
+create or replace function public.draw_mega(cfg jsonb) returns text
+language plpgsql volatile set search_path = '' as $$
+declare
+    roll numeric := random() * 100;
+    total numeric := 0;
+    picked text;
+    card text;
+    rate record;
+begin
+    for rate in
+        select r.key, r.value::numeric as share
+        from jsonb_each_text(cfg -> 'mega' -> 'rates') as r order by r.value::numeric
+    loop
+        total := total + rate.share;
+        picked := rate.key;
+        exit when roll < total;
+    end loop;
+    select c.id into card
+    from jsonb_array_elements(cfg -> 'collections') as col(value),
+         jsonb_array_elements_text(col.value -> 'cards' -> picked) as c(id)
+    order by random()
+    limit 1;
+    return coalesce(card, public.draw_card(cfg)); -- (a rarity without any card)
+end;
+$$;
+
 -- State of today's pack for the signed-in player
 create or replace function public.pack_status() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
     player uuid := auth.uid();
     content jsonb;
+    cfg jsonb;
     points int;
     today boolean;
 begin
@@ -115,8 +189,10 @@ begin
         perform public.credit_pack(player);
     end if;
     select p.data, p.score into content, points from public.profiles p where p.id = player;
+    select c.config into cfg from public.card_config c;
     today := coalesce(content -> 'pack' ->> 'day' = public.card_day(), false);
     return jsonb_build_object(
+        'mega', public.mega_state(cfg, content, points),
         'cards', case when today then content -> 'pack' -> 'cards' end,
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
         'score', points,
@@ -171,6 +247,41 @@ begin
 end;
 $$;
 
+-- Opens one Mega Maia-pack: one card, granted at once (cards and points)
+create or replace function public.open_mega_pack() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    points int;
+    state jsonb;
+    owned jsonb;
+    card text;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    -- the row is locked: two clicks at once cannot open the same pack twice
+    select p.data, p.score into content, points from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    state := public.mega_state(cfg, content, points);
+    if (state ->> 'available')::int <= 0 then
+        raise exception 'no mega pack waiting';
+    end if;
+    card := public.draw_mega(cfg);
+    owned := coalesce(content -> 'cards', '{}'::jsonb);
+    owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
+    content := jsonb_set(content, '{cards}', owned);
+    content := jsonb_set(content, '{mega}', jsonb_build_object('opened', (state ->> 'opened')::int + 1));
+    update public.profiles
+    set data = content, score = score + public.card_points(cfg, card)
+    where id = player;
+    return public.pack_status() || jsonb_build_object('cards', jsonb_build_array(card), 'claimed', true);
+end;
+$$;
+
 -- The test function of the extra packs no longer exists
 drop function if exists public.dev_open_pack();
 
@@ -186,6 +297,10 @@ $$;
 
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
 revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
+revoke all on function public.mega_info(jsonb, int) from public, anon, authenticated;
+revoke all on function public.mega_state(jsonb, jsonb, int) from public, anon, authenticated;
+revoke all on function public.draw_mega(jsonb) from public, anon, authenticated;
+revoke all on function public.open_mega_pack() from public, anon;
 revoke all on function public.credit_pack(uuid) from public, anon, authenticated;
 revoke all on function public.pack_status() from public, anon;
 revoke all on function public.open_pack() from public, anon;
@@ -194,4 +309,5 @@ revoke all on function public.collections() from public;
 grant execute on function public.pack_status() to authenticated;
 grant execute on function public.open_pack() to authenticated;
 grant execute on function public.claim_pack() to authenticated;
+grant execute on function public.open_mega_pack() to authenticated;
 grant execute on function public.collections() to anon, authenticated;

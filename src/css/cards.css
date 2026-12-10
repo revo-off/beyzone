@@ -464,6 +464,109 @@
     animation: cg-drop .8s ease-in forwards;
 }
 
+/* the golden Mega Maia-pack */
+.pack--gold {
+    filter: drop-shadow(0 0 1.4rem rgba(255, 210, 31, .75)) drop-shadow(0 1rem 1.5rem rgba(0, 0, 0, .55));
+}
+.pack--gold .pack__top,
+.pack--gold .pack__body {
+    color: #3b2600;
+    background:
+        linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .8) 45%, transparent 60%) 0 0 / 300% 100%,
+        linear-gradient(135deg, #fff3a8, #ffd21f 35%, #c98a00 65%, #ffe27a);
+}
+.pack--gold .pack__body strong,
+.pack--gold .pack__body small {
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
+}
+
+/* ---------- foot of the pack page: Mega pack waiting + gauge of the thresholds ---------- */
+.cg__foot {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(0, 0, 0, .5);
+}
+.cg__foot:empty {
+    display: none;
+}
+.cg__mega {
+    max-width: 100%;
+    font-weight: 700;
+    color: #3b2600;
+    background: linear-gradient(#fff3a8, #ffd21f 55%, #e0a300);
+    border-color: #fff3a8;
+    animation: cg-pop .5s cubic-bezier(.3, 1.8, .5, 1) both, cg-mega-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes cg-mega-glow {
+    from { box-shadow: 0 0 .2rem rgba(255, 210, 31, .4); }
+    to { box-shadow: 0 0 1rem rgba(255, 210, 31, .95); }
+}
+.cg__gauge {
+    width: min(100%, 36rem);
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+.cg__gauge-text {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    font-size: .75rem;
+    color: #fff3a8;
+}
+.cg__gauge-text strong {
+    font-variant-numeric: tabular-nums;
+    color: #ffd21f;
+}
+.cg__gauge-bar {
+    height: .8rem;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .15);
+    border: 1px solid rgba(255, 226, 122, .6);
+    border-radius: .5rem;
+}
+.cg__gauge-bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(#fff3a8, #ffd21f 55%, #e0a300);
+    border-radius: .5rem;
+    transition: width .8s ease-out;
+}
+.cg__gauge-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem .4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .65rem;
+}
+.cg__gauge-steps li {
+    padding: .05rem .45rem;
+    color: #fff3a8;
+    border: 1px solid rgba(255, 226, 122, .5);
+    border-radius: .6rem;
+}
+.cg__gauge-steps li.is-reached {
+    font-weight: 700;
+    color: #3b2600;
+    background: #ffd21f;
+    border-color: #ffd21f;
+}
+.cg__gauge-steps li.is-reached::before {
+    content: "✓ ";
+}
+@media (prefers-reduced-motion: reduce) {
+    .cg__mega { animation: none; }
+    .cg__gauge-bar i { transition: none; }
+}
+
 /* ---------- the face-down pile ---------- */
 .cg__deck {
     position: relative;
@@ -653,6 +756,17 @@
 .cg__count {
     flex: none;
     font-weight: 700;
+}
+/* Maiakart ranking: the time is the main figure */
+.cg__time {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.cg__time.is-none {
+    font-size: .75rem;
+    font-weight: 400;
+    opacity: .7;
 }
 .cg__count small {
     display: block;

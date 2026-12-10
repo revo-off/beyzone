@@ -4,7 +4,7 @@
 --
 -- Removed from each profile: score, and the game keys of "data"
 -- (cards = collection, pack = pack of the day, packs = packs opened,
--- kart = Maiakart results).
+-- kart = Maiakart results, mega = Mega Maia-packs opened).
 -- Any other key stored in "data" stays.
 
 -- 1. What will be erased (optional, run it alone first):
@@ -15,12 +15,12 @@ begin;
 
 update public.profiles
 set score = 0,
-    data = coalesce(data, '{}'::jsonb) - 'cards' - 'pack' - 'packs' - 'kart';
+    data = coalesce(data, '{}'::jsonb) - 'cards' - 'pack' - 'packs' - 'kart' - 'mega';
 
 -- check before validating: every score is 0 and no card is left
 select count(*) as players,
        coalesce(sum(score), 0) as total_score,
-       count(*) filter (where data ? 'cards' or data ? 'pack' or data ? 'packs' or data ? 'kart') as with_game_data
+       count(*) filter (where data ? 'cards' or data ? 'pack' or data ? 'packs' or data ? 'kart' or data ? 'mega') as with_game_data
 from public.profiles;
 
 commit;

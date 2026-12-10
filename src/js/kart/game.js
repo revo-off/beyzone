@@ -444,7 +444,13 @@
                     finished: won,
                 });
                 if (error) throw new Error(error.message);
-                if (alive) saved.textContent = `Enregistré · record : ${data.bestScore.toLocaleString("fr-FR")} pts`;
+                if (alive) {
+                    // the ranking is made on the best time of a finished race
+                    const best = data.bestTime != null ? new Date(data.bestTime) : null;
+                    saved.textContent = best
+                        ? `Enregistré · record : ${best.getUTCMinutes()}'${pad(best.getUTCSeconds(), 2)}"${pad(best.getUTCMilliseconds(), 3)}`
+                        : "Enregistré · pas encore d'arrivée";
+                }
             } catch (error) {
                 console.error("[Beyzone] Maiakart : résultat refusé :", error.message);
                 if (alive) saved.textContent = "Résultat non enregistré";

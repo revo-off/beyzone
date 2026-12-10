@@ -1,4 +1,5 @@
-// "Paquet du jour": one pack of 5 cards a day. The draw, the daily limit and
+// "Paquet du jour": one pack of cards a day, plus a golden Mega Maia-pack (one
+// card) at each score threshold. The draw, the daily limit and
 // the points are all done by the database (supabase/cards.sql); this page only
 // plays the show.
 (() => {
@@ -31,6 +32,7 @@
             legend: sound("legendary_open.wav", 0.7), // a legendary card is revealed (not shiny)
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
+            clown: sound("clown.mp3", 0.8), // a common card in a Mega pack
         };
         // refused without a prior click: stays silent
         const play = (audio) => {
@@ -67,7 +69,8 @@
         const bar = h("div", { class: "cg__bar" });
         const sky = h("canvas", { class: "cg__particles", "aria-hidden": "true" });
         const message = h("p", { class: "cg__message", role: "status", hidden: true });
-        const root = h("div", { class: "cg cg--pack" }, message, stage, bar, sky);
+        const foot = h("div", { class: "cg__foot" }); // Mega pack waiting + gauge of the thresholds
+        const root = h("div", { class: "cg cg--pack" }, message, stage, bar, foot, sky);
         container.append(root);
 
         const say = (text = "") => {
@@ -143,6 +146,49 @@
             bar.replaceChildren(button("Réessayer", retry));
         };
 
+        // ---------- Gauge of the Mega Maia-packs ----------
+        // A golden pack at each threshold of the score (5 000, 10 000, 50 000,
+        // 100 000, then every 50 000): the bar goes from the last one to the next.
+        const fmt = (n) => n.toLocaleString("fr-FR");
+        let gauge = null; // { mega, score } of the last state
+        let busy = false; // a pack is being opened: the Mega button waits
+        const drawFoot = () => {
+            if (!gauge || !list?.mega) return foot.replaceChildren();
+            const { mega, score } = gauge;
+            const steps = list.mega.thresholds;
+            const share = Math.max(0, Math.min(1, (score - mega.previous) / (mega.next - mega.previous)));
+            const chips = steps.map((step, i) =>
+                h("li", { class: mega.earned > i ? "is-reached" : "" }, fmt(step)));
+            // past the list: one more pack every 50 000
+            chips.push(h("li", { class: mega.earned > steps.length ? "is-reached" : "" },
+                `puis tous les ${fmt(list.mega.every)}`));
+            foot.replaceChildren(...[
+                mega.available > 0 && !busy &&
+                    button(
+                        `Méga Maia-pack doré à ouvrir${mega.available > 1 ? ` (×${mega.available})` : ""}`,
+                        () => megaPack(),
+                        { class: "cg__mega" }
+                    ),
+                h("div", { class: "cg__gauge" },
+                    h("div", { class: "cg__gauge-text" },
+                        h("span", {}, `Méga Maia-pack à ${fmt(mega.next)} points`),
+                        h("strong", {}, `${fmt(score)} / ${fmt(mega.next)}`)),
+                    h("div", {
+                        class: "cg__gauge-bar",
+                        role: "progressbar",
+                        "aria-label": "Points avant le prochain Méga Maia-pack",
+                        "aria-valuemin": String(mega.previous),
+                        "aria-valuemax": String(mega.next),
+                        "aria-valuenow": String(score),
+                    }, h("i", { style: `width:${(share * 100).toFixed(1)}%` })),
+                    h("ul", { class: "cg__gauge-steps", "aria-label": "Seuils des Méga Maia-packs" }, chips))
+            ].filter(Boolean));
+        };
+        const setGauge = (state) => {
+            if (state?.mega) gauge = { mega: state.mega, score: state.score };
+            drawFoot();
+        };
+
         // ---------- Next pack ----------
         const countdown = (seconds) => {
             const target = Date.now() + seconds * 1000;
@@ -163,27 +209,42 @@
         };
 
         // ---------- The closed pack ----------
-        const closedPack = () => {
+        // gold: the Mega Maia-pack (golden, one card), otherwise the pack of the day
+        const closedPack = (gold = false) => {
             clearInterval(timer);
             say();
             startIdle();
+            busy = gold;
+            drawFoot();
             const pack = h(
                 "button",
-                { type: "button", class: "pack", "aria-label": "Ouvrir mon paquet du jour" },
+                {
+                    type: "button",
+                    class: `pack${gold ? " pack--gold" : ""}`,
+                    "aria-label": gold ? "Ouvrir mon Méga Maia-pack" : "Ouvrir mon paquet du jour",
+                },
                 h("span", { class: "pack__top", "aria-hidden": "true" }),
                 h("span", { class: "pack__body", "aria-hidden": "true" },
-                    h("strong", {}, "Maia-card"),
+                    h("strong", {}, gold ? "Méga Maia-pack" : "Maia-card"),
                     h("img", { src: "../ressources/stickers/maiaclown.png", alt: "", draggable: "false" }),
-                    h("small", {}, `${list.cardsPerPack} cartes`))
+                    h("small", {}, gold ? "1 carte" : `${list.cardsPerPack} cartes`))
             );
-            const open = button("Ouvrir mon paquet", () => openPack(pack, open), { class: "xp-win-btn--default" });
-            pack.addEventListener("click", () => openPack(pack, open));
+            const open = button(gold ? "Ouvrir mon Méga Maia-pack" : "Ouvrir mon paquet", () => openPack(pack, open, gold), {
+                class: "xp-win-btn--default",
+            });
+            pack.addEventListener("click", () => openPack(pack, open, gold));
             stage.replaceChildren(h("div", { class: "cg__rays", "aria-hidden": "true" }), pack);
-            bar.replaceChildren(open);
+            bar.replaceChildren(...[open, gold && button("Retour", () => refresh())].filter(Boolean));
+        };
+
+        // the golden pack: lets go of the pack of the day on screen
+        const megaPack = () => {
+            if (opening) return;
+            closedPack(true);
         };
 
         let opening = false;
-        const openPack = async (pack, trigger) => {
+        const openPack = async (pack, trigger, gold = false) => {
             if (opening) return;
             opening = true;
             trigger.disabled = true;
@@ -192,12 +253,12 @@
             let state;
             try {
                 // the shaking lasts at least this long
-                [state] = await Promise.all([call("open_pack"), wait(calm() ? 0 : 1700)]);
+                [state] = await Promise.all([call(gold ? "open_mega_pack" : "open_pack"), wait(calm() ? 0 : 1700)]);
             } catch (error) {
                 opening = false;
                 if (alive) {
                     pack.classList.remove("is-charging");
-                    fail(error, closedPack); // (starts the waiting sound again)
+                    fail(error, gold ? refresh : closedPack); // (closedPack starts the waiting sound again)
                 }
                 return;
             }
@@ -214,7 +275,7 @@
             burst(pack, "#ffe27a", 170, 1.5);
             await wait(calm() ? 0 : 800);
             opening = false;
-            if (alive) pile(state);
+            if (alive) pile(state, gold);
         };
 
         // ---------- The five cards ----------
@@ -246,13 +307,16 @@
         };
 
         // Face-down pile: touch to turn the top card, touch again for the next
-        const pile = (state) => {
+        // mega: the Mega pack, whose card is granted at once (nothing to claim)
+        const pile = (state, mega = false) => {
             say();
             stopIdle();
+            busy = true;
+            drawFoot();
             const drawn = drawnOf(state);
             const tags = tagsOf(state, drawn);
             let top = 0;
-            let saved = null; // promise of the state once the cards are granted
+            let saved = mega ? Promise.resolve(state) : null; // promise of the state once the cards are granted
             let turnedAt = 0;
             const progress = h("p", { class: "cg__next", role: "status" });
 
@@ -293,11 +357,12 @@
                     play(sfx.flip);
                     turnedAt = Date.now();
                     effects(node, drawn[top]);
+                    if (mega && drawn[top].rarity.id === "commune") play(sfx.clown); // too bad!
                     hovers[top](); // the pointer is already over it
                     // once the flip is over, the card shimmers by itself
                     setTimeout(() => node.classList.add("is-idle"), 700);
                     // every card has been seen: they are granted now
-                    if (top === drawn.length - 1) saved = claim();
+                    if (top === drawn.length - 1 && !mega) saved = claim();
                     arrange();
                 } else if (Date.now() - turnedAt > 450) { // not by a double tap
                     cards.stopRare();
@@ -308,7 +373,7 @@
                         slots[top].focus({ preventScroll: true });
                     } else {
                         const done = await saved;
-                        if (done && alive) summary(done, true);
+                        if (done && alive) summary(done, true, mega);
                     }
                 }
             };
@@ -316,7 +381,7 @@
             const skip = button("Passer", async () => {
                 skip.disabled = true;
                 const done = await (saved ??= claim());
-                if (done && alive) summary(done, true);
+                if (done && alive) summary(done, true, mega);
             });
             stage.replaceChildren(h("div", { class: "cg__deck" }, slots));
             bar.replaceChildren(progress, skip);
@@ -326,18 +391,24 @@
         // all the cards are seen: they join the collection, points are added
         const claim = async () => {
             try {
-                return await call("claim_pack");
+                const state = await call("claim_pack");
+                if (alive) {
+                    gauge = { mega: state.mega, score: state.score }; // the points are in: the gauge moves
+                }
+                return state;
             } catch (error) {
                 if (alive) fail(error, refresh);
                 return null;
             }
         };
 
-        // The five cards side by side. fresh: they were just opened
-        const summary = (state, fresh = false) => {
+        // The cards side by side. fresh: they were just opened; mega: the Mega pack
+        const summary = (state, fresh = false, mega = false) => {
             say();
             stopIdle();
             cards.stopRare();
+            busy = false;
+            setGauge(state);
             const drawn = drawnOf(state);
             const tags = tagsOf(state, drawn);
             const total = pointsOf(drawn);
@@ -359,8 +430,10 @@
             stage.replaceChildren(hand);
             bar.replaceChildren(
                 h("p", { class: `cg__gain${fresh ? " is-new" : ""}` },
-                    fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
-                countdown(state.secondsLeft)
+                    mega
+                        ? `Méga Maia-pack : +${total} points ! Score : ${state.score}`
+                        : fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
+                mega ? button("Continuer", () => refresh(), { class: "xp-win-btn--default" }) : countdown(state.secondsLeft)
             );
         };
 
@@ -375,6 +448,8 @@
                 return;
             }
             if (!alive) return;
+            busy = false;
+            setGauge(state);
             if (!state.cards) closedPack();
             else if (state.claimed) summary(state);
             else pile(state);

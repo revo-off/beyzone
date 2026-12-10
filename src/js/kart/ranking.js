@@ -1,5 +1,5 @@
-// "Classement Maiakart": players ranked by their best score (then by the time of
-// that race), open to everyone. Reads kart_ranking() (see supabase/kart.sql).
+// "Classement Maiakart": players ranked by the best time of a finished race (then by
+// their best score), open to everyone. Reads kart_ranking() (see supabase/kart.sql).
 // Same look as the Collection page (css/cards.css).
 (() => {
     "use strict";
@@ -30,11 +30,10 @@
         const draw = () => {
             let rank = 0;
             const rows = players.map((player, i) => {
-                // same score and same time share the rank
+                // the same time shares the rank; no time yet, no rank
                 const previous = players[i - 1];
-                if (!previous || previous.best_score !== player.best_score || previous.best_score_time !== player.best_score_time) {
-                    rank = i + 1;
-                }
+                const finished = player.best_time != null;
+                if (!previous || previous.best_time !== player.best_time) rank = i + 1;
                 const mine = player.username === cards.me();
                 return h(
                     "li",
@@ -42,20 +41,23 @@
                     h(
                         "div",
                         { class: `cg__player${mine ? " is-me" : ""}` },
-                        h("span", { class: "cg__rank" }, String(rank)),
+                        h("span", { class: "cg__rank" }, finished ? String(rank) : "–"),
                         h("span", { class: "cg__who" },
                             h("span", { class: "cg__line" },
                                 h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
                                 // a race finished without touching any vehicle
                                 player.perfects > 0 && h("span", { class: "cg__perfect", title: plural(player.perfects, "course parfaite") }, "Perfect !")),
                             h("small", { class: "cg__sub" },
-                                player.best_time != null ? `Meilleure arrivée ${clock(player.best_time)}` : "Pas encore d'arrivée",
-                                ` · ${plural(player.races, "course")}`,
-                                player.finishes > 0 && ` · ${plural(player.finishes, "arrivée")}`)),
-                        h("span", { class: "cg__count" },
-                            `${player.best_score.toLocaleString("fr-FR")} pts`,
-                            h("small", {}, `en ${clock(player.best_score_time)}`),
-                            player.best_score_hits > 0 && h("small", {}, plural(player.best_score_hits, "choc")))
+                                plural(player.races, "course"),
+                                player.finishes > 0 && ` · ${plural(player.finishes, "arrivée")}`,
+                                ` · record ${player.best_score.toLocaleString("fr-FR")} pts`)),
+                        // the time first: it is what the ranking is made on
+                        finished
+                            ? h("span", { class: "cg__count cg__time" },
+                                clock(player.best_time),
+                                player.best_time_score != null && h("small", {}, `${player.best_time_score.toLocaleString("fr-FR")} pts`),
+                                player.best_time_hits > 0 && h("small", {}, plural(player.best_time_hits, "choc")))
+                            : h("span", { class: "cg__count cg__time is-none" }, "Pas d'arrivée")
                     )
                 );
             });
