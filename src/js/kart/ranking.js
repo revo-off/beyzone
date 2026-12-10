@@ -44,7 +44,10 @@
                         { class: `cg__player${mine ? " is-me" : ""}` },
                         h("span", { class: "cg__rank" }, String(rank)),
                         h("span", { class: "cg__who" },
-                            h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
+                            h("span", { class: "cg__line" },
+                                h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
+                                // a race finished without touching any vehicle
+                                player.perfects > 0 && h("span", { class: "cg__perfect", title: plural(player.perfects, "course parfaite") }, "Perfect !")),
                             h("small", { class: "cg__sub" },
                                 player.best_time != null ? `Meilleure arrivée ${clock(player.best_time)}` : "Pas encore d'arrivée",
                                 ` · ${plural(player.races, "course")}`,

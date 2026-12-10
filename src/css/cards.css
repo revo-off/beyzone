@@ -718,6 +718,46 @@
 @media (prefers-reduced-motion: reduce) {
     .cg__secret { animation: none; }
 }
+/* green "Perfect !" sticker of the Maiakart ranking: a race finished without a hit
+   (like the yellow NEW of the cards) */
+.cg__line {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+.cg__line .cg__name {
+    min-width: 0;
+}
+.cg__perfect {
+    flex: none;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-width: 5.2rem;
+    height: 1.9rem;
+    margin-left: .6rem;
+    padding: 0 .9rem;
+    font-size: .8rem;
+    font-style: italic;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 60, 10, .9);
+    rotate: -4deg;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5));
+    animation: cg-pop .4s cubic-bezier(.3, 1.8, .5, 1) both;
+}
+.cg__perfect::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #22c04a;
+    /* 16-point star, stretched into a label */
+    clip-path: polygon(50% 0, 58% 12%, 69% 4%, 74% 18%, 86% 12%, 88% 28%, 100% 30%, 94% 44%, 100% 56%, 92% 66%, 98% 80%, 84% 80%, 82% 96%, 70% 88%, 62% 100%, 54% 88%, 46% 100%, 38% 88%, 28% 96%, 24% 82%, 12% 90%, 12% 76%, 0 70%, 8% 58%, 0 46%, 10% 38%, 4% 24%, 17% 24%, 18% 8%, 30% 16%, 40% 4%);
+}
+@media (prefers-reduced-motion: reduce) {
+    .cg__perfect { animation: none; }
+}
 .cg__collection > summary progress {
     width: 100%;
     height: .5rem;
