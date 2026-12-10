@@ -224,6 +224,7 @@
                     "aria-label": gold ? "Ouvrir mon Méga Maia-pack" : "Ouvrir mon paquet du jour",
                 },
                 h("span", { class: "pack__top", "aria-hidden": "true" }),
+                gold && h("span", { class: "pack__light", "aria-hidden": "true" }), // light of the tear
                 h("span", { class: "pack__body", "aria-hidden": "true" },
                     h("strong", {}, gold ? "Méga Maia-pack" : "Maia-card"),
                     h("img", { src: "../ressources/stickers/maiaclown.png", alt: "", draggable: "false" }),
@@ -233,7 +234,10 @@
                 class: "xp-win-btn--default",
             });
             pack.addEventListener("click", () => openPack(pack, open, gold));
-            stage.replaceChildren(h("div", { class: "cg__rays", "aria-hidden": "true" }), pack);
+            stage.replaceChildren(
+                ...[h("div", { class: "cg__rays", "aria-hidden": "true" }), pack,
+                    gold && h("p", { class: "cg__say", role: "status", hidden: true })].filter(Boolean)
+            );
             bar.replaceChildren(...[open, gold && button("Retour", () => refresh())].filter(Boolean));
         };
 
@@ -249,16 +253,25 @@
             opening = true;
             trigger.disabled = true;
             say();
-            pack.classList.add("is-charging"); // the waiting sound goes on until the pack is open
+            // the waiting sound goes on until the pack is open. The golden pack takes
+            // its time: it opens, goes back, opens again... (see yoyo)
+            let show = null;
+            if (gold) {
+                pack.classList.add("is-yoyo");
+                show = yoyo(pack, stage.querySelector(".cg__say"));
+            } else {
+                pack.classList.add("is-charging");
+            }
             let state;
             try {
                 // the shaking lasts at least this long
-                [state] = await Promise.all([call(gold ? "open_mega_pack" : drawWith), wait(calm() ? 0 : 1700)]);
+                [state] = await Promise.all([call(gold ? "open_mega_pack" : drawWith), gold ? show.done : wait(calm() ? 0 : 1700)]);
                 drawWith = "open_pack";
             } catch (error) {
                 opening = false;
+                show?.cancel();
                 if (alive) {
-                    pack.classList.remove("is-charging");
+                    pack.classList.remove("is-charging", "is-yoyo");
                     fail(error, gold ? refresh : closedPack); // (closedPack starts the waiting sound again)
                 }
                 return;
@@ -274,6 +287,7 @@
             play(sfx.open);
             flash();
             burst(pack, "#ffe27a", 170, 1.5);
+            if (gold) goldOpening(pack);
             await wait(calm() ? 0 : 800);
             opening = false;
             if (alive) pile(state, gold);
@@ -332,16 +346,19 @@
         // ---------- A common card in a Mega pack: it rains clowns, party lights ----------
         const BEAMS = ["#ff2bd6", "#27e8ff", "#ffe600", "#7a5cff", "#45ff7a", "#ff7a1a", "#ff3b3b"];
         let party = null; // the show in progress: it lasts until "Continuer"
-        const stopParty = () => {
-            stop(sfx.clown);
+        const endParty = () => {
             const gone = party;
             party = null;
             if (!gone) return;
             gone.classList.add("is-leaving");
             later(() => gone.remove(), 1000);
         };
+        const stopParty = () => {
+            stop(sfx.clown);
+            endParty();
+        };
         const clownShow = () => {
-            stopParty();
+            endParty(); // (the sound is started by the caller: not stopped here)
             if (calm()) return;
             const width = root.clientWidth;
             const height = root.clientHeight;
@@ -423,6 +440,83 @@
             }
             root.append(rain);
             later(() => rain.remove(), 6500);
+        };
+
+        // ---------- The Mega pack opens... or not ----------
+        // The golden pack tears open to 80 %, goes back to 50 %, up to 70 %, down to
+        // 20 % and finally opens for good: five seconds of coming and going.
+        // [opening reached (0 to 1), ms to get there, what the pack "says"]
+        const YOYO = [
+            [0.8, 1300, "Ça s'ouvre…"],
+            [0.5, 600, "Non, attends…"],
+            [0.7, 500, "Ah si, ça revient !"],
+            [0.2, 900, "Ah… non."],
+            [1, 1700, "Cette fois c'est la bonne !"],
+        ];
+        const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+        const yoyo = (pack, caption) => {
+            let cancelled = false;
+            let frameId = 0;
+            const done = new Promise((resolve) => {
+                if (calm()) return resolve();
+                const say = (text) => {
+                    caption.textContent = text;
+                    caption.hidden = false;
+                    caption.classList.remove("is-pop");
+                    void caption.offsetWidth; // restarts the little pop
+                    caption.classList.add("is-pop");
+                };
+                let from = 0;
+                let index = 0;
+                let start = performance.now();
+                say(YOYO[0][2]);
+                const tick = (now) => {
+                    if (cancelled || !alive) return resolve();
+                    const [to, ms] = YOYO[index];
+                    const t = Math.min(1, (now - start) / ms);
+                    const p = from + (to - from) * ease(t);
+                    pack.style.setProperty("--open", p.toFixed(3));
+                    // golden sparks leak from the tear, more and more
+                    if (Math.random() < 0.3 + p * 0.6) {
+                        const origin = root.getBoundingClientRect();
+                        const box = pack.getBoundingClientRect();
+                        emit(box.left - origin.left + box.width * (0.12 + Math.random() * 0.76),
+                            box.top - origin.top + box.height * 0.16, GOLDS, 2 + Math.round(p * 5), 0.4 + p * 0.5, false, 0.8);
+                    }
+                    if (t >= 1) {
+                        from = to;
+                        index++;
+                        start = now;
+                        if (index >= YOYO.length) return resolve();
+                        say(YOYO[index][2]);
+                    }
+                    frameId = requestAnimationFrame(tick);
+                };
+                frameId = requestAnimationFrame(tick);
+            });
+            return {
+                done,
+                cancel: () => {
+                    cancelled = true;
+                    cancelAnimationFrame(frameId);
+                    pack.style.removeProperty("--open");
+                    caption.hidden = true;
+                },
+            };
+        };
+        // the pack finally opens: gold everywhere
+        const goldOpening = (pack) => {
+            stage.querySelector(".cg__say")?.setAttribute("hidden", "");
+            if (calm()) return;
+            flash("#ffd21f");
+            stage.classList.add("is-shaking");
+            later(() => stage.classList.remove("is-shaking"), 800);
+            burst(pack, GOLDS, 240, 1.8);
+            later(() => burst(pack, GOLDS, 140, 1.1), 250);
+            const origin = root.getBoundingClientRect();
+            const box = pack.getBoundingClientRect();
+            emit(box.left - origin.left + box.width / 2, box.top - origin.top + box.height / 2, GOLDS, 50, 1.4, true, 1.4);
+            goldConfetti();
         };
 
         // ---------- The five cards ----------
