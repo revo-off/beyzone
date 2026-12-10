@@ -33,7 +33,6 @@
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
             clown: sound("clown.mp3", 0.3), // a common card in a Mega pack
-            sixSeven: sound("67.mp3", 0.1), // the 67 card is turned over (once)
         };
         // refused without a prior click: stays silent
         const play = (audio) => {
@@ -509,7 +508,7 @@
                     play(sfx.flip);
                     turnedAt = Date.now();
                     effects(node, drawn[top]);
-                    if (drawn[top].id === "67Maia") play(sfx.sixSeven); // once: a card is turned over once
+                    cards.cardSound(drawn[top]); // the sound of some cards (67...), shared with the viewer
                     if (mega && drawn[top].rarity.id === "commune") {
                         play(sfx.clown); // too bad!
                         clownShow();

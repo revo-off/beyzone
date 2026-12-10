@@ -43,6 +43,26 @@
         rareSound.currentTime = 0;
         rareSound.play().catch(() => {}); // refused without a prior click: stays silent
     };
+    // ---------- Sound of some cards ----------
+    // A card can have a sound of its own, played once each time it is turned over
+    // or opened (opening of a pack, summary, collection):
+    // card id -> [file of ressources/sounds, volume]
+    const CARD_SOUNDS = {
+        "67Maia": ["67.mp3", 0.1],
+    };
+    const cardAudios = {};
+    const cardSound = (card) => {
+        const entry = CARD_SOUNDS[card.id];
+        if (!entry) return;
+        const [file, volume] = entry;
+        const audio = (cardAudios[file] ||= Object.assign(new Audio("../ressources/sounds/" + encodeURIComponent(file)), {
+            preload: "auto",
+            volume,
+        }));
+        audio.currentTime = 0; // a new click starts it again, it never overlaps itself
+        audio.play().catch(() => {}); // refused without a prior click: stays silent
+    };
+
     // Plays it while the mouse is over `slot` (not on touch screens) when faceUp().
     // Returns a function to call again when the card turns under a still pointer.
     const hoverSound = (slot, card, faceUp = () => true) => {
@@ -195,6 +215,7 @@
         node.classList.add("is-idle");
         tilt(node);
         hoverSound(node, card);
+        cardSound(card); // the card is opened
         const close = () => {
             clearTimeout(started);
             stopRare();
@@ -228,6 +249,7 @@
         tilt,
         hoverSound,
         stopRare,
+        cardSound,
         view,
         me: () => me,
         // calls redraw when the player signs in or out; returns the unsubscribe
