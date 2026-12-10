@@ -570,7 +570,7 @@
     top: 0;
     height: auto;
     filter: drop-shadow(0 .2rem .3rem rgba(0, 0, 0, .5));
-    animation: cg-clown-fall 3s linear both;
+    animation: cg-clown-fall 3s linear infinite both;
 }
 @keyframes cg-clown-fall {
     from { transform: translateY(-20vh) rotate(0); }

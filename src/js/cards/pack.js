@@ -331,7 +331,17 @@
 
         // ---------- A common card in a Mega pack: it rains clowns, party lights ----------
         const BEAMS = ["#ff2bd6", "#27e8ff", "#ffe600", "#7a5cff", "#45ff7a", "#ff7a1a", "#ff3b3b"];
+        let party = null; // the show in progress: it lasts until "Continuer"
+        const stopParty = () => {
+            stop(sfx.clown);
+            const gone = party;
+            party = null;
+            if (!gone) return;
+            gone.classList.add("is-leaving");
+            later(() => gone.remove(), 1000);
+        };
         const clownShow = () => {
+            stopParty();
             if (calm()) return;
             const width = root.clientWidth;
             const height = root.clientHeight;
@@ -369,8 +379,7 @@
                 }));
             }
             root.append(show);
-            later(() => show.classList.add("is-leaving"), 5200);
-            later(() => show.remove(), 6200);
+            party = show;
         };
 
         // ---------- A legendary card: a golden explosion on the card ----------
@@ -554,7 +563,7 @@
                     mega
                         ? `Méga Maia-pack : +${total} points ! Score : ${state.score}`
                         : fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
-                mega ? button("Continuer", () => refresh(), { class: "xp-win-btn--default" }) : countdown(state.secondsLeft),
+                mega ? button("Continuer", () => { stopParty(); refresh(); }, { class: "xp-win-btn--default" }) : countdown(state.secondsLeft),
                 // DEV ONLY (remove in production): revo can open as many packs as wanted
                 // (replaceChildren would write "false" for a missing button: hence the list)
                 ...(cards.me() === "revo" && !mega
