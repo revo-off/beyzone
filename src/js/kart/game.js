@@ -163,7 +163,13 @@
     const mapLength = 15000;
     // [position on the road, lane] of the other vehicles at the start
     const START_CARS = [[0, LANE.C], [10, LANE.B], [20, LANE.C], [35, LANE.C], [50, LANE.A], [60, LANE.B], [70, LANE.A]];
-    const HIT_PENALTY = 200; // points lost for each vehicle touched
+    // Points lost for each vehicle touched: the faster, the more
+    const HIT_MIN = 500; // at 100 km/h or less
+    const HIT_MAX = 2000; // at full speed
+    const HIT_SLOW = 100; // km/h
+    const hitPenalty = (kmh) => Math.round(HIT_MIN + (HIT_MAX - HIT_MIN) * clamp((kmh - HIT_SLOW) / (maxSpeed - HIT_SLOW), 0, 1));
+    // the amount goes from green (lightest) to purple (heaviest)
+    const hitColour = (points) => `hsl(${Math.round(130 + 155 * ((points - HIT_MIN) / (HIT_MAX - HIT_MIN)))} 85% 45%)`;
     const HIT_PAUSE = 1.5; // s: a vehicle touched stays touched for this long
     const FRAME = 1000 / 25; // ms, the original runs at 25 images a second
 
@@ -215,7 +221,7 @@
         const time = h("b", {}, "000");
         const score = h("b", {}, "00000000");
         const lap = h("b", {}, `0'00"000`);
-        const hitFlash = h("div", { class: "kk__hit", hidden: true }, `-${HIT_PENALTY}`);
+        const hitFlash = h("div", { class: "kk__hit", hidden: true });
         const tacho = h("div", { class: "kk__tacho" }, "0");
         const hud = h(
             "div",
@@ -535,13 +541,17 @@
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
                 if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
+                    const impactSpeed = speed; // the penalty depends on the speed of the shock
                     speed = Math.min(hitSpeed, speed);
                     if (inGame) {
                         audio.play("honk");
                         // one penalty per vehicle touched, not one per image
                         if (!car.cool) {
-                            penalty += HIT_PENALTY;
+                            const lost = hitPenalty(impactSpeed | 0);
+                            penalty += lost;
                             hits++;
+                            hitFlash.textContent = `-${lost}`;
+                            hitFlash.style.color = hitColour(lost);
                             hitFlash.hidden = false;
                             clearTimeout(flashTimer);
                             flashTimer = setTimeout(() => (hitFlash.hidden = true), 700);

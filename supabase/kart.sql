@@ -29,7 +29,7 @@ begin
 end;
 $$;
 
--- A race ends. score: points after the penalties (200 per vehicle touched);
+-- A race ends. score: points after the penalties (500 to 2000 per vehicle touched, by speed);
 -- time_ms: duration of the race; hits: vehicles touched; finished: the line
 -- was crossed (otherwise the time ran out). One result per start.
 create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean)

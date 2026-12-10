@@ -171,6 +171,9 @@ begin
 end;
 $$;
 
+-- The test function of the extra packs no longer exists
+drop function if exists public.dev_open_pack();
+
 -- Everyone's collection, score and number of packs opened, for the "Collection"
 -- page (nothing else is exposed). The result changed: the old one is dropped.
 drop function if exists public.collections();

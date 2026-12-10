@@ -25,5 +25,3 @@ from public.profiles;
 
 commit;
 
--- 3. Also before production (see dev-revo-unlimited-packs.sql):
--- drop function public.dev_open_pack();
