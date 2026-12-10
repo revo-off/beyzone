@@ -374,7 +374,7 @@
 .cg__particles {
     position: absolute;
     inset: 0;
-    z-index: 5;
+    z-index: 25;
     width: 100%;
     height: 100%;
     pointer-events: none;
@@ -462,6 +462,171 @@
 }
 .pack.is-open .pack__body {
     animation: cg-drop .8s ease-in forwards;
+}
+
+/* ---------- shiny card: blue fireworks and show ---------- */
+.cg__rays--shiny {
+    background: repeating-conic-gradient(rgba(90, 190, 255, .28) 0 7deg, transparent 7deg 18deg);
+    -webkit-mask-image: radial-gradient(circle, #000, transparent 60%);
+    mask-image: radial-gradient(circle, #000, transparent 60%);
+    animation: cg-spin 9s linear infinite, cg-rays-in 1s ease-out both;
+    z-index: 0;
+}
+.cg__rays--shiny.is-leaving {
+    opacity: 0;
+    transition: opacity 1s;
+}
+.cg__stage:has(.cg__rays--shiny) {
+    overflow: hidden;
+}
+@keyframes cg-rays-in { from { opacity: 0; scale: .3; } }
+.cg__rocket {
+    position: absolute;
+    z-index: 31;
+    width: 3px;
+    height: 3.5rem;
+    margin-left: -1.5px;
+    background: linear-gradient(to top, transparent, #7fe6ff 60%, #fff);
+    border-radius: 3px;
+    box-shadow: 0 0 .6rem #4dd2ff;
+    pointer-events: none;
+    animation: cg-rocket .65s cubic-bezier(.3, .7, .5, 1) forwards;
+}
+@keyframes cg-rocket {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(var(--rise)); opacity: .9; }
+}
+.cg__shiny {
+    position: absolute;
+    inset: 0;
+    z-index: 30; /* above the cards in 3D */
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: cg-shiny-out .5s 2.3s ease-in forwards;
+}
+.cg__shiny strong {
+    font-size: clamp(2.6rem, 17vw, 7rem);
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: .04em;
+    background: linear-gradient(100deg, #fff 20%, #7fe6ff 40%, #2f7bff 60%, #fff 80%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 .6rem #2f7bff) drop-shadow(0 0 1.6rem #4dd2ff);
+    animation: cg-shiny-in .9s cubic-bezier(.2, 1.7, .4, 1) both, cg-shiny-shine 1.4s linear infinite;
+}
+@keyframes cg-shiny-in { from { scale: 0; rotate: -14deg; opacity: 0; } to { rotate: -4deg; } }
+@keyframes cg-shiny-shine { to { background-position: 250% 0; } }
+@keyframes cg-shiny-out { to { opacity: 0; scale: 1.5; } }
+.card.is-shiny-reveal {
+    animation: cg-shiny-glow 1.1s ease-in-out 3 alternate;
+}
+@keyframes cg-shiny-glow {
+    from { filter: drop-shadow(0 0 .3rem #4dd2ff); }
+    to { filter: drop-shadow(0 0 1.6rem #2f7bff) drop-shadow(0 0 3rem #7fe6ff) brightness(1.15); }
+}
+.cg__stage.is-shaking-hard {
+    animation: cg-rumble .07s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cg__rays--shiny, .cg__shiny, .cg__shiny strong, .card.is-shiny-reveal, .cg__stage.is-shaking-hard { animation: none; }
+}
+
+/* ---------- common card of a Mega pack: party ---------- */
+.cg__party {
+    position: absolute;
+    inset: 0;
+    z-index: 28;
+    overflow: hidden;
+    pointer-events: none;
+    animation: cg-party-in .5s ease-out both;
+}
+.cg__party.is-leaving {
+    opacity: 0;
+    transition: opacity 1s;
+}
+@keyframes cg-party-in { from { opacity: 0; } }
+.cg__beam {
+    position: absolute;
+    top: -6%;
+    width: 22vmax;
+    height: 125%;
+    margin-left: -11vmax;
+    transform-origin: 50% 0;
+    background: linear-gradient(to bottom, var(--c), transparent 88%);
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+    mix-blend-mode: screen;
+    opacity: .55;
+    animation: cg-beam var(--t, 1.6s) ease-in-out infinite alternate;
+}
+@keyframes cg-beam {
+    from { transform: rotate(var(--a1)); }
+    to { transform: rotate(var(--a2)); }
+}
+.cg__clown {
+    position: absolute;
+    top: 0;
+    height: auto;
+    filter: drop-shadow(0 .2rem .3rem rgba(0, 0, 0, .5));
+    animation: cg-clown-fall 3s linear both;
+}
+@keyframes cg-clown-fall {
+    from { transform: translateY(-20vh) rotate(0); }
+    to { transform: translateY(var(--drop)) rotate(var(--spin)); }
+}
+
+/* ---------- legendary card: golden explosion ---------- */
+.cg__blast {
+    position: absolute;
+    z-index: 24;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+.cg__blast i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    translate: -50% -50%;
+}
+.cg__blast-core {
+    width: 16rem;
+    height: 16rem;
+    background: radial-gradient(circle, #fff 0, #fff3a8 22%, #ffd21f 45%, rgba(255, 170, 0, 0) 72%);
+    animation: cg-blast-core .8s ease-out forwards;
+}
+.cg__blast-ring {
+    width: 6rem;
+    height: 6rem;
+    border: .5rem solid #ffe27a;
+    box-shadow: 0 0 1.4rem #ffb300, inset 0 0 1.4rem #ffb300;
+    animation: cg-blast-ring 1s ease-out forwards;
+}
+.cg__blast-ring--late {
+    border-width: .3rem;
+    animation-delay: .18s;
+    opacity: 0;
+}
+@keyframes cg-blast-core {
+    from { scale: .1; opacity: 1; }
+    to { scale: 2.2; opacity: 0; }
+}
+@keyframes cg-blast-ring {
+    from { scale: .2; opacity: 1; }
+    to { scale: 7; opacity: 0; }
+}
+.card.is-gold-reveal {
+    animation: cg-gold-glow .5s ease-out 3 alternate;
+}
+@keyframes cg-gold-glow {
+    from { filter: brightness(1) drop-shadow(0 0 .3rem #ffd21f); }
+    to { filter: brightness(1.2) drop-shadow(0 0 2rem #ffb300) drop-shadow(0 0 3.5rem #ffe27a); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cg__party, .cg__beam, .cg__clown, .cg__blast-core, .cg__blast-ring, .card.is-gold-reveal { animation: none; }
 }
 
 /* the golden Mega Maia-pack */

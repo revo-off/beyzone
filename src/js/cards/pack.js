@@ -32,7 +32,7 @@
             legend: sound("legendary_open.wav", 0.7), // a legendary card is revealed (not shiny)
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
-            clown: sound("clown.mp3", 0.8), // a common card in a Mega pack
+            clown: sound("clown.mp3", 0.3), // a common card in a Mega pack
         };
         // refused without a prior click: stays silent
         const play = (audio) => {
@@ -81,23 +81,22 @@
         };
 
         // ---------- Particles ----------
-        const burst = (node, colour, count, power = 1) => {
-            if (calm()) return;
-            const origin = root.getBoundingClientRect();
-            const box = node.getBoundingClientRect();
-            const x = box.left - origin.left + box.width / 2;
-            const y = box.top - origin.top + box.height / 2;
+        // colour: one colour, or a list to pick from; ring: the sparks all go at the
+        // same speed (a circle that opens); at (x, y) of the page area
+        const emit = (x, y, colour, count, power = 1, ring = false, scale = 1) => {
+            const colours = [].concat(colour);
+            const turn = Math.random() * Math.PI * 2;
             for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = (80 + Math.random() * 380) * power;
+                const angle = ring ? turn + (i / count) * Math.PI * 2 : Math.random() * Math.PI * 2;
+                const speed = (ring ? 300 : 80 + Math.random() * 380) * power;
                 particles.push({
                     x,
                     y,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed - 80,
-                    life: 0.7 + Math.random() * 0.9,
-                    size: 1.5 + Math.random() * 3.5,
-                    colour: i % 4 === 0 ? "#fff" : colour,
+                    life: (0.7 + Math.random() * 0.9) * (scale > 1 ? 1.35 : 1),
+                    size: (1.5 + Math.random() * 3.5) * scale,
+                    colour: i % 4 === 0 ? "#fff" : colours[i % colours.length],
                 });
             }
             if (frame) return;
@@ -125,6 +124,12 @@
                 if (!frame) ctx.clearRect(0, 0, sky.width, sky.height);
             };
             frame = requestAnimationFrame(draw);
+        };
+        const burst = (node, colour, count, power = 1) => {
+            if (calm()) return;
+            const origin = root.getBoundingClientRect();
+            const box = node.getBoundingClientRect();
+            emit(box.left - origin.left + box.width / 2, box.top - origin.top + box.height / 2, colour, count, power);
         };
 
         const flash = (colour = "#fff") => {
@@ -274,10 +279,127 @@
             if (alive) pile(state, gold);
         };
 
+        // ---------- A shiny card: blue fireworks and a show ----------
+        const BLUES = ["#2f7bff", "#7fe6ff", "#4dd2ff", "#8a9bff", "#b9f2ff"];
+        const fireworkTimers = [];
+        const later = (fn, ms) => fireworkTimers.push(setTimeout(fn, ms));
+        const fw = (file, volume) => {
+            const audio = new Audio(SOUNDS + encodeURIComponent(file));
+            audio.volume = volume;
+            audio.play().catch(() => {});
+        };
+        // a rocket climbs from the bottom to (x, y) then opens in blue
+        const rocket = (x, y) => {
+            const height = root.clientHeight;
+            const trail = h("div", { class: "cg__rocket", "aria-hidden": "true",
+                style: `left:${x}px;top:${height}px;--rise:${y - height}px` });
+            root.append(trail);
+            fw("fw_launch.wav", 0.18);
+            later(() => {
+                trail.remove();
+                if (!alive) return;
+                emit(x, y, BLUES, 130, 1.3, false, 1.15); // the burst
+                emit(x, y, BLUES, 40, 1.2, true, 1.3); // and its ring
+                fw(`fw_boom ${1 + Math.floor(Math.random() * 6)}.wav`, 0.3);
+                flash(BLUES[Math.floor(Math.random() * BLUES.length)]);
+            }, 650);
+        };
+        const shinyShow = (node) => {
+            if (calm()) return;
+            const width = root.clientWidth;
+            const height = root.clientHeight;
+            // blue rays turning behind the cards, a banner, the card glows
+            const rays = h("div", { class: "cg__rays cg__rays--shiny", "aria-hidden": "true" });
+            stage.prepend(rays);
+            const banner = h("div", { class: "cg__shiny", "aria-hidden": "true" }, h("strong", {}, "SHINY !"));
+            root.append(banner);
+            node.classList.add("is-shiny-reveal");
+            stage.classList.add("is-shaking-hard");
+            later(() => stage.classList.remove("is-shaking-hard"), 1400);
+            later(() => banner.remove(), 2800);
+            later(() => rays.classList.add("is-leaving"), 4200);
+            later(() => rays.remove(), 5200);
+            // fireworks: eight rockets over three seconds, then a final bouquet
+            for (let i = 0; i < 8; i++) {
+                later(() => alive && rocket(width * (0.12 + Math.random() * 0.76), height * (0.12 + Math.random() * 0.33)), 250 + i * 380);
+            }
+            later(() => {
+                if (!alive) return;
+                for (const k of [0.25, 0.5, 0.75]) rocket(width * k, height * (0.2 + Math.random() * 0.15));
+            }, 3600);
+        };
+
+        // ---------- A common card in a Mega pack: it rains clowns, party lights ----------
+        const BEAMS = ["#ff2bd6", "#27e8ff", "#ffe600", "#7a5cff", "#45ff7a", "#ff7a1a", "#ff3b3b"];
+        const clownShow = () => {
+            if (calm()) return;
+            const width = root.clientWidth;
+            const height = root.clientHeight;
+            const show = h("div", { class: "cg__party", "aria-hidden": "true" });
+            // coloured beams swinging from the top, like in a club
+            BEAMS.forEach((colour, i) => {
+                show.append(h("i", {
+                    class: "cg__beam",
+                    style: [
+                        `left:${(i + 0.5) * (100 / BEAMS.length)}%`,
+                        `--c:${colour}`,
+                        `--a1:${-30 - Math.random() * 25}deg`,
+                        `--a2:${30 + Math.random() * 25}deg`,
+                        `--t:${1.1 + Math.random() * 1.1}s`,
+                        `animation-delay:${-Math.random() * 2}s`,
+                    ].join(";"),
+                }));
+            });
+            // a rain of clowns
+            for (let i = 0; i < 34; i++) {
+                const size = 2.2 + Math.random() * 2.8;
+                show.append(h("img", {
+                    class: "cg__clown",
+                    src: "../ressources/stickers/maiaclown.png",
+                    alt: "",
+                    draggable: "false",
+                    style: [
+                        `left:${Math.random() * 96}%`,
+                        `width:${size}rem`,
+                        `--drop:${height + 140}px`,
+                        `--spin:${(Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 360)}deg`,
+                        `animation-duration:${2.2 + Math.random() * 1.8}s`,
+                        `animation-delay:${Math.random() * 2.4}s`,
+                    ].join(";"),
+                }));
+            }
+            root.append(show);
+            later(() => show.classList.add("is-leaving"), 5200);
+            later(() => show.remove(), 6200);
+        };
+
+        // ---------- A legendary card: a golden explosion on the card ----------
+        const GOLDS = ["#ffd21f", "#ffe27a", "#fff3a8", "#ffb300", "#ff9d00"];
+        const goldBlast = (node) => {
+            if (calm()) return;
+            const origin = root.getBoundingClientRect();
+            const box = node.getBoundingClientRect();
+            const x = box.left - origin.left + box.width / 2;
+            const y = box.top - origin.top + box.height / 2;
+            const blast = h("div", { class: "cg__blast", "aria-hidden": "true", style: `left:${x}px;top:${y}px` },
+                h("i", { class: "cg__blast-core" }), h("i", { class: "cg__blast-ring" }),
+                h("i", { class: "cg__blast-ring cg__blast-ring--late" }));
+            root.append(blast);
+            node.classList.add("is-gold-reveal");
+            emit(x, y, GOLDS, 150, 1.5, false, 1.2); // the explosion
+            emit(x, y, GOLDS, 44, 1.3, true, 1.4); // and its shock wave
+            later(() => emit(x, y, GOLDS, 70, 0.8), 180); // the sparks that follow
+            later(() => blast.remove(), 1400);
+        };
+
         // ---------- The five cards ----------
         const effects = (node, card) => {
             const big = BIG.includes(card.rarity.id);
-            if (card.rarity.id === "legendaire") play(sfx.legend);
+            if (card.rarity.id === "legendaire") {
+                play(sfx.legend);
+                goldBlast(node);
+            }
+            if (card.rarity.id === "shiny") shinyShow(node);
             burst(node, card.rarity.color, big ? 140 : 45, big ? 1.3 : 0.7);
             if (!big) return;
             flash(card.rarity.color);
@@ -353,7 +475,10 @@
                     play(sfx.flip);
                     turnedAt = Date.now();
                     effects(node, drawn[top]);
-                    if (mega && drawn[top].rarity.id === "commune") play(sfx.clown); // too bad!
+                    if (mega && drawn[top].rarity.id === "commune") {
+                        play(sfx.clown); // too bad!
+                        clownShow();
+                    }
                     hovers[top](); // the pointer is already over it
                     // once the flip is over, the card shimmers by itself
                     setTimeout(() => node.classList.add("is-idle"), 700);
@@ -465,6 +590,7 @@
             alive = false;
             Object.values(sfx).forEach(stop);
             clearInterval(rampTimer);
+            fireworkTimers.forEach(clearTimeout);
             cards.stopRare();
             clearInterval(timer);
             cancelAnimationFrame(frame);
