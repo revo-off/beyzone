@@ -32,6 +32,7 @@
             a.score === b.score && a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
         const points = (score) => `${score.toLocaleString("fr-FR")} pt${score > 1 ? "s" : ""}`;
         const packsText = (n) => `${n} paquet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`;
+        const openedText = (n) => `${n} carte${n > 1 ? "s" : ""} ouverte${n > 1 ? "s" : ""}`; // copies included
         const megasText = (n) => `${n} Méga pack${n > 1 ? "s" : ""}`;
         const shinyText = (n) => `${n} shiny`; // (the number of secret cards found)
 
@@ -62,6 +63,7 @@
                         progress(player.found, total()),
                         h("small", { class: "cg__sub" },
                             `${player.found} / ${total()} cartes`,
+                            ` · ${openedText(player.opened)}`,
                             ` · ${packsText(player.packs)}`,
                             ` · ${megasText(player.megas)}`)),
                     h("span", { class: "cg__count", title: "Score" },
@@ -142,6 +144,7 @@
                     h("span", { class: "cg__count" },
                         points(player.score),
                         h("small", {}, `${player.complete} / ${available().length} complètes`),
+                        h("small", {}, openedText(player.opened)),
                         h("small", {}, packsText(player.packs)),
                         h("small", {}, megasText(player.megas)))),
                 ...sections.filter(Boolean)
@@ -174,6 +177,8 @@
                         score: row.score || 0,
                         packs: row.packs || 0,
                         megas: row.megas || 0,
+                        // every card opened, the copies included (cards removed from the list since are not counted)
+                        opened: Object.entries(row.cards).reduce((sum, [id, n]) => sum + (list.byId.has(id) ? n : 0), 0),
                         found: list.collections.reduce((sum, c) => sum + regular(c).filter(owned).length, 0),
                         secrets: [...list.byId.values()].filter((card) => card.secret && owned(card)).length,
                         complete: available().filter((c) => regular(c).every(owned)).length,
