@@ -33,6 +33,7 @@
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
             clown: sound("clown.mp3", 0.3), // a common card in a Mega pack
+            sixSeven: sound("67.mp3", 0.1), // the 67 card is turned over (once)
         };
         // refused without a prior click: stays silent
         const play = (audio) => {
@@ -399,6 +400,30 @@
             emit(x, y, GOLDS, 44, 1.3, true, 1.4); // and its shock wave
             later(() => emit(x, y, GOLDS, 70, 0.8), 180); // the sparks that follow
             later(() => blast.remove(), 1400);
+            goldConfetti();
+        };
+        // golden confetti falling from the sky
+        const goldConfetti = () => {
+            const height = root.clientHeight;
+            const rain = h("div", { class: "cg__confettis", "aria-hidden": "true" });
+            for (let i = 0; i < 110; i++) {
+                rain.append(h("i", {
+                    class: "cg__confetti",
+                    style: [
+                        `left:${Math.random() * 100}%`,
+                        `width:${0.3 + Math.random() * 0.35}rem`,
+                        `height:${0.55 + Math.random() * 0.55}rem`,
+                        `background:${GOLDS[i % GOLDS.length]}`,
+                        `--drop:${height + 60}px`,
+                        `--sway:${(Math.random() - 0.5) * 120}px`,
+                        `--spin:${(Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720)}deg`,
+                        `animation-duration:${2.6 + Math.random() * 2}s`,
+                        `animation-delay:${Math.random() * 1.6}s`,
+                    ].join(";"),
+                }));
+            }
+            root.append(rain);
+            later(() => rain.remove(), 6500);
         };
 
         // ---------- The five cards ----------
@@ -484,6 +509,7 @@
                     play(sfx.flip);
                     turnedAt = Date.now();
                     effects(node, drawn[top]);
+                    if (drawn[top].id === "67Maia") play(sfx.sixSeven); // once: a card is turned over once
                     if (mega && drawn[top].rarity.id === "commune") {
                         play(sfx.clown); // too bad!
                         clownShow();

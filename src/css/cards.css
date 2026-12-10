@@ -618,6 +618,25 @@
     from { scale: .2; opacity: 1; }
     to { scale: 7; opacity: 0; }
 }
+.cg__confettis {
+    position: absolute;
+    inset: 0;
+    z-index: 27;
+    overflow: hidden;
+    pointer-events: none;
+}
+.cg__confetti {
+    position: absolute;
+    top: 0;
+    border-radius: 1px;
+    box-shadow: 0 0 .3rem rgba(255, 210, 31, .8);
+    animation: cg-confetti linear both;
+}
+@keyframes cg-confetti {
+    from { transform: translate3d(0, -4rem, 0) rotateZ(0) rotateX(0); opacity: 1; }
+    80% { opacity: 1; }
+    to { transform: translate3d(var(--sway), var(--drop), 0) rotateZ(var(--spin)) rotateX(var(--spin)); opacity: .9; }
+}
 .card.is-gold-reveal {
     animation: cg-gold-glow .5s ease-out 3 alternate;
 }
@@ -626,7 +645,7 @@
     to { filter: brightness(1.2) drop-shadow(0 0 2rem #ffb300) drop-shadow(0 0 3.5rem #ffe27a); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .cg__party, .cg__beam, .cg__clown, .cg__blast-core, .cg__blast-ring, .card.is-gold-reveal { animation: none; }
+    .cg__party, .cg__beam, .cg__clown, .cg__blast-core, .cg__blast-ring, .card.is-gold-reveal, .cg__confetti { animation: none; }
 }
 
 /* the golden Mega Maia-pack */

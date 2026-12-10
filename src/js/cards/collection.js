@@ -33,7 +33,7 @@
         const points = (score) => `${score.toLocaleString("fr-FR")} pt${score > 1 ? "s" : ""}`;
         const packsText = (n) => `${n} paquet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`;
         const megasText = (n) => `${n} Méga pack${n > 1 ? "s" : ""}`;
-        const secretsText = (n) => `${n} secrète${n > 1 ? "s" : ""}`;
+        const shinyText = (n) => `${n} shiny`; // (the number of secret cards found)
 
         // ---------- Ranking ----------
         let rankingScroll = 0;
@@ -58,7 +58,7 @@
                         h("span", { class: "cg__line" },
                             h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
                             // secret cards found: cyan sticker, like the "Perfect !" of Maiakart
-                            player.secrets > 0 && h("span", { class: "cg__perfect cg__perfect--secret" }, secretsText(player.secrets))),
+                            player.secrets > 0 && h("span", { class: "cg__perfect cg__perfect--secret" }, shinyText(player.secrets))),
                         progress(player.found, total()),
                         h("small", { class: "cg__sub" },
                             `${player.found} / ${total()} cartes`,
