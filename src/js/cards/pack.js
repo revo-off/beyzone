@@ -32,7 +32,7 @@
             legend: sound("legendary_open.wav", 0.7), // a legendary card is revealed (not shiny)
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
-            clown: sound("clown.mp3", 0.3), // a common card in a Mega pack
+            clown: sound("clown.mp3", 0.7), // a common card in a Mega pack
         };
         // refused without a prior click: stays silent
         const play = (audio) => {
