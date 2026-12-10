@@ -675,7 +675,9 @@
             const now = timestamp();
             const delta = now - then;
             if (delta > FRAME) {
-                then = now - (delta % FRAME);
+                // the whole time elapsed is played, no more: the game runs at the speed of
+                // the clock, whatever the screen (the server relies on it to check a result)
+                then = now;
                 update(Math.min(delta, 100) / 1000); // a long pause does not throw the car away
             }
         })();
