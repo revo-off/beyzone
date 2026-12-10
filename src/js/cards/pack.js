@@ -238,7 +238,7 @@
                 ...[h("div", { class: "cg__rays", "aria-hidden": "true" }), pack,
                     gold && h("p", { class: "cg__say", role: "status", hidden: true })].filter(Boolean)
             );
-            bar.replaceChildren(...[open, gold && button("Retour", () => refresh())].filter(Boolean));
+            bar.replaceChildren(...[open, gold && button("Retour", () => refresh(), { class: "cg__back" })].filter(Boolean));
         };
 
         // the golden pack: lets go of the pack of the day on screen
@@ -252,6 +252,8 @@
             if (opening) return;
             opening = true;
             trigger.disabled = true;
+            // no way back once the pack is being opened (it would start over in the middle)
+            bar.querySelectorAll(".cg__back").forEach((back) => back.remove());
             say();
             // the waiting sound goes on until the pack is open. The golden pack takes
             // its time: it opens, goes back, opens again... (see yoyo)
