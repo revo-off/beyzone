@@ -547,11 +547,14 @@
                         audio.play("honk");
                         // one penalty per vehicle touched, not one per image
                         if (!car.cool) {
-                            const lost = hitPenalty(impactSpeed | 0);
+                            const due = hitPenalty(impactSpeed | 0);
+                            // a hit cannot take more than the points you have: the score
+                            // goes down to 0 and starts rising again at once
+                            const lost = Math.min(due, Math.max(0, Math.floor(scoreVal - penalty)));
                             penalty += lost;
                             hits++;
                             hitFlash.textContent = `-${lost}`;
-                            hitFlash.style.color = hitColour(lost);
+                            hitFlash.style.color = hitColour(due);
                             hitFlash.hidden = false;
                             clearTimeout(flashTimer);
                             flashTimer = setTimeout(() => (hitFlash.hidden = true), 700);
