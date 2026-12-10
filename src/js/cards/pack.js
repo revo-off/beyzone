@@ -65,6 +65,8 @@
             stop(sfx.idle);
         };
 
+        let drawWith = "open_pack"; // DEV ONLY: "dev_open_pack" for the extra packs of revo
+
         const stage = h("div", { class: "cg__stage" });
         const bar = h("div", { class: "cg__bar" });
         const sky = h("canvas", { class: "cg__particles", "aria-hidden": "true" });
@@ -147,21 +149,15 @@
         };
 
         // ---------- Gauge of the Mega Maia-packs ----------
-        // A golden pack at each threshold of the score (5 000, 10 000, 50 000,
-        // 100 000, then every 50 000): the bar goes from the last one to the next.
+        // A golden pack at each threshold of the score (every 10 000 points, see
+        // "mega" in cards.json): the bar goes from the last one to the next.
         const fmt = (n) => n.toLocaleString("fr-FR");
         let gauge = null; // { mega, score } of the last state
         let busy = false; // a pack is being opened: the Mega button waits
         const drawFoot = () => {
             if (!gauge || !list?.mega) return foot.replaceChildren();
             const { mega, score } = gauge;
-            const steps = list.mega.thresholds;
             const share = Math.max(0, Math.min(1, (score - mega.previous) / (mega.next - mega.previous)));
-            const chips = steps.map((step, i) =>
-                h("li", { class: mega.earned > i ? "is-reached" : "" }, fmt(step)));
-            // past the list: one more pack every 50 000
-            chips.push(h("li", { class: mega.earned > steps.length ? "is-reached" : "" },
-                `puis tous les ${fmt(list.mega.every)}`));
             foot.replaceChildren(...[
                 mega.available > 0 && !busy &&
                     button(
@@ -180,8 +176,7 @@
                         "aria-valuemin": String(mega.previous),
                         "aria-valuemax": String(mega.next),
                         "aria-valuenow": String(score),
-                    }, h("i", { style: `width:${(share * 100).toFixed(1)}%` })),
-                    h("ul", { class: "cg__gauge-steps", "aria-label": "Seuils des Méga Maia-packs" }, chips))
+                    }, h("i", { style: `width:${(share * 100).toFixed(1)}%` })))
             ].filter(Boolean));
         };
         const setGauge = (state) => {
@@ -253,7 +248,8 @@
             let state;
             try {
                 // the shaking lasts at least this long
-                [state] = await Promise.all([call(gold ? "open_mega_pack" : "open_pack"), wait(calm() ? 0 : 1700)]);
+                [state] = await Promise.all([call(gold ? "open_mega_pack" : drawWith), wait(calm() ? 0 : 1700)]);
+                drawWith = "open_pack";
             } catch (error) {
                 opening = false;
                 if (alive) {
@@ -433,7 +429,15 @@
                     mega
                         ? `Méga Maia-pack : +${total} points ! Score : ${state.score}`
                         : fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
-                mega ? button("Continuer", () => refresh(), { class: "xp-win-btn--default" }) : countdown(state.secondsLeft)
+                mega ? button("Continuer", () => refresh(), { class: "xp-win-btn--default" }) : countdown(state.secondsLeft),
+                // DEV ONLY (remove in production): revo can open as many packs as wanted
+                // (replaceChildren would write "false" for a missing button: hence the list)
+                ...(cards.me() === "revo" && !mega
+                    ? [button("Nouveau paquet (dev)", () => {
+                          drawWith = "dev_open_pack";
+                          closedPack();
+                      })]
+                    : [])
             );
         };
 

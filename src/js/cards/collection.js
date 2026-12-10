@@ -32,6 +32,7 @@
             a.score === b.score && a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
         const points = (score) => `${score.toLocaleString("fr-FR")} pt${score > 1 ? "s" : ""}`;
         const packsText = (n) => `${n} paquet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`;
+        const megasText = (n) => `${n} Méga pack${n > 1 ? "s" : ""}`;
         const secretsText = (n) => `${n} secrète${n > 1 ? "s" : ""}`;
 
         // ---------- Ranking ----------
@@ -59,7 +60,8 @@
                         h("small", { class: "cg__sub" },
                             `${player.found} / ${total()} cartes`,
                             player.secrets > 0 && ` · ${secretsText(player.secrets)}`,
-                            ` · ${packsText(player.packs)}`)),
+                            ` · ${packsText(player.packs)}`,
+                            ` · ${megasText(player.megas)}`)),
                     h("span", { class: "cg__count", title: "Score" },
                         points(player.score),
                         h("small", {}, `${player.complete} / ${available().length} complètes`))
@@ -138,7 +140,8 @@
                     h("span", { class: "cg__count" },
                         points(player.score),
                         h("small", {}, `${player.complete} / ${available().length} complètes`),
-                        h("small", {}, packsText(player.packs)))),
+                        h("small", {}, packsText(player.packs)),
+                        h("small", {}, megasText(player.megas)))),
                 ...sections.filter(Boolean)
             );
             scroll.scrollTop = 0;
@@ -168,6 +171,7 @@
                         ...row,
                         score: row.score || 0,
                         packs: row.packs || 0,
+                        megas: row.megas || 0,
                         found: list.collections.reduce((sum, c) => sum + regular(c).filter(owned).length, 0),
                         secrets: [...list.byId.values()].filter((card) => card.secret && owned(card)).length,
                         complete: available().filter((c) => regular(c).every(owned)).length,

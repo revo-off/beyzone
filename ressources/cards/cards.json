@@ -1,6 +1,6 @@
 {
   "cardsPerPack": 4,
-  "mega": {"thresholds": [5000, 10000, 50000, 100000], "every": 50000, "rates": {"shiny": 1, "legendaire": 10, "commune": 89}},
+  "mega": {"thresholds": [], "every": 10000, "rates": {"shiny": 1, "legendaire": 10, "commune": 89}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "rate": 0.1, "color": "#7fe6ff"},
     {"id": "legendaire", "label": "Légendaire", "points": 1000, "rate": 1, "color": "#ffd21f"},

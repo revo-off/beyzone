@@ -305,16 +305,14 @@ begin
 end;
 $$;
 
--- The test function of the extra packs no longer exists
-drop function if exists public.dev_open_pack();
-
--- Everyone's collection, score and number of packs opened, for the "Collection"
+-- Everyone's collection, score, number of packs and Mega packs opened, for the "Collection"
 -- page (nothing else is exposed). The result changed: the old one is dropped.
 drop function if exists public.collections();
 create function public.collections()
-returns table (username text, cards jsonb, score int, packs int)
+returns table (username text, cards jsonb, score int, packs int, megas int)
 language sql stable security definer set search_path = '' as $$
-    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data)
+    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data),
+           coalesce((p.data -> 'mega' ->> 'opened')::int, 0)
     from public.profiles p;
 $$;
 

@@ -25,3 +25,7 @@ from public.profiles;
 
 commit;
 
+
+-- 3. Also before production: remove the test function of the extra packs
+-- (see dev-revo-unlimited-packs.sql, and the "DEV ONLY" blocks of src/js/cards/pack.js):
+-- drop function public.dev_open_pack();

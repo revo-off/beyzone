@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":4,"mega":{"thresholds":[5000,10000,50000,100000],"every":50000,"rates":{"shiny":1,"legendaire":10,"commune":89}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"rate":1,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"rate":3,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"rate":11,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"rate":25,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"rate":59.9,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":4,"mega":{"thresholds":[],"every":10000,"rates":{"shiny":1,"legendaire":10,"commune":89}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"rate":1,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"rate":3,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"rate":11,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"rate":25,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"rate":59.9,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -282,16 +282,14 @@ begin
 end;
 $$;
 
--- The test function of the extra packs no longer exists
-drop function if exists public.dev_open_pack();
-
--- Everyone's collection, score and number of packs opened, for the "Collection"
+-- Everyone's collection, score, number of packs and Mega packs opened, for the "Collection"
 -- page (nothing else is exposed). The result changed: the old one is dropped.
 drop function if exists public.collections();
 create function public.collections()
-returns table (username text, cards jsonb, score int, packs int)
+returns table (username text, cards jsonb, score int, packs int, megas int)
 language sql stable security definer set search_path = '' as $$
-    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data)
+    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data),
+           coalesce((p.data -> 'mega' ->> 'opened')::int, 0)
     from public.profiles p;
 $$;
 
