@@ -3,11 +3,11 @@
   "mega": {"thresholds": [], "every": 10000, "rates": {"shiny": 1, "legendaire": 10, "commune": 89}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "rate": 0.1, "color": "#7fe6ff"},
-    {"id": "legendaire", "label": "Légendaire", "points": 1000, "rate": 1, "color": "#ffd21f"},
-    {"id": "epic", "label": "Epic", "points": 750, "rate": 3, "color": "#b457ff"},
-    {"id": "tres-rare", "label": "Très rare", "points": 500, "rate": 11, "color": "#2f7bff"},
-    {"id": "rare", "label": "Rare", "points": 250, "rate": 25, "color": "#35d05a"},
-    {"id": "commune", "label": "Commune", "points": 100, "rate": 59.9, "color": "#a7a7a7"}
+    {"id": "legendaire", "label": "Légendaire", "points": 1000, "rate": 0.5, "color": "#ffd21f"},
+    {"id": "epic", "label": "Epic", "points": 750, "rate": 1, "color": "#b457ff"},
+    {"id": "tres-rare", "label": "Très rare", "points": 500, "rate": 3, "color": "#2f7bff"},
+    {"id": "rare", "label": "Rare", "points": 250, "rate": 10, "color": "#35d05a"},
+    {"id": "commune", "label": "Commune", "points": 100, "rate": 85.4, "color": "#a7a7a7"}
   ],
   "collections": [
     {
