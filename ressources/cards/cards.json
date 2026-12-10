@@ -1,5 +1,5 @@
 {
-  "cardsPerPack": 5,
+  "cardsPerPack": 4,
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 200, "rate": 0.1, "color": "#7fe6ff"},
     {"id": "legendaire", "label": "Légendaire", "points": 100, "rate": 1, "color": "#ffd21f"},
