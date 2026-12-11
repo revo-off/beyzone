@@ -47,9 +47,8 @@
     // A card can have a sound of its own, played once each time it is turned over
     // or opened (opening of a pack, summary, collection):
     // card id -> [file of ressources/sounds, volume]
-    const CARD_SOUNDS = {
-        "67Maia": ["67.mp3", 0.1],
-    };
+    // (none for the moment; example: "holyMaia": ["file.mp3", 0.3])
+    const CARD_SOUNDS = {};
     const cardAudios = {};
     const cardSound = (card) => {
         const entry = CARD_SOUNDS[card.id];
