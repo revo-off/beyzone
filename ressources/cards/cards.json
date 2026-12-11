@@ -20,7 +20,7 @@
         "epic": ["scubaMaia", "danceMaia", "rageMaia"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard"],
         "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia"],
-        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia"]
+        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia"]
       }
     },
     {
@@ -79,6 +79,7 @@
     "dinguerieMaia": "Maia/commune/dinguerieMaia.gif",
     "helloMaia": "Maia/commune/helloMaia.gif",
     "ptnMaia": "Maia/commune/ptnMaia.gif",
+    "tlebestMaia": "Maia/commune/tlebestMaia.gif",
     "duddyHealMaia": "Duddy/legendaire/duddyHealMaia.gif",
     "duddyQueenMaia": "Duddy/tres-rare/duddyQueenMaia.gif",
     "duddyHoldupMaia": "Duddy/rare/duddyHoldupMaia.gif",
