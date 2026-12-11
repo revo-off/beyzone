@@ -1180,7 +1180,7 @@
     user-select: none;
 }
 .cg__censored .card {
-    filter: blur(.7rem) grayscale(.5) brightness(.55);
+    filter: blur(.7rem) grayscale(1) brightness(.6);
     pointer-events: none;
 }
 .cg__censor {
