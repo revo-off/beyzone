@@ -75,9 +75,11 @@
         const load = async () => {
             say("Chargement…");
             const client = window.BEYZONE_DB;
-            const { data, error } = client
-                ? await client.rpc("kart_ranking")
-                : { error: { message: "Supabase n'est pas configuré" } };
+            // (the list of the cards knows the special icons worn by the players)
+            const [{ data, error }] = await Promise.all([
+                client ? client.rpc("kart_ranking") : { error: { message: "Supabase n'est pas configuré" } },
+                cards.load().catch(() => null),
+            ]);
             if (!alive) return;
             if (error) {
                 console.error("[Beyzone] Classement Maiakart illisible :", error.message);

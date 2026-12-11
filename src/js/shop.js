@@ -1,6 +1,8 @@
-// "Boutique": the points won (cards + Maiakart) buy cosmetics made from the cards:
-//   - profile icons: shown in the rankings, and in the Start menu instead of the pawn
-//   - banners: the background of the row of the player in the rankings
+// "Boutique": the points won (cards + Maiakart) buy cosmetics:
+//   - profile icons made from the cards: shown in the rankings, and in the Start menu
+//     instead of the pawn (plus a special icon, see "specials" in cards.json)
+//   - banners made from the cards: the background of the row of the player in the rankings
+//   - wallpapers (ressources/background): the background of the desktop
 //   - Mega Maia-packs
 // Prices by rarity are in ressources/cards/cards.json ("price"); a shiny icon or banner
 // cannot be bought: owning the shiny card unlocks it. The purchases, the points and the
@@ -11,8 +13,10 @@
     const cards = window.BeyzoneCards;
     const { h, button } = cards;
 
+    const BACKGROUND = "../ressources/background/"; // relative to index.html
     const fmt = (n) => n.toLocaleString("fr-FR");
     const points = (n) => `${fmt(n)} pt${n > 1 ? "s" : ""}`;
+    const wallpaperTitle = (name) => name.replace(/^BG\b/, "Fond d'écran");
 
     const call = async (name, args) => {
         const client = window.BEYZONE_DB;
@@ -30,24 +34,35 @@
         Object.entries(REFUSED).find(([key]) => error.message.includes(key))?.[1] ||
         "La boutique est indisponible pour le moment.";
 
-    // The worn icon follows the player in the Start menu (see desktop.js)
+    // The worn icon follows the player in the Start menu (see desktop.js), the worn
+    // wallpaper is the background of the page
     const announce = (id) =>
         document.dispatchEvent(new CustomEvent("xp:avatar", { detail: { url: id ? cards.thumbById(id) : null } }));
-    const wornIcon = async () => {
+    const wallpaper = (name) => {
+        document.body.style.backgroundImage = name
+            ? `url("${new URL(`${BACKGROUND}wall/${encodeURIComponent(name)}.webp`, document.baseURI).href}")`
+            : "";
+    };
+    const wear = (state) => {
+        announce(state?.icon);
+        wallpaper(state?.wallpaper);
+    };
+    const worn = async () => {
         try {
-            announce((await call("shop_state")).icon);
+            await cards.load(); // (knows the special icons)
+            wear(await call("shop_state"));
         } catch {
-            announce(null);
+            wear(null);
         }
     };
-    document.addEventListener("xp:session", ({ detail }) => (detail.username ? wornIcon() : announce(null)));
-    if (cards.me()) wornIcon();
+    document.addEventListener("xp:session", ({ detail }) => (detail.username ? worn() : wear(null)));
+    if (cards.me()) worn();
 
     function mount(container) {
         let alive = true;
         let list = null;
         let state = null;
-        let tab = "icon"; // "icon", "banner" or "mega"
+        let tab = "icon"; // "icon", "banner", "wallpaper" or "mega"
         let pending = null; // "kind:item" waiting for its confirmation
         let pendingTimer = 0;
 
@@ -61,17 +76,12 @@
             message.hidden = !text;
         };
 
-        // ---------- What a player has ----------
-        const owns = (kind, card) =>
-            state[`${kind}s`].includes(card.id) || (card.secret && (state.owned[card.id] || 0) > 0);
-        const price = (card) => card.rarity.price;
-
         const apply = async (promise, success) => {
             try {
                 state = await promise;
                 if (!alive) return;
                 say(success);
-                announce(state.icon);
+                wear(state);
                 draw();
             } catch (error) {
                 console.error("[Beyzone] Boutique :", error.message);
@@ -86,9 +96,9 @@
         const equip = (kind, item) => apply(call("shop_equip", { kind, item }), item ? "Équipé !" : "Retiré.");
 
         // Two clicks to buy: the first one asks for the confirmation (it fades after 3 s)
-        const confirmable = (key, label, action, disabled = false) => {
+        const confirmable = (key, label, action, missing = 0) => {
             const asking = pending === key;
-            return button(asking ? "Confirmer ?" : label, () => {
+            const node = button(asking ? "Confirmer ?" : label, () => {
                 if (pending === key) return action();
                 pending = key;
                 clearTimeout(pendingTimer);
@@ -97,61 +107,103 @@
                     if (alive) draw();
                 }, 3000);
                 draw();
-            }, { class: `shop__buy${asking ? " is-asking" : ""}`, disabled: disabled || null });
+            }, { class: `shop__buy${asking ? " is-asking" : ""}`, disabled: missing > 0 || null });
+            if (missing > 0) node.title = `Il te manque ${points(missing)}`;
+            return node;
         };
 
         // ---------- A cosmetic ----------
-        const tile = (kind, card) => {
-            const have = owns(kind, card);
-            const worn = state[kind] === card.id;
+        // item: { id, title, color, preview (node), have, locked, price }
+        const tile = (kind, item) => {
+            const isWorn = state[kind] === item.id;
+            let action;
+            if (isWorn) action = button("Retirer", () => equip(kind, null));
+            else if (item.have) action = button("Équiper", () => equip(kind, item.id), { class: "xp-win-btn--default" });
+            else if (item.locked) action = h("small", { class: "shop__hint" }, "Trouve la carte shiny pour la débloquer");
+            else if (item.price != null) {
+                action = confirmable(`${kind}:${item.id}`, `Acheter · ${fmt(item.price)}`, () => buy(kind, item.id), item.price - state.balance);
+            }
+            return h(
+                "li",
+                { class: `shop__tile shop__tile--${kind}${isWorn ? " is-worn" : ""}`, style: `--rarity:${item.color}` },
+                item.preview,
+                h("strong", {}, item.title),
+                isWorn && h("span", { class: "shop__worn" }, "Équipé"),
+                action
+            );
+        };
+
+        const cardItem = (kind, card) => {
+            const have = state[`${kind}s`].includes(card.id) || (card.secret && (state.owned[card.id] || 0) > 0);
             const locked = card.secret && !have; // a shiny not found: it stays secret
             const preview = locked
                 ? h("span", { class: "shop__locked", "aria-hidden": "true" }, "?")
                 : kind === "icon"
                     ? cards.avatar(card.id, "cg__avatar--shop")
                     : h("span", { class: "shop__banner", style: cards.bannerStyle(card.id), "aria-hidden": "true" });
-            const cost = price(card);
-            let action;
-            if (worn) action = button("Retirer", () => equip(kind, null));
-            else if (have) action = button("Équiper", () => equip(kind, card.id), { class: "xp-win-btn--default" });
-            else if (locked) action = h("small", { class: "shop__hint" }, "Trouve la carte shiny pour la débloquer");
-            else if (cost != null) {
-                const missing = cost - state.balance;
-                action = confirmable(`${kind}:${card.id}`, `Acheter · ${fmt(cost)}`, () => buy(kind, card.id), missing > 0);
-                if (missing > 0) action.title = `Il te manque ${points(missing)}`;
-            }
-            return h(
-                "li",
-                { class: `shop__tile shop__tile--${kind}${worn ? " is-worn" : ""}`, style: `--rarity:${card.rarity.color}` },
+            return {
+                id: card.id,
+                title: locked ? "Shiny ?" : card.title,
+                color: card.rarity.color,
                 preview,
-                h("strong", {}, locked ? "Shiny ?" : card.title),
-                worn && h("span", { class: "shop__worn" }, "Équipé"),
-                action
-            );
+                have,
+                locked,
+                price: card.rarity.price,
+            };
         };
 
+        const section = (title, note, color, kind, items) =>
+            h("section", { class: "shop__section", style: `--rarity:${color}` },
+                h("h3", {}, title, h("small", {}, note)),
+                h("ul", { class: `shop__grid shop__grid--${kind}` }, items.map((item) => tile(kind, item))));
+
         const catalogue = (kind) => {
-            const all = [...list.byId.values()];
-            return list.rarities.map((rarity) => {
-                const items = all.filter((card) => card.rarity.id === rarity.id);
-                if (!items.length) return null;
-                return h(
-                    "section",
-                    { class: "shop__section", style: `--rarity:${rarity.color}` },
-                    h("h3", {}, rarity.label,
-                        h("small", {}, rarity.price == null ? "débloquée en obtenant la carte" : points(rarity.price))),
-                    h("ul", { class: `shop__grid shop__grid--${kind}` }, items.map((card) => tile(kind, card)))
-                );
-            });
+            // no banner of a GIF card: its picture is one frame of an animation
+            const all = [...list.byId.values()].filter((card) => kind !== "banner" || !card.art.toLowerCase().endsWith(".gif"));
+            const sections = [];
+            if (kind === "icon") {
+                // the special icons, outside of the rarities
+                const specials = (list.shop?.specials || []).map((special) => ({
+                    id: special.id,
+                    title: special.title,
+                    color: "#ff7a1a",
+                    preview: cards.avatar(special.id, "cg__avatar--shop"),
+                    have: state.icons.includes(special.id),
+                    price: special.price,
+                }));
+                if (specials.length) sections.push(section("Édition spéciale", "icône exclusive", "#ff7a1a", kind, specials));
+            }
+            for (const rarity of list.rarities) {
+                const items = all.filter((card) => card.rarity.id === rarity.id).map((card) => cardItem(kind, card));
+                if (!items.length) continue;
+                sections.push(section(rarity.label, rarity.price == null ? "débloquée en obtenant la carte" : points(rarity.price),
+                    rarity.color, kind, items));
+            }
+            return sections;
+        };
+
+        const wallpapers = () => {
+            const items = (list.shop?.wallpapers || []).map((name) => ({
+                id: name,
+                title: wallpaperTitle(name),
+                color: "#2c5fbb",
+                preview: h("img", {
+                    class: "shop__wall",
+                    src: `${BACKGROUND}thumbs/${encodeURIComponent(name)}.webp`,
+                    alt: "",
+                    draggable: "false",
+                    loading: "lazy",
+                }),
+                have: state.wallpapers.includes(name),
+                price: list.shop.wallpaperPrice,
+            }));
+            return [section("Fonds d'écran", points(list.shop.wallpaperPrice), "#2c5fbb", "wallpaper", items)];
         };
 
         const megaShop = () => {
             const rates = Object.entries(list.mega.rates)
                 .map(([id, rate]) => `${rate} % ${list.rarities.find((r) => r.id === id)?.label.toLowerCase() || id}`)
                 .join(", ");
-            const missing = state.megaPrice - state.balance;
-            const buyMega = confirmable("mega", `Acheter · ${fmt(state.megaPrice)}`, () => buy("mega"), missing > 0);
-            if (missing > 0) buyMega.title = `Il te manque ${points(missing)}`;
             return h(
                 "section",
                 { class: "shop__mega" },
@@ -163,13 +215,19 @@
                     h("p", {}, state.mega.available > 0
                         ? `Tu en as ${state.mega.available} à ouvrir (dans « Paquet du jour »).`
                         : "Il s'ouvre dans « Paquet du jour »."),
-                    buyMega)
+                    confirmable("mega", `Acheter · ${fmt(state.megaPrice)}`, () => buy("mega"), state.megaPrice - state.balance))
             );
         };
 
         // ---------- The page ----------
+        const TABS = [["icon", "Icônes"], ["banner", "Bannières"], ["wallpaper", "Fonds d'écran"], ["mega", "Méga packs"]];
+        const INTRO = {
+            icon: "L'icône remplace le pion du menu Démarrer et s'affiche dans les classements.",
+            banner: "La bannière devient le fond de ta ligne dans les classements.",
+            wallpaper: "Le fond d'écran remplace celui du bureau.",
+            mega: "Un Méga Maia-pack en plus de ceux que tu gagnes avec ton score.",
+        };
         const draw = () => {
-            const tabs = [["icon", "Icônes"], ["banner", "Bannières"], ["mega", "Méga packs"]];
             const top = scroll.scrollTop;
             scroll.replaceChildren(
                 h("div", { class: "cg__head cg__head--sticky" },
@@ -178,7 +236,7 @@
                         points(state.balance),
                         h("small", {}, `${fmt(state.score)} cartes · ${fmt(state.kart)} Maiakart · ${fmt(state.spent)} dépensés`))),
                 h("div", { class: "shop__tabs", role: "tablist" },
-                    tabs.map(([id, label]) =>
+                    TABS.map(([id, label]) =>
                         h("button", {
                             type: "button",
                             role: "tab",
@@ -192,11 +250,8 @@
                                 scroll.scrollTop = 0;
                             },
                         }, label))),
-                h("p", { class: "shop__intro" },
-                    tab === "icon" ? "L'icône remplace le pion du menu Démarrer et s'affiche dans les classements."
-                        : tab === "banner" ? "La bannière devient le fond de ta ligne dans les classements."
-                            : "Un Méga Maia-pack en plus de ceux que tu gagnes avec ton score."),
-                ...(tab === "mega" ? [megaShop()] : catalogue(tab).filter(Boolean))
+                h("p", { class: "shop__intro" }, INTRO[tab]),
+                ...(tab === "mega" ? [megaShop()] : tab === "wallpaper" ? wallpapers() : catalogue(tab))
             );
             scroll.scrollTop = top;
         };

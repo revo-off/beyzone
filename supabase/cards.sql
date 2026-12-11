@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000,"wallpaperPrice":1000000,"crop169":["BG Bey by Evane","BG Sovereign by Evane"],"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png"}],"wallpapers":["BG Ari by Nas","BG Bey by Evane","BG by Anxem","BG by Evane","BG by Mension","BG by Nas","BG by TheGate","BG Pirate by Evane","BG Sovereign by Evane"]},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}],"animated":["67Maia","AbsoluteMaia","Toupiman","abrisMaia","boule2feuMaia","choqueMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","euhMaia","flashMaia","fuckMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mdrrMaia","mdrrrMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","vouvouvouvouMaia"]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -307,8 +307,8 @@ $$;
 -- Points to spend = score of the cards + points won in Maiakart (data.kart.total) -
 -- points spent (data.shop.spent). The score of the cards itself never goes down: the
 -- ranking and the Mega pack gauge are not touched by a purchase.
--- data.shop = { icons: [card ids], banners: [card ids], spent, icon, banner }
--- (icon, banner: the ones worn). A shiny icon or banner is unlocked by owning the card.
+-- data.shop = { icons: [card ids or special icons], banners: [card ids], wallpapers: [names],
+--              spent, icon, banner, wallpaper } (icon, banner, wallpaper: the ones worn). A shiny icon or banner is unlocked by owning the card.
 create or replace function public.card_rarity(cfg jsonb, card text) returns jsonb
 language sql immutable set search_path = '' as $$
     select r.value
@@ -327,9 +327,10 @@ $$;
 -- Can the player wear it: bought, or a shiny whose card is owned
 create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
 language sql immutable set search_path = '' as $$
-    select coalesce((content -> 'shop' -> (kind || 's')) ? item, false)
-        or (public.card_rarity(cfg, item) ->> 'id' = 'shiny'
-            and coalesce((content -> 'cards' ->> item)::int, 0) > 0);
+    select not (kind = 'banner' and coalesce((cfg -> 'animated') ? item, false)) -- (no banner of a GIF)
+       and (coalesce((content -> 'shop' -> (kind || 's')) ? item, false)
+            or (public.card_rarity(cfg, item) ->> 'id' = 'shiny'
+                and coalesce((content -> 'cards' ->> item)::int, 0) > 0));
 $$;
 
 create or replace function public.shop_state() returns jsonb
@@ -355,6 +356,8 @@ begin
         'banners', coalesce(content -> 'shop' -> 'banners', '[]'::jsonb),
         'icon', content -> 'shop' ->> 'icon',
         'banner', content -> 'shop' ->> 'banner',
+        'wallpapers', coalesce(content -> 'shop' -> 'wallpapers', '[]'::jsonb),
+        'wallpaper', content -> 'shop' ->> 'wallpaper',
         'owned', coalesce(content -> 'cards', '{}'::jsonb),
         'mega', public.mega_state(cfg, content, points),
         'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int
@@ -371,12 +374,13 @@ declare
     cfg jsonb;
     points int;
     rarity jsonb;
+    special jsonb;
     price int;
 begin
     if player is null then
         raise exception 'sign in first';
     end if;
-    if kind not in ('icon', 'banner', 'mega') then
+    if kind not in ('icon', 'banner', 'wallpaper', 'mega') then
         raise exception 'unknown kind of item';
     end if;
     -- the row is locked: two clicks at once cannot spend the same points twice
@@ -385,14 +389,33 @@ begin
     content := coalesce(content, '{}'::jsonb);
     if kind = 'mega' then
         price := (cfg -> 'shop' ->> 'megaPrice')::int;
-    else
-        rarity := public.card_rarity(cfg, item);
-        if rarity is null then
-            raise exception 'unknown card';
+    elsif kind = 'wallpaper' then
+        if not coalesce((cfg -> 'shop' -> 'wallpapers') ? item, false) then
+            raise exception 'unknown wallpaper';
         end if;
-        price := (rarity ->> 'price')::int;
-        if price is null then
-            raise exception 'not for sale: unlocked by owning the card';
+        price := (cfg -> 'shop' ->> 'wallpaperPrice')::int;
+        if public.shop_owns(cfg, content, kind, item) then
+            raise exception 'already owned';
+        end if;
+    else
+        -- a special icon (config "shop" > "specials"), otherwise the icon or banner of a card
+        select s.value into special
+        from jsonb_array_elements(coalesce(cfg -> 'shop' -> 'specials', '[]'::jsonb)) as s(value)
+        where s.value ->> 'id' = item;
+        if special is not null and kind = 'icon' then
+            price := (special ->> 'price')::int;
+        else
+            rarity := public.card_rarity(cfg, item);
+            if rarity is null then
+                raise exception 'unknown card';
+            end if;
+            if kind = 'banner' and (cfg -> 'animated') ? item then
+                raise exception 'no banner for an animated card';
+            end if;
+            price := (rarity ->> 'price')::int;
+            if price is null then
+                raise exception 'not for sale: unlocked by owning the card';
+            end if;
         end if;
         if public.shop_owns(cfg, content, kind, item) then
             raise exception 'already owned';
@@ -426,7 +449,7 @@ begin
     if player is null then
         raise exception 'sign in first';
     end if;
-    if kind not in ('icon', 'banner') then
+    if kind not in ('icon', 'banner', 'wallpaper') then
         raise exception 'unknown kind of item';
     end if;
     select p.data into content from public.profiles p where p.id = player for update;

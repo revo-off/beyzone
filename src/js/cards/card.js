@@ -85,6 +85,7 @@
             ]);
             if (!response.ok) throw new Error(`cards.json : erreur ${response.status}`);
             const config = await response.json();
+            specials = new Map((config.shop?.specials ?? []).map((special) => [special.id, special]));
             const byId = new Map();
             const collections = config.collections.map(({ name, cards }) => ({
                 name,
@@ -118,11 +119,24 @@
     const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
     // Cosmetics of the shop, made from a card: the round profile icon, and the banner
     // (background of the rows of the rankings, through the variable --banner)
-    const thumbById = (id) => `${FOLDER}thumbs/${encodeURIComponent(id)}.webp`;
+    // The special icons of the shop (cards.json, "shop" > "specials") are not cards: their
+    // picture is in ressources/background (known once load() is done)
+    const BACKGROUND = "../ressources/background/";
+    let specials = new Map();
+    const thumbById = (id) =>
+        specials.has(id)
+            ? `${BACKGROUND}thumbs/${encodeURIComponent(specials.get(id).file.replace(/\.[^.]+$/, ""))}.webp`
+            : `${FOLDER}thumbs/${encodeURIComponent(id)}.webp`;
+    // Without an icon: the pawn of the Start menu
+    const PAWN = "https://cdn.jsdelivr.net/gh/olja-milovic/windows-xp-assets@main/assets/avatar.webp";
     const avatar = (id, className = "") =>
-        id
-            ? h("img", { class: `cg__avatar ${className}`.trim(), src: thumbById(id), alt: "", draggable: "false", loading: "lazy" })
-            : null;
+        h("img", {
+            class: `cg__avatar${id ? "" : " cg__avatar--default"} ${className}`.trim(),
+            src: id ? thumbById(id) : PAWN,
+            alt: "",
+            draggable: "false",
+            loading: "lazy",
+        });
     // (an address in a custom property is read from the stylesheet that uses it: so a full one)
     const bannerStyle = (id) => (id ? `--banner:url("${new URL(thumbById(id), document.baseURI).href}")` : null);
 
@@ -254,6 +268,7 @@
         load,
         gifOf,
         thumbById,
+        specialOf: (id) => specials.get(id),
         avatar,
         bannerStyle,
         element,

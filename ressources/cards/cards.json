@@ -1,7 +1,7 @@
 {
   "cardsPerPack": 5,
   "startPacks": 3,
-  "shop": {"megaPrice": 500000},
+  "shop": {"megaPrice": 500000, "wallpaperPrice": 1000000, "crop169": ["BG Bey by Evane", "BG Sovereign by Evane"], "specials": [{"id": "1M icone", "title": "Renne by Evane", "price": 1000000, "file": "1M icone.png"}], "wallpapers": ["BG Ari by Nas", "BG Bey by Evane", "BG by Anxem", "BG by Evane", "BG by Mension", "BG by Nas", "BG by TheGate", "BG Pirate by Evane", "BG Sovereign by Evane"]},
   "mega": {"thresholds": [], "every": 5000, "rates": {"shiny": 5, "legendaire": 15, "epic": 30, "commune": 50}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "price": null, "rate": 0.1, "color": "#7fe6ff"},
@@ -37,7 +37,7 @@
     {
       "name": "Lunaris",
       "cards": {
-        "shiny": ["Toupiman", "AriAura"],
+        "shiny": ["Toupiman", "AriAura", "Ari by 4"],
         "legendaire": ["Astro&Ari", "Bicheman&Ari", "Myrtille"],
         "epic": ["AriSovereign", "Ari"],
         "tres-rare": ["Rewind", "Sovereign"],
@@ -85,6 +85,7 @@
     "duddyKOMaia": "Duddy/commune/duddyKOMaia.gif",
     "Toupiman": "Lunaris/shiny/Toupiman.gif",
     "AriAura": "Lunaris/shiny/AriAura.png",
+    "Ari by 4": "Lunaris/shiny/Ari by 4.jpg",
     "Astro&Ari": "Lunaris/legendaire/Astro&Ari.png",
     "Bicheman&Ari": "Lunaris/legendaire/Bicheman&Ari.png",
     "Myrtille": "Lunaris/legendaire/Myrtille.png",
