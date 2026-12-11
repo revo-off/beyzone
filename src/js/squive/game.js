@@ -536,6 +536,91 @@
             scene.add(player, map);
             scene.add(new THREE.AmbientLight());
 
+            // ----- the water: the player sinks, rings and drops of water -----
+            const effects = []; // { update(delta) -> false when it is over, dispose() }
+            let sinking = null; // the player drowning: { age, from }
+            const clearEffects = () => {
+                effects.forEach((effect) => effect.dispose());
+                effects.length = 0;
+            };
+            const splash = (x, y) => {
+                const group = new THREE.Group();
+                group.position.set(x, y, 0);
+                scene.add(group);
+                const materials = [];
+                const geometries = [];
+                // three rings spreading on the water, one after the other
+                const ringGeometry = new THREE.RingGeometry(0.8, 1, 28);
+                geometries.push(ringGeometry);
+                const rings = [0, 0.18, 0.36].map((delay) => {
+                    const material = new THREE.MeshBasicMaterial({
+                        color: 0xe8f7ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+                    });
+                    materials.push(material);
+                    const ring = new THREE.Mesh(ringGeometry, material);
+                    ring.position.z = -3.4;
+                    ring.scale.setScalar(0.01);
+                    group.add(ring);
+                    return { ring, material, delay };
+                });
+                // drops thrown up, falling back
+                const dropGeometry = new THREE.SphereGeometry(1.7, 6, 4);
+                geometries.push(dropGeometry);
+                const dropMaterial = new THREE.MeshBasicMaterial({ color: 0xcdeeff });
+                materials.push(dropMaterial);
+                const drops = Array.from({ length: 16 }, () => {
+                    const mesh = new THREE.Mesh(dropGeometry, dropMaterial);
+                    mesh.position.z = 2;
+                    group.add(mesh);
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 25 + Math.random() * 40;
+                    return { mesh, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 90 + Math.random() * 70 };
+                });
+                let age = 0;
+                effects.push({
+                    update(delta) {
+                        age += delta;
+                        rings.forEach(({ ring, material, delay }) => {
+                            const t = (age - delay) / 1;
+                            if (t < 0 || t > 1) {
+                                material.opacity = 0;
+                                return;
+                            }
+                            ring.scale.setScalar(6 + t * 34);
+                            material.opacity = 0.9 * (1 - t);
+                        });
+                        drops.forEach((drop) => {
+                            drop.vz -= 420 * delta;
+                            drop.mesh.position.x += drop.vx * delta;
+                            drop.mesh.position.y += drop.vy * delta;
+                            drop.mesh.position.z += drop.vz * delta;
+                            drop.mesh.visible = drop.mesh.position.z > -3.5; // (they fall into the water)
+                        });
+                        return age < 1.6;
+                    },
+                    dispose() {
+                        scene.remove(group);
+                        geometries.forEach((g) => g.dispose());
+                        materials.forEach((mat) => mat.dispose());
+                    },
+                });
+            };
+            const updateEffects = (delta) => {
+                for (let i = effects.length - 1; i >= 0; i--) {
+                    if (effects[i].update(delta) === false) {
+                        effects[i].dispose();
+                        effects.splice(i, 1);
+                    }
+                }
+                // the player drowning: he sinks under the water (that hides him), a little tilted
+                if (sinking) {
+                    sinking.age += delta;
+                    const p = Math.min(1, sinking.age / 1.1);
+                    player.position.z = sinking.from + (-42 - sinking.from) * p * p;
+                    player.children[0].rotation.x = p * 0.6;
+                }
+            };
+
             // ----- light and camera -----
             const light = new THREE.DirectionalLight();
             light.position.set(-100, -100, 200);
@@ -690,11 +775,15 @@
                 player.position.set(0, 0, 0);
                 player.children[0].position.z = 0;
                 player.children[0].rotation.z = 0;
+                player.children[0].rotation.x = 0;
+                sinking = null;
+                clearEffects();
                 position.currentRow = 0;
                 position.currentTile = 0;
                 bestRow = 0;
                 packsTaken = 0;
                 stepFrom = null;
+                moveClock.stop();
                 movesQueue.length = 0;
             };
 
@@ -780,7 +869,7 @@
             let stepFrom = null; // where the step starts (the player can be on a moving log)
             const animatePlayer = () => {
                 if (!movesQueue.length) return;
-                if (!moveClock.running) {
+                if (!moveClock.running || !stepFrom) {
                     moveClock.start();
                     stepFrom = { x: player.position.x, y: position.currentRow * tileSize };
                     sfx.hop();
@@ -872,6 +961,12 @@
                 if (state !== "playing") return;
                 state = "over";
                 movesQueue.length = 0;
+                moveClock.stop(); // (a step may be in progress)
+                stepFrom = null;
+                if (water) {
+                    sinking = { age: 0, from: player.position.z };
+                    splash(player.position.x, player.position.y);
+                }
                 if (!silent && !water) {
                     sfx.crash();
                     sfx.say();
@@ -963,12 +1058,21 @@
 
             initializeGame();
             renderer.setAnimationLoop(() => {
-                const delta = Math.min(clock.getDelta(), 0.1);
-                animateVehicles(delta);
-                if (state === "playing") {
-                    animatePlayer();
-                    ride(delta);
-                    hitTest();
+                try {
+                    const delta = Math.min(clock.getDelta(), 0.1);
+                    animateVehicles(delta);
+                    updateEffects(delta);
+                    if (state === "playing") {
+                        animatePlayer();
+                        ride(delta);
+                        hitTest();
+                    }
+                } catch (error) {
+                    // an error must not stop the loop (three.js would not call it again: a frozen game)
+                    console.error("[Beyzone] Maia-squive :", error);
+                    movesQueue.length = 0;
+                    moveClock.stop();
+                    stepFrom = null;
                 }
                 renderer.render(scene, camera);
             });
@@ -978,6 +1082,7 @@
             coin.textContent = "Toucher pour jouer";
 
             return () => {
+                clearEffects();
                 renderer.setAnimationLoop(null);
                 observer.disconnect();
                 removeEventListener("keydown", onKey);
