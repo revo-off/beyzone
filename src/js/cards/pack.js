@@ -44,9 +44,9 @@
             audio.currentTime = 0;
         };
         // The sound of the rare cards (cards.hoverSound) is shared with the collection.
-        // The waiting sound of the closed pack grows from 30 % to 50 % of the volume,
+        // The waiting sound of the closed pack grows from 0 % to 30 % of the volume (in 10 s),
         // until the pack is completely open.
-        const IDLE_FROM = 0.3, IDLE_TO = 1, IDLE_RAMP = 12000; // ms
+        const IDLE_FROM = 0, IDLE_TO = 0.3, IDLE_RAMP = 10000; // ms
         let rampTimer = 0;
         const startIdle = () => {
             if (!sfx.idle.paused) return; // already playing
