@@ -321,7 +321,7 @@ $$;
 create or replace function public.shop_balance(content jsonb, points int) returns int
 language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
-                  + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- duplicates sold
+                  + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
 
@@ -483,8 +483,9 @@ begin
 end;
 $$;
 
--- Sells every duplicate (all the copies beyond the first of each card): the points go to
--- the shop points, the first copy of each card is kept
+-- Sells every duplicate (all the copies beyond the first of each card): the points are added
+-- to the score of the cards (so to the shop points, the ranking and the Mega pack gauge),
+-- the first copy of each card is kept
 create or replace function public.shop_sell_duplicates() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -516,9 +517,8 @@ begin
     if copies = 0 then
         raise exception 'no duplicate to sell';
     end if;
-    content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb) || jsonb_build_object(
-        'sold', sold, 'earned', coalesce((content -> 'shop' ->> 'earned')::int, 0) + gained));
-    update public.profiles set data = content where id = player;
+    content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb) || jsonb_build_object('sold', sold));
+    update public.profiles set data = content, score = score + gained where id = player;
     return public.shop_state() || jsonb_build_object('gained', gained, 'copies', copies);
 end;
 $$;
