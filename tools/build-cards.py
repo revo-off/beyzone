@@ -377,7 +377,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- DEV ONLY: the players listed in the config "shop" > "devFree" (cards.json) buy
--- everything in the shop for free, shiny ones included. To remove it for production,
+-- everything in the shop for free, shiny ones included (but not the Mega packs). To remove it for production,
 -- write "devFree": [] in cards.json, run tools/build-cards.py, then supabase/cards.sql.
 create or replace function public.shop_free(cfg jsonb, player uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -487,8 +487,8 @@ begin
             raise exception 'already owned';
         end if;
     end if;
-    if free then
-        price := 0; -- DEV ONLY
+    if free and kind <> 'mega' then
+        price := 0; -- DEV ONLY (the Mega packs are always paid)
     end if;
     if public.shop_balance(content, points) < price then
         raise exception 'not enough points';

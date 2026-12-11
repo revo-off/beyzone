@@ -254,7 +254,8 @@
                     h("p", {}, state.mega.available > 0
                         ? `Tu en as ${state.mega.available} à ouvrir (dans « Paquet du jour »).`
                         : "Il s'ouvre dans « Paquet du jour »."),
-                    confirmable("mega", `Acheter · ${cost(state.megaPrice)}`, () => buy("mega"), state.free ? 0 : state.megaPrice - state.balance))
+                    // always paid, even for the dev
+                    confirmable("mega", `Acheter · ${fmt(state.megaPrice)}`, () => buy("mega"), state.megaPrice - state.balance))
             );
         };
 
