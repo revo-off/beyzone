@@ -614,6 +614,25 @@ def scan(config):
 LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor."
 
 
+def banners(found):
+    """The pictures of the banners of the shop (ressources/cards/banners/<card>.webp): made
+    from the original picture of the card (up to 1000 px wide, never enlarged), the
+    thumbnails of 240 px would be pixelated on a row of a ranking. Not for the GIF
+    cards (the shop sells no banner of them)."""
+    (CARDS / "banners").mkdir(exist_ok=True)
+    wanted = set()
+    for name, files in found.items():
+        if files[0].suffix.lower() == ".gif":
+            continue
+        picture = Image.open(files[0]).convert("RGBA")
+        picture.thumbnail((1000, 4000))
+        picture.save(CARDS / "banners" / f"{name}.webp", quality=85)
+        wanted.add(f"{name}.webp")
+    for old in (CARDS / "banners").glob("*.webp"):
+        if old.name not in wanted:
+            old.unlink()
+
+
 def backgrounds(config):
     """The pictures of ressources/background: the wallpapers sold in the shop (all the
     pictures except the special icons listed in cards.json, "shop" > "specials") and
@@ -716,6 +735,7 @@ def main():
         if old.name not in wanted:
             old.unlink()
 
+    banners(found)
     textures()
     wallpapers = backgrounds(config)
     (CARDS / "cards.json").write_text(format_json(config), encoding="utf-8")

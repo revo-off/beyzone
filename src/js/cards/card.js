@@ -118,8 +118,9 @@
     // the picture of a card: ressources/cards/collections/<collection>/<rarity>/<card>.<gif|png|webp>
     const gifOf = (card) => `${FOLDER}collections/${card.art.split("/").map(encodeURIComponent).join("/")}`;
     const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
-    // Cosmetics of the shop, made from a card: the round profile icon, and the banner
-    // (background of the rows of the rankings, through the variable --banner)
+    // Cosmetics of the shop, made from a card: the round profile icon (the thumbnail), and the
+    // banner (background of the rows of the rankings, through the variable --banner): made from
+    // the original picture, see banners() in tools/build-cards.py
     // The special icons of the shop (cards.json, "shop" > "specials") are not cards: their
     // picture is in ressources/background (known once load() is done)
     const BACKGROUND = "../ressources/background/";
@@ -143,7 +144,7 @@
     // --banner-y: where the band of the row cuts the picture (30 % by default, see "bannerY" in cards.json)
     const bannerStyle = (id) =>
         id
-            ? `--banner:url("${new URL(thumbById(id), document.baseURI).href}")${bannerY[id] ? `;--banner-y:${bannerY[id]}` : ""}`
+            ? `--banner:url("${new URL(`${FOLDER}banners/${encodeURIComponent(id)}.webp`, document.baseURI).href}")${bannerY[id] ? `;--banner-y:${bannerY[id]}` : ""}`
             : null;
 
     // ---------- Card element ----------
