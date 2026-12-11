@@ -274,7 +274,7 @@
                     h("h2", {}, "Boutique"),
                     h("span", { class: "cg__count", title: "Points à dépenser" },
                         points(state.balance),
-                        h("small", {}, `${fmt(state.score)} cartes · ${fmt(state.kart)} Maiakart · ${fmt(state.spent)} dépensés`))),
+                        h("small", {}, `${fmt(state.score)} cartes · ${fmt(state.kart)} Maiakart · ${fmt(state.squive)} Maia-squive · ${fmt(state.spent)} dépensés`))),
                 h("div", { class: "shop__tabs", role: "tablist" },
                     TABS.map(([id, label]) =>
                         h("button", {

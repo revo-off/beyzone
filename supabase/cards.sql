@@ -304,8 +304,8 @@ end;
 $$;
 
 -- ---------- Shop ----------
--- Points to spend = score of the cards + points won in Maiakart (data.kart.total) -
--- points spent (data.shop.spent). The score of the cards itself never goes down: the
+-- Points to spend = score of the cards + points won in Maiakart (data.kart.total) + points
+-- won in Maia-squive (data.squive.total) - points spent (data.shop.spent). The score of the cards itself never goes down: the
 -- ranking and the Mega pack gauge are not touched by a purchase.
 -- data.shop = { icons: [card ids or special icons], banners: [card ids], wallpapers: [names],
 --              spent, icon, banner, wallpaper } (icon, banner, wallpaper: the ones worn). A shiny icon or banner is unlocked by owning the card.
@@ -321,6 +321,7 @@ $$;
 create or replace function public.shop_balance(content jsonb, points int) returns int
 language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
+                  + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -387,6 +388,7 @@ begin
         'balance', public.shop_balance(content, points),
         'score', points,
         'kart', coalesce((content -> 'kart' ->> 'total')::int, 0),
+        'squive', coalesce((content -> 'squive' ->> 'total')::int, 0),
         'spent', coalesce((content -> 'shop' ->> 'spent')::int, 0),
         'icons', coalesce(content -> 'shop' -> 'icons', '[]'::jsonb),
         'banners', coalesce(content -> 'shop' -> 'banners', '[]'::jsonb),

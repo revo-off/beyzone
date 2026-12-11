@@ -17,6 +17,11 @@
     const tilesPerRow = maxTileIndex - minTileIndex + 1;
     const tileSize = 42;
 
+    const SOUNDS = "../ressources/sounds/"; // relative to index.html
+    const MUSIC = ["clown.mp3", 0.2]; // plays in the background, in a loop
+    const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
+    const VOICE_VOLUME = 0.5;
+
     const PINKS = [0xff5fb7, 0xff3d9a, 0xe84aa9, 0xff8fcd];
     const WIG = ["#2fce4b", "#27b7ff", "#2f5bff", "#ff3a3a", "#ff9a1f", "#7be23a"]; // the clown wig
 
@@ -56,6 +61,13 @@
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
             this.muted = false;
+            // the music and the voices are plain audio files
+            this.music = new Audio(SOUNDS + MUSIC[0]);
+            this.music.loop = true;
+            this.music.volume = MUSIC[1];
+            this.music.preload = "auto";
+            this.voice = null;
+            this.lastVoice = null;
             if (!this.ctx) return;
             this.master = this.ctx.createGain();
             this.master.connect(this.ctx.destination);
@@ -71,8 +83,24 @@
         resume() {
             if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
         }
+        // the music starts with the first game (a tap: the browser lets the sound start)
+        playMusic() {
+            if (this.music.paused) this.music.play().catch(() => {});
+        }
+        // a voice at random (never twice in a row), over the other sounds
+        say() {
+            if (this.muted) return;
+            const others = DEATH_VOICES.filter((name) => name !== this.lastVoice);
+            this.lastVoice = randomElement(others);
+            this.voice?.pause();
+            this.voice = new Audio(SOUNDS + encodeURIComponent(this.lastVoice));
+            this.voice.volume = VOICE_VOLUME;
+            this.voice.play().catch(() => {});
+        }
         toggleMute() {
             this.muted = !this.muted;
+            this.music.muted = this.muted;
+            if (this.voice) this.voice.muted = this.muted;
             if (this.master) this.master.gain.value = this.muted ? 0 : 1;
             this.resume();
             return this.muted;
@@ -102,6 +130,8 @@
             this.tone(90, 30, 0.6, "square", 0.12, 0.05);
         }
         close() {
+            this.music.pause();
+            this.voice?.pause();
             removeEventListener("pointerdown", this.unlock);
             removeEventListener("keydown", this.unlock);
             this.ctx?.close().catch(() => {});
@@ -611,6 +641,7 @@
                 state = "over";
                 movesQueue.length = 0;
                 sfx.crash();
+                sfx.say();
                 const hops = bestRow;
                 const finalScore = hops * FACTOR; // the score is multiplied on the death
                 const time = Math.round(performance.now() - startedAt);
@@ -652,6 +683,7 @@
                 saved.hidden = true;
                 sfx.resume();
                 sfx.start();
+                sfx.playMusic();
                 api()?.rpc("squive_start").then(({ error }) => error && console.error("[Beyzone] Maia-squive :", error.message), () => {});
             };
 
