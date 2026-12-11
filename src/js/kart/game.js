@@ -33,7 +33,6 @@
     // One of them, at random, at these moments (files of ressources/sounds):
     //   start   just after the countdown
     //   hit     just after a vehicle is touched
-    //   slow    the race is over and the record is not beaten
     // To add one, put the file in ressources/sounds and write its name here.
     const VOICE_DIR = "../ressources/sounds/";
     const VOICE_VOLUME = 0.5; // of the voices
@@ -45,7 +44,6 @@
             "changement.mp3", "concoursdecirconstances.mp3", "maitreduvehicule.mp3", "letemps.mp3", "jsprouler.mp3",
             "ilapaniké.mp3", "compliké.mp3", "çapasse.mp3", "bzlavoiture.mp3",
         ],
-        slow: ["jspconduire.mp3"],
     };
 
     // ---------- Helpers ----------
@@ -363,7 +361,6 @@
 
         // ---------- State ----------
         const highscores = [];
-        let sessionBest = null; // ms of the best finished race since the page is open
         const audio = new GameAudio();
         let then = timestamp();
         let penalty = 0; // points lost by touching vehicles
@@ -493,13 +490,10 @@
 
         // The result is kept by the database: score and time of the race
         const api = () => window.BEYZONE_DB;
-        // the record is beaten by a finished race faster than the best one (the best of the
-        // database, or of this session when it cannot be known)
-        const save = async (finalScore, ms, won, beatsSession) => {
+        const save = async (finalScore, ms, won) => {
             saved.hidden = false;
             if (!api()) {
                 saved.textContent = "Résultat non enregistré (hors ligne)";
-                if (!beatsSession) audio.say("slow");
                 return;
             }
             saved.textContent = "Enregistrement…";
@@ -511,7 +505,6 @@
                     finished: won,
                 });
                 if (error) throw new Error(error.message);
-                if (alive && !(won && data.bestTime === ms)) audio.say("slow"); // (bestTime is this race when it is a record)
                 if (alive) {
                     // the ranking is made on the best time of a finished race
                     const best = data.bestTime != null ? new Date(data.bestTime) : null;
@@ -522,7 +515,6 @@
             } catch (error) {
                 console.error("[Beyzone] Maiakart : résultat refusé :", error.message);
                 if (alive) saved.textContent = "Résultat non enregistré";
-                if (alive && !beatsSession) audio.say("slow");
             }
         };
 
@@ -533,9 +525,7 @@
             road.style.opacity = 0.4;
             text.textContent = won ? `FINISH ${lap.textContent}` : "TIME UP";
             score.textContent = pad(finalScore, 8);
-            const beatsSession = won && (sessionBest == null || ms < sessionBest);
-            if (won) sessionBest = Math.min(sessionBest ?? Infinity, ms);
-            save(finalScore, ms, won, beatsSession);
+            save(finalScore, ms, won);
             coin.textContent = "Rejouer";
             coin.hidden = false;
             if (won) {
