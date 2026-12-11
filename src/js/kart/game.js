@@ -37,7 +37,7 @@
     // To add one, put the file in ressources/sounds and write its name here.
     const VOICE_DIR = "../ressources/sounds/";
     const VOICE_VOLUME = 0.5; // of the voices
-    const SOUND_VOLUME = { honk: 0.3 }; // of the other sounds (1 when not listed here)
+    const SOUND_VOLUME = { honk: 0.3, engine: 0.5 }; // of the other sounds (1 when not listed here)
     const VOICES = {
         start: ["voiturekivavite.mp3", "elleestparfaite.mp3", "amourdevoiture.mp3", "conduitsportiveagressive.mp3"],
         hit: [
