@@ -29,6 +29,23 @@
         },
     };
 
+    // ---------- Voices ----------
+    // One of them, at random, at these moments (files of ressources/sounds):
+    //   start   just after the countdown
+    //   hit     just after a vehicle is touched
+    //   slow    the race is over and the record is not beaten
+    // To add one, put the file in ressources/sounds and write its name here.
+    const VOICE_DIR = "../ressources/sounds/";
+    const VOICES = {
+        start: ["voiturekivavite.mp3", "elleestparfaite.mp3", "amourdevoiture.mp3", "conduitsportiveagressive.mp3"],
+        hit: [
+            "jamaistué.mp3", "gpastouché.mp3", "psy.mp3", "levent.mp3", "conduitesportive.mp3", "pardon.mp3",
+            "changement.mp3", "concoursdecirconstances.mp3", "maitreduvehicule.mp3", "letemps.mp3", "jsprouler.mp3",
+            "ilapaniké.mp3", "compliké.mp3", "çapasse.mp3", "bzlavoiture.mp3",
+        ],
+        slow: ["jspconduire.mp3"],
+    };
+
     // ---------- Helpers ----------
     const pad = (value, size, char = "0") => String(Math.floor(Math.abs(value))).padStart(size, char);
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
@@ -77,6 +94,11 @@
             addEventListener("pointerdown", unlock);
             addEventListener("keydown", unlock);
             this.unlock = unlock;
+            // the voices (a few seconds each): loaded behind the title screen
+            this.lastVoice = {};
+            for (const [group, names] of Object.entries(VOICES)) {
+                for (const name of names) this.load(VOICE_DIR + encodeURIComponent(name), "voice:" + name, () => {});
+            }
             this.load(ASSETS.AUDIO.theme, "theme", () => {
                 if (this.closed) return;
                 const source = this.ctx.createBufferSource();
@@ -117,6 +139,32 @@
             source.connect(this.destination);
             if (pitch) source.detune.value = pitch;
             source.start(0);
+        }
+
+        // A voice of the group, at random (never twice in a row), over the game
+        // sounds; it cuts the one still speaking
+        say(group) {
+            if (!this.ctx || this.closed) return;
+            const ready = VOICES[group].filter((name) => this.files["voice:" + name]);
+            if (!ready.length) return;
+            const others = ready.filter((name) => name !== this.lastVoice[group]);
+            const pool = others.length ? others : ready;
+            const name = pool[Math.floor(Math.random() * pool.length)];
+            this.lastVoice[group] = name;
+            this.hush();
+            const source = this.ctx.createBufferSource();
+            source.buffer = this.files["voice:" + name];
+            source.connect(this.destination);
+            source.start(0);
+            this.voice = source;
+        }
+
+        // the voice stops (a new race)
+        hush() {
+            try {
+                this.voice?.stop();
+            } catch {}
+            this.voice = null;
         }
 
         load(src, key, callback) {
@@ -302,6 +350,7 @@
 
         // ---------- State ----------
         const highscores = [];
+        let sessionBest = null; // ms of the best finished race since the page is open
         const audio = new GameAudio();
         let then = timestamp();
         let penalty = 0; // points lost by touching vehicles
@@ -407,12 +456,14 @@
             root.classList.add("is-playing");
             api()?.rpc("kart_start").then(({ error }) => error && console.error("[Beyzone] Maiakart :", error.message), () => {});
             audio.play("beep", 500);
+            audio.say("start");
             inGame = true;
             starting = false;
         };
 
         // Starts again from the 3, 2 countdown, whatever the state of the race
         const replay = () => {
+            audio.hush();
             run++;
             starting = false;
             inGame = false;
@@ -429,10 +480,13 @@
 
         // The result is kept by the database: score and time of the race
         const api = () => window.BEYZONE_DB;
-        const save = async (finalScore, ms, won) => {
+        // the record is beaten by a finished race faster than the best one (the best of the
+        // database, or of this session when it cannot be known)
+        const save = async (finalScore, ms, won, beatsSession) => {
             saved.hidden = false;
             if (!api()) {
                 saved.textContent = "Résultat non enregistré (hors ligne)";
+                if (!beatsSession) audio.say("slow");
                 return;
             }
             saved.textContent = "Enregistrement…";
@@ -444,6 +498,7 @@
                     finished: won,
                 });
                 if (error) throw new Error(error.message);
+                if (alive && !(won && data.bestTime === ms)) audio.say("slow"); // (bestTime is this race when it is a record)
                 if (alive) {
                     // the ranking is made on the best time of a finished race
                     const best = data.bestTime != null ? new Date(data.bestTime) : null;
@@ -454,6 +509,7 @@
             } catch (error) {
                 console.error("[Beyzone] Maiakart : résultat refusé :", error.message);
                 if (alive) saved.textContent = "Résultat non enregistré";
+                if (alive && !beatsSession) audio.say("slow");
             }
         };
 
@@ -464,7 +520,9 @@
             road.style.opacity = 0.4;
             text.textContent = won ? `FINISH ${lap.textContent}` : "TIME UP";
             score.textContent = pad(finalScore, 8);
-            save(finalScore, ms, won);
+            const beatsSession = won && (sessionBest == null || ms < sessionBest);
+            if (won) sessionBest = Math.min(sessionBest ?? Infinity, ms);
+            save(finalScore, ms, won, beatsSession);
             coin.textContent = "Rejouer";
             coin.hidden = false;
             if (won) {
@@ -559,6 +617,7 @@
                             const lost = Math.min(due, Math.max(0, Math.floor(scoreVal - penalty)));
                             penalty += lost;
                             hits++;
+                            audio.say("hit");
                             hitFlash.textContent = `-${lost}`;
                             hitFlash.style.color = hitColour(due);
                             hitFlash.hidden = false;
