@@ -28,8 +28,10 @@
         const available = () => list.collections.filter((collection) => regular(collection).length);
         const progress = (found, max) => h("progress", { max, value: found, "aria-label": `${found} sur ${max}` });
 
-        const sameScore = (a, b) =>
-            a.score === b.score && a.complete === b.complete && a.found === b.found && a.secrets === b.secrets;
+        // The ranking: first the collection (the different cards owned, the shiny ones counted), then the
+        // points. The same collection and the same points share the rank.
+        const owned = (player) => player.found + player.secrets;
+        const sameScore = (a, b) => owned(a) === owned(b) && a.score === b.score && a.complete === b.complete;
         const points = (score) => `${score.toLocaleString("fr-FR")} pt${score > 1 ? "s" : ""}`;
         const packsText = (n) => `${n} paquet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`;
         const openedText = (n) => `${n} carte${n > 1 ? "s" : ""} ouverte${n > 1 ? "s" : ""}`; // copies included
@@ -205,8 +207,8 @@
                         complete: available().filter((c) => regular(c).every(owned)).length,
                     };
                 })
-                .sort((a, b) => b.score - a.score || b.complete - a.complete || b.found - a.found
-                    || b.secrets - a.secrets || a.username.localeCompare(b.username));
+                .sort((a, b) => owned(b) - owned(a) || b.score - a.score || b.complete - a.complete
+                    || a.username.localeCompare(b.username));
             ranking();
         };
 
