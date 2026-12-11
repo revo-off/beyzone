@@ -48,13 +48,15 @@
                     "button",
                     {
                         type: "button",
-                        class: `cg__player${mine ? " is-me" : ""}`,
+                        class: `cg__player${mine ? " is-me" : ""}${player.banner ? " has-banner" : ""}`,
+                        style: cards.bannerStyle(player.banner),
                         onclick: () => {
                             rankingScroll = scroll.scrollTop;
                             detail(player);
                         },
                     },
                     h("span", { class: "cg__rank" }, String(rank)),
+                    cards.avatar(player.icon),
                     h("span", { class: "cg__who" },
                         h("span", { class: "cg__line" },
                             h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
@@ -157,6 +159,7 @@
             scroll.replaceChildren(
                 h("div", { class: "cg__head cg__head--sticky" },
                     button("← Retour", ranking),
+                    cards.avatar(player.icon, "cg__avatar--head"),
                     h("h2", {}, player.username),
                     h("span", { class: "cg__count" },
                         points(player.score),

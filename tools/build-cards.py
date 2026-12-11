@@ -169,9 +169,11 @@ language plpgsql immutable set search_path = '' as $$
 declare
     info jsonb := public.mega_info(cfg, points);
     opened int := coalesce((content -> 'mega' ->> 'opened')::int, 0);
+    bought int := coalesce((content -> 'mega' ->> 'bought')::int, 0); -- bought in the shop
 begin
     return info || jsonb_build_object(
-        'opened', opened, 'available', greatest((info ->> 'earned')::int - opened, 0));
+        'opened', opened, 'bought', bought,
+        'available', greatest((info ->> 'earned')::int + bought - opened, 0));
 end;
 $$;
 
@@ -315,7 +317,8 @@ begin
     owned := coalesce(content -> 'cards', '{}'::jsonb);
     owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
     content := jsonb_set(content, '{cards}', owned);
-    content := jsonb_set(content, '{mega}', jsonb_build_object('opened', (state ->> 'opened')::int + 1));
+    content := jsonb_set(content, '{mega}',
+        coalesce(content -> 'mega', '{}'::jsonb) || jsonb_build_object('opened', (state ->> 'opened')::int + 1));
     update public.profiles
     set data = content, score = score + public.card_points(cfg, card)
     where id = player;
@@ -323,19 +326,169 @@ begin
 end;
 $$;
 
+-- ---------- Shop ----------
+-- Points to spend = score of the cards + points won in Maiakart (data.kart.total) -
+-- points spent (data.shop.spent). The score of the cards itself never goes down: the
+-- ranking and the Mega pack gauge are not touched by a purchase.
+-- data.shop = { icons: [card ids], banners: [card ids], spent, icon, banner }
+-- (icon, banner: the ones worn). A shiny icon or banner is unlocked by owning the card.
+create or replace function public.card_rarity(cfg jsonb, card text) returns jsonb
+language sql immutable set search_path = '' as $$
+    select r.value
+    from jsonb_array_elements(cfg -> 'collections') as col(value),
+         jsonb_array_elements(cfg -> 'rarities') as r(value)
+    where col.value -> 'cards' -> (r.value ->> 'id') ? card
+    limit 1;
+$$;
+
+create or replace function public.shop_balance(content jsonb, points int) returns int
+language sql immutable set search_path = '' as $$
+    select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
+                  - coalesce((content -> 'shop' ->> 'spent')::int, 0);
+$$;
+
+-- Can the player wear it: bought, or a shiny whose card is owned
+create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
+language sql immutable set search_path = '' as $$
+    select coalesce((content -> 'shop' -> (kind || 's')) ? item, false)
+        or (public.card_rarity(cfg, item) ->> 'id' = 'shiny'
+            and coalesce((content -> 'cards' ->> item)::int, 0) > 0);
+$$;
+
+create or replace function public.shop_state() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    points int;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data, p.score into content, points from public.profiles p where p.id = player;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    return jsonb_build_object(
+        'balance', public.shop_balance(content, points),
+        'score', points,
+        'kart', coalesce((content -> 'kart' ->> 'total')::int, 0),
+        'spent', coalesce((content -> 'shop' ->> 'spent')::int, 0),
+        'icons', coalesce(content -> 'shop' -> 'icons', '[]'::jsonb),
+        'banners', coalesce(content -> 'shop' -> 'banners', '[]'::jsonb),
+        'icon', content -> 'shop' ->> 'icon',
+        'banner', content -> 'shop' ->> 'banner',
+        'owned', coalesce(content -> 'cards', '{}'::jsonb),
+        'mega', public.mega_state(cfg, content, points),
+        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int
+    );
+end;
+$$;
+
+-- kind: 'icon', 'banner' (item = id of the card) or 'mega' (a Mega Maia-pack)
+create or replace function public.shop_buy(kind text, item text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    points int;
+    rarity jsonb;
+    price int;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    if kind not in ('icon', 'banner', 'mega') then
+        raise exception 'unknown kind of item';
+    end if;
+    -- the row is locked: two clicks at once cannot spend the same points twice
+    select p.data, p.score into content, points from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    if kind = 'mega' then
+        price := (cfg -> 'shop' ->> 'megaPrice')::int;
+    else
+        rarity := public.card_rarity(cfg, item);
+        if rarity is null then
+            raise exception 'unknown card';
+        end if;
+        price := (rarity ->> 'price')::int;
+        if price is null then
+            raise exception 'not for sale: unlocked by owning the card';
+        end if;
+        if public.shop_owns(cfg, content, kind, item) then
+            raise exception 'already owned';
+        end if;
+    end if;
+    if public.shop_balance(content, points) < price then
+        raise exception 'not enough points';
+    end if;
+    if kind = 'mega' then
+        content := jsonb_set(content, '{mega}', coalesce(content -> 'mega', '{}'::jsonb)
+            || jsonb_build_object('bought', coalesce((content -> 'mega' ->> 'bought')::int, 0) + 1));
+    else
+        content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb)
+            || jsonb_build_object(kind || 's', coalesce(content -> 'shop' -> (kind || 's'), '[]'::jsonb) || to_jsonb(item)));
+    end if;
+    content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb)
+        || jsonb_build_object('spent', coalesce((content -> 'shop' ->> 'spent')::int, 0) + price));
+    update public.profiles set data = content where id = player;
+    return public.shop_state();
+end;
+$$;
+
+-- Wears an icon or a banner (item = id of the card); no item: takes it off
+create or replace function public.shop_equip(kind text, item text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    if kind not in ('icon', 'banner') then
+        raise exception 'unknown kind of item';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    if item is null or item = '' then
+        content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb) - kind);
+    else
+        if not public.shop_owns(cfg, content, kind, item) then
+            raise exception 'not owned';
+        end if;
+        content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb)
+            || jsonb_build_object(kind, item));
+    end if;
+    update public.profiles set data = content where id = player;
+    return public.shop_state();
+end;
+$$;
+
 -- Everyone's collection, score, number of packs and Mega packs opened, for the "Collection"
 -- page (nothing else is exposed). The result changed: the old one is dropped.
 drop function if exists public.collections();
 create function public.collections()
-returns table (username text, cards jsonb, score int, packs int, megas int)
+returns table (username text, cards jsonb, score int, packs int, megas int, icon text, banner text)
 language sql stable security definer set search_path = '' as $$
     select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data),
-           coalesce((p.data -> 'mega' ->> 'opened')::int, 0)
+           coalesce((p.data -> 'mega' ->> 'opened')::int, 0),
+           p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
     from public.profiles p;
 $$;
 
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
 revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
+revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
+revoke all on function public.shop_balance(jsonb, int) from public, anon, authenticated;
+revoke all on function public.shop_owns(jsonb, jsonb, text, text) from public, anon, authenticated;
+revoke all on function public.shop_state() from public, anon;
+revoke all on function public.shop_buy(text, text) from public, anon;
+revoke all on function public.shop_equip(text, text) from public, anon;
 revoke all on function public.starter_left(jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.mega_info(jsonb, int) from public, anon, authenticated;
 revoke all on function public.mega_state(jsonb, jsonb, int) from public, anon, authenticated;
@@ -350,6 +503,9 @@ grant execute on function public.pack_status() to authenticated;
 grant execute on function public.open_pack() to authenticated;
 grant execute on function public.claim_pack() to authenticated;
 grant execute on function public.open_mega_pack() to authenticated;
+grant execute on function public.shop_state() to authenticated;
+grant execute on function public.shop_buy(text, text) to authenticated;
+grant execute on function public.shop_equip(text, text) to authenticated;
 grant execute on function public.collections() to anon, authenticated;
 """
 
@@ -480,7 +636,7 @@ def format_json(config):
     def line(value):
         return json.dumps(value, ensure_ascii=False)
 
-    out = ["{", f'  "cardsPerPack": {config["cardsPerPack"]},', f'  "startPacks": {config.get("startPacks", 0)},', f'  "mega": {line(config["mega"])},', '  "rarities": [']
+    out = ["{", f'  "cardsPerPack": {config["cardsPerPack"]},', f'  "startPacks": {config.get("startPacks", 0)},', f'  "shop": {line(config.get("shop", {}))},', f'  "mega": {line(config["mega"])},', '  "rarities": [']
     out.append(comma.join("    " + line(r) for r in config["rarities"]))
     out += ["  ],", '  "collections": [']
     blocks = []

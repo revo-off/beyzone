@@ -1,14 +1,15 @@
 {
   "cardsPerPack": 5,
   "startPacks": 3,
+  "shop": {"megaPrice": 500000},
   "mega": {"thresholds": [], "every": 5000, "rates": {"shiny": 5, "legendaire": 15, "epic": 30, "commune": 50}},
   "rarities": [
-    {"id": "shiny", "label": "Shiny", "points": 2000, "rate": 0.1, "color": "#7fe6ff"},
-    {"id": "legendaire", "label": "Légendaire", "points": 1000, "rate": 0.5, "color": "#ffd21f"},
-    {"id": "epic", "label": "Epic", "points": 750, "rate": 1, "color": "#b457ff"},
-    {"id": "tres-rare", "label": "Très rare", "points": 500, "rate": 3, "color": "#2f7bff"},
-    {"id": "rare", "label": "Rare", "points": 250, "rate": 10, "color": "#35d05a"},
-    {"id": "commune", "label": "Commune", "points": 100, "rate": 85.4, "color": "#a7a7a7"}
+    {"id": "shiny", "label": "Shiny", "points": 2000, "price": null, "rate": 0.1, "color": "#7fe6ff"},
+    {"id": "legendaire", "label": "Légendaire", "points": 1000, "price": 500000, "rate": 0.5, "color": "#ffd21f"},
+    {"id": "epic", "label": "Epic", "points": 750, "price": 250000, "rate": 1, "color": "#b457ff"},
+    {"id": "tres-rare", "label": "Très rare", "points": 500, "price": 100000, "rate": 3, "color": "#2f7bff"},
+    {"id": "rare", "label": "Rare", "points": 250, "price": 75000, "rate": 10, "color": "#35d05a"},
+    {"id": "commune", "label": "Commune", "points": 100, "price": 50000, "rate": 85.4, "color": "#a7a7a7"}
   ],
   "collections": [
     {

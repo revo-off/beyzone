@@ -1,0 +1,237 @@
+/* "Boutique" (js/shop.js), and the cosmetics shown in the rankings (icon, banner). */
+
+/* ---------- Profile icon (rankings, Start menu, shop) ---------- */
+.cg__avatar {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+    object-position: center 20%; /* the face, rather than the middle of the card */
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+}
+.cg__avatar--head {
+    width: 2.2rem;
+    height: 2.2rem;
+}
+.cg__avatar--shop {
+    width: 4.5rem;
+    height: 4.5rem;
+    border-color: var(--rarity, #fff);
+    border-width: 3px;
+}
+.xp-avatar img.is-card {
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: .25rem;
+}
+
+/* ---------- Banner: background of the row of a player ---------- */
+.cg__player.has-banner {
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, .94) 22%, rgba(255, 255, 255, .55)),
+        var(--banner) center 30% / cover;
+}
+.cg__player.is-me.has-banner {
+    background:
+        linear-gradient(90deg, rgba(44, 95, 187, .95) 22%, rgba(44, 95, 187, .5)),
+        var(--banner) center 30% / cover;
+}
+.cg__player.has-banner .cg__count {
+    text-shadow: 0 0 .35rem rgba(255, 255, 255, .95), 0 0 .15rem rgba(255, 255, 255, .95);
+}
+.cg__player.is-me.has-banner .cg__count {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+}
+
+/* ---------- Shop ---------- */
+.shop__tabs {
+    display: flex;
+    gap: .25rem;
+    margin: .5rem 0 .25rem;
+}
+.shop__tab {
+    flex: 1;
+    padding: .4rem .5rem;
+    font: inherit;
+    font-weight: 700;
+    color: #222;
+    background: #ece9d8;
+    border: 1px solid #7f9db9;
+    border-radius: .4rem .4rem 0 0;
+    cursor: pointer;
+}
+.shop__tab.is-on {
+    color: #fff;
+    background: #2c5fbb;
+    border-color: #1f4aa0;
+}
+.shop__intro {
+    margin: .4rem 0 .75rem;
+    font-size: .8rem;
+    color: #444;
+}
+.shop__section {
+    margin-bottom: 1rem;
+}
+.shop__section h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    margin: 0 0 .5rem;
+    padding: .2rem .5rem;
+    font-size: .9rem;
+    color: #fff;
+    background: var(--rarity);
+    border-radius: .3rem;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+}
+.shop__section h3 small {
+    font-size: .75rem;
+    font-weight: 400;
+}
+.shop__grid {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.shop__grid--icon {
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+.shop__grid--banner {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.shop__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    padding: .5rem;
+    text-align: center;
+    background: #fff;
+    border: 2px solid var(--rarity);
+    border-radius: .5rem;
+}
+.shop__tile.is-worn {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2c5fbb;
+}
+.shop__tile strong {
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
+.shop__tile .xp-win-btn {
+    width: 100%;
+    font-size: .75rem;
+}
+.shop__banner {
+    display: block;
+    width: 100%;
+    height: 3.2rem;
+    border-radius: .35rem;
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, .94) 22%, rgba(255, 255, 255, .45)),
+        var(--banner) center 30% / cover;
+    border: 1px solid rgba(0, 0, 0, .25);
+}
+.shop__locked {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #888;
+    background: #ddd;
+    border: 3px dashed #aaa;
+    border-radius: 50%;
+}
+.shop__grid--banner .shop__locked {
+    width: 100%;
+    height: 3.2rem;
+    border-radius: .35rem;
+}
+.shop__hint {
+    font-size: .7rem;
+    color: #666;
+}
+.shop__worn {
+    padding: 0 .5rem;
+    font-size: .7rem;
+    font-weight: 700;
+    color: #fff;
+    background: #2c5fbb;
+    border-radius: 1rem;
+}
+.shop__buy.is-asking {
+    color: #fff;
+    background: #d9461f;
+    border-color: #a8300f;
+}
+
+/* Mega packs */
+.shop__mega {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: linear-gradient(#fff7c8, #fff);
+    border: 2px solid #ffd21f;
+    border-radius: .6rem;
+}
+.shop__pack {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 6.5rem;
+    aspect-ratio: 2 / 3;
+    color: #3b2600;
+    text-align: center;
+    background: linear-gradient(135deg, #fff3a8, #ffd21f 35%, #c98a00 65%, #ffe27a);
+    clip-path: polygon(0 4%, 6% 0, 12% 4%, 18% 0, 24% 4%, 30% 0, 36% 4%, 42% 0, 48% 4%, 54% 0, 60% 4%, 66% 0, 72% 4%, 78% 0, 84% 4%, 90% 0, 96% 4%, 100% 2%, 100% 98%, 94% 100%, 88% 98%, 82% 100%, 76% 98%, 70% 100%, 64% 98%, 58% 100%, 52% 98%, 46% 100%, 40% 98%, 34% 100%, 28% 98%, 22% 100%, 16% 98%, 10% 100%, 4% 98%, 0 100%);
+}
+.shop__pack strong {
+    font-size: .8rem;
+    font-style: italic;
+}
+.shop__mega-text {
+    flex: 1;
+    min-width: 12rem;
+}
+.shop__mega-text h3 {
+    margin: 0 0 .35rem;
+}
+.shop__mega-text p {
+    margin: 0 0 .5rem;
+    font-size: .85rem;
+}
+
+/* Bigger on a computer */
+@media (min-width: 48rem) {
+    .cg__avatar { width: 3.1rem; height: 3.1rem; }
+    .cg__avatar--head { width: 2.8rem; height: 2.8rem; }
+    .cg__avatar--shop { width: 5.5rem; height: 5.5rem; }
+    .shop__locked { width: 5.5rem; height: 5.5rem; }
+    .shop__intro { font-size: 1rem; }
+    .shop__section h3 { font-size: 1.1rem; }
+    .shop__section h3 small { font-size: .95rem; }
+    .shop__grid--icon { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+    .shop__grid--banner { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+    .shop__tile strong { font-size: 1rem; }
+    .shop__tile .xp-win-btn { font-size: .9rem; }
+    .shop__banner, .shop__grid--banner .shop__locked { height: 4.2rem; }
+    .shop__tab { padding: .6rem; font-size: 1rem; }
+    .shop__mega-text p { font-size: 1rem; }
+    .shop__pack { width: 8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop__tile { transition: none; }
+}

@@ -45,9 +45,10 @@
                 { icon: appIcon("classement.ico"), name: "Classement Maiakart" },
             ],
         },
+        { icon: appIcon("shop.ico"), name: "Boutique" },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Boutique"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),
@@ -483,6 +484,13 @@
             if (locked) appWindow.closeApps(MEMBERS_ONLY);
         };
         setLocked(true);
+
+        // The icon worn from the shop (see shop.js) replaces the pawn of the Start menu
+        document.addEventListener("xp:avatar", ({ detail }) => {
+            const picture = menu.querySelector(".xp-avatar img");
+            picture.src = detail.url || IMAGES.Avatar;
+            picture.classList.toggle("is-card", Boolean(detail.url));
+        });
 
         // Signed in or out (see auth.js): header name, session button and locks follow
         document.addEventListener("xp:session", ({ detail: { username } }) => {

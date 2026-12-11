@@ -4,6 +4,7 @@
 -- Everything is kept in profiles.data -> 'kart':
 --   races, finishes  number of races played / finished
 --   perfects         races finished without touching a vehicle ("Perfect !")
+--   total            sum of the scores of all the races (points to spend in the shop)
 --   bestScore        best score, with bestScoreTime / bestScoreHits of that race
 --   bestTime         best time of a finished race (ms): the ranking is made on it,
 --                    with bestTimeScore / bestTimeHits of that race
@@ -75,7 +76,8 @@ begin
     kart := (kart - 'startedAt') || jsonb_build_object(
         'races', coalesce((kart ->> 'races')::int, 0) + 1,
         'finishes', coalesce((kart ->> 'finishes')::int, 0) + (case when finished then 1 else 0 end),
-        'perfects', coalesce((kart ->> 'perfects')::int, 0) + (case when finished and hits = 0 then 1 else 0 end));
+        'perfects', coalesce((kart ->> 'perfects')::int, 0) + (case when finished and hits = 0 then 1 else 0 end),
+        'total', coalesce((kart ->> 'total')::int, 0) + score); -- points won, to spend in the shop
     if score > coalesce((kart ->> 'bestScore')::int, -1) then
         kart := kart || jsonb_build_object(
             'bestScore', score, 'bestScoreTime', time_ms, 'bestScoreHits', hits);
@@ -95,7 +97,7 @@ $$;
 drop function if exists public.kart_ranking();
 create function public.kart_ranking()
 returns table (username text, best_time int, best_time_score int, best_time_hits int,
-               best_score int, races int, finishes int, perfects int)
+               best_score int, races int, finishes int, perfects int, icon text, banner text)
 language sql stable security definer set search_path = '' as $$
     select p.username,
            (p.data -> 'kart' ->> 'bestTime')::int,
@@ -104,7 +106,8 @@ language sql stable security definer set search_path = '' as $$
            (p.data -> 'kart' ->> 'bestScore')::int,
            (p.data -> 'kart' ->> 'races')::int,
            coalesce((p.data -> 'kart' ->> 'finishes')::int, 0),
-           coalesce((p.data -> 'kart' ->> 'perfects')::int, 0)
+           coalesce((p.data -> 'kart' ->> 'perfects')::int, 0),
+           p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
     from public.profiles p
     where (p.data -> 'kart' ->> 'races')::int > 0
     order by 2 nulls last, 5 desc, p.username

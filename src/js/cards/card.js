@@ -116,6 +116,15 @@
     // the picture of a card: ressources/cards/collections/<collection>/<rarity>/<card>.<gif|png|webp>
     const gifOf = (card) => `${FOLDER}collections/${card.art.split("/").map(encodeURIComponent).join("/")}`;
     const thumbOf = (card) => `${FOLDER}thumbs/${encodeURIComponent(card.id)}.webp`;
+    // Cosmetics of the shop, made from a card: the round profile icon, and the banner
+    // (background of the rows of the rankings, through the variable --banner)
+    const thumbById = (id) => `${FOLDER}thumbs/${encodeURIComponent(id)}.webp`;
+    const avatar = (id, className = "") =>
+        id
+            ? h("img", { class: `cg__avatar ${className}`.trim(), src: thumbById(id), alt: "", draggable: "false", loading: "lazy" })
+            : null;
+    // (an address in a custom property is read from the stylesheet that uses it: so a full one)
+    const bannerStyle = (id) => (id ? `--banner:url("${new URL(thumbById(id), document.baseURI).href}")` : null);
 
     // ---------- Card element ----------
     // animated: the GIF (heavy) instead of the still preview. down: back shown.
@@ -244,6 +253,9 @@
         button,
         load,
         gifOf,
+        thumbById,
+        avatar,
+        bannerStyle,
         element,
         tilt,
         hoverSound,
