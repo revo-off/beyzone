@@ -29,7 +29,7 @@
         const sfx = {
             next: sound("nextcard.wav", 0.5), // on to the next card
             flip: sound("cardflip.ogg", 0.6), // a card is turned over
-            legend: sound("legendary_open.wav", 0.7), // a legendary card is revealed (not shiny)
+            legend: sound("legendary_open.wav", 0.7), // a legendary or shiny card is revealed
             open: sound("packopen.ogg", 0.6), // the pack opens
             idle: sound("notopennedpack.mp3", 0.3, true), // a pack waits to be opened
             clown: sound("clown.mp3", 0.7), // a common card in a Mega pack
@@ -213,6 +213,7 @@
         // ---------- The closed pack ----------
         // gold: the Mega Maia-pack (golden, one card), otherwise the pack of the day
         const closedPack = (gold = false) => {
+            stopParty(); // (the clowns of the previous Mega pack, if "Continuer" was not used)
             clearInterval(timer);
             say();
             startIdle();
@@ -257,6 +258,7 @@
         let opening = false;
         const openPack = async (pack, trigger, gold = false) => {
             if (opening) return;
+            stopParty();
             opening = true;
             trigger.disabled = true;
             // no way back once the pack is being opened (it would start over in the middle)
@@ -531,10 +533,8 @@
         // ---------- The five cards ----------
         const effects = (node, card) => {
             const big = BIG.includes(card.rarity.id);
-            if (card.rarity.id === "legendaire") {
-                play(sfx.legend);
-                goldBlast(node);
-            }
+            if (card.rarity.id === "legendaire" || card.rarity.id === "shiny") play(sfx.legend);
+            if (card.rarity.id === "legendaire") goldBlast(node);
             if (card.rarity.id === "shiny") shinyShow(node);
             burst(node, card.rarity.color, big ? 140 : 45, big ? 1.3 : 0.7);
             if (!big) return;
@@ -711,6 +711,7 @@
         };
 
         const refresh = async () => {
+            stopParty();
             say("Chargement…");
             bar.replaceChildren();
             let state;
