@@ -221,9 +221,6 @@
         };
 
         const megaShop = () => {
-            const rates = Object.entries(list.mega.rates)
-                .map(([id, rate]) => `${rate} % ${list.rarities.find((r) => r.id === id)?.label.toLowerCase() || id}`)
-                .join(", ");
             return h(
                 "section",
                 { class: "shop__mega" },
@@ -231,7 +228,7 @@
                     h("strong", {}, "Méga Maia-pack"), h("small", {}, "1 carte")),
                 h("div", { class: "shop__mega-text" },
                     h("h3", {}, "Méga Maia-pack doré"),
-                    h("p", {}, `Une carte au tirage : ${rates}.`),
+                    h("p", {}, "Une carte au tirage."),
                     h("p", {}, state.mega.available > 0
                         ? `Tu en as ${state.mega.available} à ouvrir (dans « Paquet du jour »).`
                         : "Il s'ouvre dans « Paquet du jour »."),
