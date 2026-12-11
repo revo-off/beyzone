@@ -86,7 +86,8 @@
             if (!response.ok) throw new Error(`cards.json : erreur ${response.status}`);
             const config = await response.json();
             specials = new Map((config.shop?.specials ?? []).map((special) => [special.id, special]));
-            bannerY = config.shop?.bannerY ?? {};
+            bannerFocus = config.shop?.bannerFocus ?? {};
+            bannerRatio = config.shop?.bannerRatio ?? {};
             const byId = new Map();
             const collections = config.collections.map(({ name, cards }) => ({
                 name,
@@ -125,7 +126,8 @@
     // picture is in ressources/background (known once load() is done)
     const BACKGROUND = "../ressources/background/";
     let specials = new Map();
-    let bannerY = {};
+    let bannerFocus = {};
+    let bannerRatio = {};
     const thumbById = (id) =>
         specials.has(id)
             ? `${BACKGROUND}thumbs/${encodeURIComponent(specials.get(id).file.replace(/\.[^.]+$/, ""))}.webp`
@@ -141,11 +143,15 @@
             loading: "lazy",
         });
     // (an address in a custom property is read from the stylesheet that uses it: so a full one)
-    // --banner-y: where the band of the row cuts the picture (30 % by default, see "bannerY" in cards.json)
-    const bannerStyle = (id) =>
-        id
-            ? `--banner:url("${new URL(`${FOLDER}banners/${encodeURIComponent(id)}.webp`, document.baseURI).href}")${bannerY[id] ? `;--banner-y:${bannerY[id]}` : ""}`
-            : null;
+    // The picture fills the width of the row; --fy is the point of it (0 top, 1 bottom) put in
+    // the middle of the row on a phone, --fy-d on a computer ("bannerFocus" in cards.json:
+    // [phone, computer]); --ratio is the height / width of the picture
+    const bannerStyle = (id) => {
+        if (!id) return null;
+        const focus = [].concat(bannerFocus[id] ?? 0.3);
+        const url = new URL(`${FOLDER}banners/${encodeURIComponent(id)}.webp`, document.baseURI).href;
+        return `--banner:url("${url}");--fy:${focus[0]};--fy-d:${focus[1] ?? focus[0]};--ratio:${bannerRatio[id] ?? 1}`;
+    };
 
     // ---------- Card element ----------
     // animated: the GIF (heavy) instead of the still preview. down: back shown.

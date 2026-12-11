@@ -33,15 +33,45 @@
 }
 
 /* ---------- Banner: background of the row of a player ---------- */
+/* The picture fills the width of the row and is moved so that its point --fy (--fy-d on a
+   computer) is in the middle of the row, whatever the width and the height of the row
+   (--ratio = height / width of the picture). The same in the shop and in the rankings. */
 .cg__player.has-banner {
-    background:
-        linear-gradient(90deg, rgba(255, 255, 255, .8) 18%, rgba(255, 255, 255, .15)),
-        var(--banner) center var(--banner-y, 30%) / cover;
+    position: relative;
+    overflow: hidden;
+    container-type: inline-size;
 }
-.cg__player.is-me.has-banner {
-    background:
-        linear-gradient(90deg, rgba(44, 95, 187, .8) 18%, rgba(44, 95, 187, .15)),
-        var(--banner) center var(--banner-y, 30%) / cover;
+.cg__player.has-banner::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    top: calc(50% - var(--fy, .3) * var(--ratio, 1) * 100cqw);
+    height: calc(var(--ratio, 1) * 100cqw);
+    background: var(--banner) center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+/* the light veil, to read the texts */
+.cg__player.has-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, .8) 18%, rgba(255, 255, 255, .15));
+    pointer-events: none;
+}
+.cg__player.is-me.has-banner::after {
+    background: linear-gradient(90deg, rgba(44, 95, 187, .8) 18%, rgba(44, 95, 187, .15));
+}
+.cg__player.has-banner > * {
+    position: relative;
+    z-index: 1;
+}
+@media (min-width: 48rem) {
+    .cg__player.has-banner::before {
+        top: calc(50% - var(--fy-d, var(--fy, .3)) * var(--ratio, 1) * 100cqw);
+    }
 }
 .cg__player.has-banner .cg__count {
     text-shadow: 0 0 .4rem #fff, 0 0 .2rem #fff, 0 0 .1rem #fff;
@@ -118,7 +148,9 @@
 .shop__grid--icon {
     grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
 }
-.shop__grid--banner,
+.shop__grid--banner {
+    grid-template-columns: 1fr; /* a row of the ranking: the same width as in the ranking */
+}
 .shop__grid--wallpaper {
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
 }
@@ -152,15 +184,20 @@
     width: 100%;
     font-size: .75rem;
 }
-.shop__banner {
-    display: block;
+/* the preview of a banner: a row of the ranking, as it will look */
+.shop__row {
     width: 100%;
-    height: 3.2rem;
-    border-radius: .35rem;
-    background:
-        linear-gradient(90deg, rgba(255, 255, 255, .8) 18%, rgba(255, 255, 255, .15)),
-        var(--banner) center var(--banner-y, 30%) / cover;
+    min-height: 3.25rem;
+    padding: .375rem .625rem;
     border: 1px solid rgba(0, 0, 0, .25);
+    border-radius: .35rem;
+    text-align: left;
+}
+.shop__row .cg__who {
+    gap: .15rem;
+}
+.shop__row .cg__sub {
+    font-size: .65rem;
 }
 /* not unlocked: blurred, grey, a padlock over it */
 .shop__shut {
@@ -275,11 +312,12 @@
     .shop__section h3 { font-size: 1.1rem; }
     .shop__section h3 small { font-size: .95rem; }
     .shop__grid--icon { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
-    .shop__grid--banner, .shop__grid--wallpaper { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+    .shop__grid--wallpaper { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+    .shop__row { min-height: 4.5rem; }
     .shop__wall { height: 8rem; }
     .shop__tile strong { font-size: 1rem; }
     .shop__tile .xp-win-btn { font-size: .9rem; }
-    .shop__banner, .shop__grid--banner .shop__locked { height: 4.2rem; }
+    .shop__grid--banner .shop__locked { height: 4.2rem; }
     .shop__tab { padding: .6rem; font-size: 1rem; }
     .shop__mega-text p { font-size: 1rem; }
     .shop__pack { width: 8rem; }

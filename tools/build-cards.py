@@ -618,9 +618,11 @@ def banners(found):
     """The pictures of the banners of the shop (ressources/cards/banners/<card>.webp): made
     from the original picture of the card (up to 1000 px wide, never enlarged), the
     thumbnails of 240 px would be pixelated on a row of a ranking. Not for the GIF
-    cards (the shop sells no banner of them)."""
+    cards (the shop sells no banner of them). Returns the ratio height / width of each one
+    (the page needs it to put the point of the picture chosen in "bannerFocus" in the middle)."""
     (CARDS / "banners").mkdir(exist_ok=True)
     wanted = set()
+    ratios = {}
     for name, files in found.items():
         if files[0].suffix.lower() == ".gif":
             continue
@@ -628,9 +630,11 @@ def banners(found):
         picture.thumbnail((1000, 4000))
         picture.save(CARDS / "banners" / f"{name}.webp", quality=85)
         wanted.add(f"{name}.webp")
+        ratios[name] = round(picture.height / picture.width, 4)
     for old in (CARDS / "banners").glob("*.webp"):
         if old.name not in wanted:
             old.unlink()
+    return ratios
 
 
 def backgrounds(config):
@@ -735,7 +739,7 @@ def main():
         if old.name not in wanted:
             old.unlink()
 
-    banners(found)
+    config.setdefault("shop", {})["bannerRatio"] = banners(found)
     textures()
     wallpapers = backgrounds(config)
     (CARDS / "cards.json").write_text(format_json(config), encoding="utf-8")

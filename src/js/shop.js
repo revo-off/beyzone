@@ -43,14 +43,15 @@
             ? `url("${new URL(`${BACKGROUND}wall/${encodeURIComponent(name)}.webp`, document.baseURI).href}")`
             : "";
     };
-    const wear = (state) => {
+    // list: the cards.json (a wallpaper removed from the shop since is not worn any more)
+    const wear = (state, list) => {
         announce(state?.icon);
-        wallpaper(state?.wallpaper);
+        wallpaper(list?.shop?.wallpapers?.includes(state?.wallpaper) ? state.wallpaper : null);
     };
     const worn = async () => {
         try {
-            await cards.load(); // (knows the special icons)
-            wear(await call("shop_state"));
+            const list = await cards.load(); // (knows the special icons)
+            wear(await call("shop_state"), list);
         } catch {
             wear(null);
         }
@@ -81,7 +82,7 @@
                 state = await promise;
                 if (!alive) return;
                 say(success);
-                wear(state);
+                wear(state, list);
                 draw();
             } catch (error) {
                 console.error("[Beyzone] Boutique :", error.message);
@@ -115,6 +116,19 @@
         // DEV ONLY: the players of "devFree" (cards.json) buy everything for free
         const cost = (price) => (state.free ? "gratuit (dev)" : fmt(price));
 
+        // A banner is shown as the row of the ranking of the player (same markup, same style)
+        const previewRow = (id) => {
+            const me = cards.me() || "Toi";
+            return h("div", { class: "cg__player has-banner shop__row", style: cards.bannerStyle(id), "aria-hidden": "true" },
+                h("span", { class: "cg__rank" }, "1"),
+                cards.avatar(state.icon),
+                h("span", { class: "cg__who" },
+                    h("span", { class: "cg__line" }, h("span", { class: "cg__name" }, me)),
+                    h("progress", { max: 50, value: 20 }),
+                    h("small", { class: "cg__sub" }, "20 / 50 cartes · 4 paquets ouverts")),
+                h("span", { class: "cg__count" }, `${fmt(state.score)} pts`, h("small", {}, "0 / 3 complètes")));
+        };
+
         // Not unlocked yet: blurred, grey, with a padlock over it
         const shut = (picture, unlocked) =>
             unlocked ? picture : h("span", { class: "shop__shut", title: "Pas encore débloqué" }, picture);
@@ -145,7 +159,7 @@
             const locked = card.secret && !have && !state.free; // a shiny not found: it stays secret
             const picture = kind === "icon"
                 ? cards.avatar(card.id, "cg__avatar--shop")
-                : h("span", { class: "shop__banner", style: cards.bannerStyle(card.id), "aria-hidden": "true" });
+                : previewRow(card.id);
             const preview = shut(picture, have);
             return {
                 id: card.id,
