@@ -1,4 +1,4 @@
-// "Classement Maia-squive": players ranked by their best score (the rows crossed x 10), open
+// "Classement Maia-squive": players ranked by their best score (the rows x the multiplier), open
 // to everyone. Reads squive_ranking() (see supabase/squive.sql). Same look as the Collection
 // page (css/cards.css): the icon and the banner worn from the shop are shown.
 (() => {
@@ -44,7 +44,7 @@
                             h("span", { class: "cg__line" },
                                 h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)"))),
                             h("small", { class: "cg__sub" },
-                                `${plural(player.best_score / 10, "rangée")} · ${plural(player.games, "partie")}`)),
+                                `${plural(player.best_hops, "rangée")} · ${plural(player.games, "partie")}`)),
                         h("span", { class: "cg__count cg__time" }, `${player.best_score.toLocaleString("fr-FR")} pts`)
                     )
                 );

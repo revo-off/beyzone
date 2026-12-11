@@ -2,15 +2,22 @@
 // from a CodePen). Mobile first: the 3D scene fills the screen, swipe or tap on it, or use the
 // pad under it; on a computer, the arrow keys. Same look as Maiakart (css/kart.css and
 // css/squive.css). You are a clown (the wig of the maiaclown sticker, seen from above),
-// the cars are pink karts. The score is the number of rows crossed, multiplied by 10 when the
-// player is hit; it is kept by the database (supabase/squive.sql).
+// the cars are pink karts. On the rivers, the logs carry the player (and drown him if he
+// falls in the water or is carried off the board). The score is the number of rows crossed,
+// multiplied when the player is hit: x10, then a golden line every 50 rows raises it (x20,
+// x30... up to x100). A Mega pack lies every 100 rows: taking it gives one to open. All of it
+// is kept by the database (supabase/squive.sql).
 (() => {
     "use strict";
 
     const THREE_SRC = "js/vendor/three.min.js"; // relative to index.html (loaded when the game opens)
     const ICONS = "../ressources/app%20icons/";
-    const FACTOR = 10; // the score of a game = the rows x 10
     const STEP = 0.2; // seconds of a step
+    // the multiplier of the score: x10, then +10 at each golden line (every 50 rows), up to x100
+    const GOLD_EVERY = 50;
+    const MAX_ROWS_FOR_LINE = 450; // the last golden line (x100)
+    const PACK_EVERY = 100; // a Mega pack every 100 rows
+    const multiplierFor = (rows) => Math.min(10 + 10 * Math.floor(rows / GOLD_EVERY), 100);
 
     const minTileIndex = -8;
     const maxTileIndex = 8;
@@ -124,6 +131,9 @@
         }
         start() {
             [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.09, "square", 0.09, i * 0.08));
+        }
+        bonus() {
+            [659, 880, 1175].forEach((f, i) => this.tone(f, f, 0.1, "square", 0.09, i * 0.07));
         }
         crash() {
             this.tone(220, 40, 0.5, "sawtooth", 0.18);
@@ -304,7 +314,120 @@
             return tree;
         }
 
-        return { Player, Kart, Truck, Grass, Road, Tree };
+        // A river: the water is below the banks
+        function Water(rowIndex) {
+            const water = new THREE.Group();
+            water.position.y = rowIndex * tileSize;
+            const section = (color) =>
+                new THREE.Mesh(new THREE.PlaneGeometry(tilesPerRow * tileSize, tileSize), new THREE.MeshLambertMaterial({ color }));
+            const middle = section(0x2f93d8);
+            middle.position.z = -4;
+            middle.receiveShadow = true;
+            const left = section(0x2a7fc0);
+            left.position.set(-tilesPerRow * tileSize, 0, -4);
+            const right = section(0x2a7fc0);
+            right.position.set(tilesPerRow * tileSize, 0, -4);
+            water.add(middle, left, right);
+            return water;
+        }
+        // A log: the top is at z = 7, the player stands on it
+        function Log(initialTileIndex, tiles) {
+            const log = new THREE.Group();
+            log.position.x = initialTileIndex * tileSize;
+            const length = tiles * tileSize - 6;
+            log.add(box(length, 26, 8, 0x8a5a2b, 0, 0, 3));
+            [-1, 1].forEach((side) => log.add(box(2, 22, 6, 0xc99a5b, (side * length) / 2, 0, 3, false))); // the cut ends
+            [-0.25, 0.25].forEach((k) => log.add(box(2, 27, 8.5, 0x6f4721, k * length, 0, 3, false))); // the rings
+            return log;
+        }
+
+        // The golden line of a multiplier, with its label on the ground ("x20")
+        const label = (text) =>
+            canvasTexture(256, 128, (g, w, hh) => {
+                g.font = "bold 96px system-ui, Arial, sans-serif";
+                g.textAlign = "center";
+                g.textBaseline = "middle";
+                g.lineWidth = 14;
+                g.strokeStyle = "#ffffff";
+                g.strokeText(text, w / 2, hh / 2 + 4);
+                g.fillStyle = "#7a3a00";
+                g.fillText(text, w / 2, hh / 2 + 4);
+            });
+        function GoldRow(rowIndex, multiplier) {
+            const row = new THREE.Group();
+            row.position.y = rowIndex * tileSize;
+            const section = (color) =>
+                new THREE.Mesh(
+                    new THREE.BoxGeometry(tilesPerRow * tileSize, tileSize, 3),
+                    new THREE.MeshLambertMaterial({ color, emissive: 0x4a3600 })
+                );
+            const middle = section(0xffd21f);
+            middle.receiveShadow = true;
+            const left = section(0xe0b21a);
+            left.position.x = -tilesPerRow * tileSize;
+            const right = section(0xe0b21a);
+            right.position.x = tilesPerRow * tileSize;
+            row.add(middle, left, right);
+            if (multiplier) {
+                const texture = label("x" + multiplier);
+                [-5, 0, 5].forEach((tile) => {
+                    const text = new THREE.Mesh(
+                        new THREE.PlaneGeometry(tileSize * 2.6, tileSize * 1.3),
+                        new THREE.MeshBasicMaterial({ map: texture, transparent: true })
+                    );
+                    text.position.set(tile * tileSize, 0, 1.8);
+                    row.add(text);
+                });
+            }
+            return row;
+        }
+
+        // A Mega pack to pick up: a golden pack that turns
+        const packLabel = canvasTexture(128, 192, (g, w, hh) => {
+            g.fillStyle = "#ffd21f";
+            g.fillRect(0, 0, w, hh);
+            g.fillStyle = "#7a3a00";
+            g.font = "bold 40px system-ui, Arial, sans-serif";
+            g.textAlign = "center";
+            g.fillText("MEGA", w / 2, 60);
+            g.font = "bold 28px system-ui, Arial, sans-serif";
+            g.fillText("MAIA", w / 2, 100);
+            g.fillStyle = "#ffffff";
+            g.beginPath();
+            g.arc(w / 2, 142, 22, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = "#ff2a2a";
+            g.beginPath();
+            g.arc(w / 2, 146, 7, 0, Math.PI * 2);
+            g.fill();
+        });
+        function MegaPack() {
+            const pack = new THREE.Group();
+            const gold = (w, d, hh, color, z) => {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(w, d, hh),
+                    new THREE.MeshLambertMaterial({ color, emissive: 0x5a3d00, flatShading: true })
+                );
+                mesh.position.z = z;
+                mesh.castShadow = true;
+                return mesh;
+            };
+            const inner = new THREE.Group();
+            inner.add(gold(16, 6, 24, 0xffd21f, 15)); // the body
+            inner.add(gold(18, 7, 3, 0xe0a300, 28)); // the crimped top
+            inner.add(gold(18, 7, 3, 0xe0a300, 2));
+            [-3.2, 3.2].forEach((y) => {
+                const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 19), new THREE.MeshBasicMaterial({ map: packLabel }));
+                face.rotation.x = y < 0 ? Math.PI / 2 : -Math.PI / 2;
+                face.position.set(0, y, 15);
+                inner.add(face);
+            });
+            inner.scale.set(1.4, 1.4, 1.4); // (a bit big, to be seen)
+            pack.add(inner);
+            return pack;
+        }
+
+        return { Player, Kart, Truck, Grass, Road, Tree, Water, Log, GoldRow, MegaPack };
     }
 
     // ---------- The game ----------
@@ -314,7 +437,16 @@
 
         // ---------- Markup ----------
         const score = h("b", {}, "0");
-        const hud = h("div", { class: "kk__hud" }, h("span", { class: "kk__chip kk__chip--score", "data-label": "SCORE" }, score));
+        const multiplier = h("b", {}, "x10");
+        const packs = h("b", {}, "0");
+        const hud = h(
+            "div",
+            { class: "kk__hud" },
+            h("span", { class: "kk__chip kk__chip--score", "data-label": "SCORE" }, score),
+            h("span", { class: "kk__chip kk__chip--lap", "data-label": "MULT" }, multiplier),
+            h("span", { class: "kk__chip kk__chip--time", "data-label": "PACK" }, packs)
+        );
+        const toast = h("p", { class: "sq__toast", role: "status", hidden: true });
         const canvas = h("canvas", { class: "sq__canvas", "aria-label": "Maia-squive" });
 
         const text = h("p", { class: "kk__text blink", role: "status" }, "INSERT COIN");
@@ -342,7 +474,7 @@
             onclick: () => play(),
         }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
         const tools = h("div", { class: "kk__tools" }, mute, replayButton);
-        const view = h("div", { class: "kk__view" }, canvas, hud, home, tools);
+        const view = h("div", { class: "kk__view" }, canvas, hud, toast, home, tools);
 
         // The pad: a tap is a step (held, it repeats)
         const keys = {};
@@ -387,6 +519,7 @@
         let state = "loading"; // "loading", "title", "playing" or "over"
         let startedAt = 0;
         let bestRow = 0; // the furthest row reached
+        let packsTaken = 0; // the Mega packs picked up in this game
         const movesQueue = [];
         const position = { currentRow: 0, currentTile: 0 };
         let queueMove = () => {};
@@ -491,22 +624,66 @@
                 });
                 return { type, direction, speed, vehicles };
             };
-            const generateRow = () => {
-                const type = randomElement(["car", "truck", "forest"]);
+            // a river: logs of 2 or 3 tiles (in "vehicles", like the cars: they move the same way)
+            const generateRiver = () => {
+                const direction = randomElement([true, false]);
+                const speed = randomElement([40, 55, 70]);
+                const offset = THREE.MathUtils.randInt(0, 2);
+                const vehicles = Array.from({ length: 3 }, (_, k) => ({
+                    initialTileIndex: minTileIndex + offset + k * 7,
+                    tiles: randomElement([2, 3]),
+                }));
+                return { type: "water", direction, speed, vehicles };
+            };
+            const generateRow = (rowIndex) => {
+                // a golden line every 50 rows (up to x100), a Mega pack every 100 rows
+                const line = rowIndex % GOLD_EVERY === 0 && rowIndex <= MAX_ROWS_FOR_LINE;
+                const hasPack = rowIndex % PACK_EVERY === 0;
+                if (line || hasPack) {
+                    return {
+                        type: "gold",
+                        multiplier: line ? multiplierFor(rowIndex) : null,
+                        pack: hasPack ? { tileIndex: THREE.MathUtils.randInt(-5, 5), taken: false } : null,
+                    };
+                }
+                // (no river at the very start: nothing to stand on yet)
+                const type = randomElement(rowIndex < 4 ? ["car", "truck", "forest"] : ["car", "truck", "forest", "water"]);
                 if (type === "car") return generateLane("car", 3, 1);
                 if (type === "truck") return generateLane("truck", 2, 2);
+                if (type === "water") return generateRiver();
                 return generateForest();
             };
 
+            const packRefs = new Set(); // the Mega packs on the map (they turn)
             const addRows = () => {
-                const rows = Array.from({ length: 20 }, generateRow);
                 const startIndex = metadata.length;
+                const rows = Array.from({ length: 20 }, (_, index) => generateRow(startIndex + index + 1));
                 metadata.push(...rows);
                 rows.forEach((rowData, index) => {
                     const rowIndex = startIndex + index + 1;
                     if (rowData.type === "forest") {
                         const row = m.Grass(rowIndex);
                         rowData.trees.forEach(({ tileIndex, height }) => row.add(m.Tree(tileIndex, height)));
+                        map.add(row);
+                        return;
+                    }
+                    if (rowData.type === "gold") {
+                        const row = m.GoldRow(rowIndex, rowData.multiplier);
+                        if (rowData.pack) {
+                            rowData.pack.ref = m.MegaPack();
+                            rowData.pack.ref.position.x = rowData.pack.tileIndex * tileSize;
+                            row.add(rowData.pack.ref);
+                            packRefs.add(rowData.pack.ref);
+                        }
+                        map.add(row);
+                        return;
+                    }
+                    if (rowData.type === "water") {
+                        const row = m.Water(rowIndex);
+                        rowData.vehicles.forEach((log) => {
+                            log.ref = m.Log(log.initialTileIndex, log.tiles);
+                            row.add(log.ref);
+                        });
                         map.add(row);
                         return;
                     }
@@ -521,6 +698,7 @@
             };
             const initializeMap = () => {
                 metadata.length = 0;
+                packRefs.clear();
                 map.remove(...map.children);
                 for (let rowIndex = 0; rowIndex > -10; rowIndex--) map.add(m.Grass(rowIndex));
                 addRows();
@@ -532,6 +710,8 @@
                 position.currentRow = 0;
                 position.currentTile = 0;
                 bestRow = 0;
+                packsTaken = 0;
+                stepFrom = null;
                 movesQueue.length = 0;
             };
 
@@ -565,25 +745,69 @@
                 const direction = movesQueue.shift();
                 if (direction === "forward") position.currentRow += 1;
                 if (direction === "backward") position.currentRow -= 1;
-                if (direction === "left") position.currentTile -= 1;
-                if (direction === "right") position.currentTile += 1;
+                position.currentTile = Math.round(player.position.x / tileSize); // (the player can be on a log)
                 if (position.currentRow > metadata.length - 10) addRows();
+                const before = multiplierFor(bestRow);
                 bestRow = Math.max(bestRow, position.currentRow);
                 score.textContent = String(bestRow);
+                const now = multiplierFor(bestRow);
+                multiplier.textContent = "x" + now;
+                const row = metadata[position.currentRow - 1];
+                // a golden line passed: the multiplier goes up
+                if (now > before) {
+                    sfx.bonus();
+                    say(`x${now} !`);
+                }
+                // a river: a log under the feet, or the water
+                if (row?.type === "water" && !logUnder()) return gameOver({ water: true });
+                // a Mega pack
+                if (row?.type === "gold" && row.pack && !row.pack.taken && row.pack.tileIndex === position.currentTile) {
+                    row.pack.taken = true;
+                    row.pack.ref.parent?.remove(row.pack.ref);
+                    packRefs.delete(row.pack.ref);
+                    packsTaken++;
+                    packs.textContent = String(packsTaken);
+                    sfx.bonus();
+                    say("+1 MÉGA PACK !");
+                }
+            };
+
+            // the log under the player (in the river of his row), if any
+            const logUnder = () => {
+                const row = metadata[position.currentRow - 1];
+                if (row?.type !== "water") return null;
+                return (
+                    row.vehicles.find((log) => {
+                        const half = (log.tiles * tileSize - 6) / 2 + 3;
+                        return Math.abs(player.position.x - log.ref.position.x) <= half;
+                    }) || null
+                );
+            };
+
+            // a short message over the scene
+            let toastTimer = 0;
+            const say = (message) => {
+                toast.textContent = message;
+                toast.hidden = false;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => (toast.hidden = true), 1400);
             };
 
             const moveClock = new THREE.Clock(false);
+            let stepFrom = null; // where the step starts (the player can be on a moving log)
             const animatePlayer = () => {
                 if (!movesQueue.length) return;
                 if (!moveClock.running) {
                     moveClock.start();
+                    stepFrom = { x: player.position.x, y: position.currentRow * tileSize };
                     sfx.hop();
                 }
                 const progress = Math.min(1, moveClock.getElapsedTime() / STEP);
 
-                const startX = position.currentTile * tileSize;
-                const startY = position.currentRow * tileSize;
-                let endX = startX;
+                const startX = stepFrom.x;
+                const startY = stepFrom.y;
+                // the end of a step is on the grid of the tiles
+                let endX = Math.round(startX / tileSize) * tileSize;
                 let endY = startY;
                 if (movesQueue[0] === "left") endX -= tileSize;
                 if (movesQueue[0] === "right") endX += tileSize;
@@ -606,12 +830,13 @@
             };
 
             const clock = new THREE.Clock();
-            const animateVehicles = () => {
-                const delta = Math.min(clock.getDelta(), 0.1);
-                const beginningOfRow = (minTileIndex - 2) * tileSize;
-                const endOfRow = (maxTileIndex + 2) * tileSize;
+            const animateVehicles = (delta) => {
                 metadata.forEach((rowData) => {
-                    if (rowData.type === "forest") return;
+                    if (!rowData.vehicles) return; // (a forest, a golden line)
+                    // the logs go further out than the cars: they do not appear in sight
+                    const reach = rowData.type === "water" ? 4 : 2;
+                    const beginningOfRow = (minTileIndex - reach) * tileSize;
+                    const endOfRow = (maxTileIndex + reach) * tileSize;
                     rowData.vehicles.forEach(({ ref }) => {
                         if (rowData.direction) {
                             ref.position.x = ref.position.x > endOfRow ? beginningOfRow : ref.position.x + rowData.speed * delta;
@@ -620,13 +845,36 @@
                         }
                     });
                 });
+                // the Mega packs turn
+                const time = performance.now() / 1000;
+                packRefs.forEach((pack) => {
+                    pack.rotation.z = time * 2;
+                    pack.position.z = 6 + Math.sin(time * 3) * 2.5;
+                });
+            };
+
+            // On a river the log carries the player (a step in progress aside); without a log, or
+            // carried off the board, he dies (the second one without a sound)
+            const ride = (delta) => {
+                if (movesQueue.length) return;
+                const row = metadata[position.currentRow - 1];
+                const onWater = row?.type === "water";
+                const goal = onWater ? 7 : 0; // the top of the logs
+                player.position.z += (goal - player.position.z) * Math.min(1, delta * 20);
+                if (!onWater) return;
+                const log = logUnder();
+                if (!log) return gameOver({ water: true });
+                player.position.x += row.speed * (row.direction ? 1 : -1) * delta;
+                position.currentTile = Math.round(player.position.x / tileSize);
+                const limit = (maxTileIndex + 1) * tileSize + 6;
+                if (Math.abs(player.position.x) > limit) gameOver({ silent: true });
             };
 
             const playerBox = new THREE.Box3();
             const vehicleBox = new THREE.Box3();
             const hitTest = () => {
                 const row = metadata[position.currentRow - 1];
-                if (!row || row.type === "forest") return;
+                if (!row || (row.type !== "car" && row.type !== "truck")) return; // (the logs do not hit)
                 playerBox.setFromObject(player.children[0]);
                 for (const { ref } of row.vehicles) {
                     vehicleBox.setFromObject(ref);
@@ -636,19 +884,24 @@
 
             // ----- the game: title, play, game over -----
             const api = () => window.BEYZONE_DB;
-            const gameOver = async () => {
+            // silent: carried off the board by a log, no sound; water: the player fell in the river
+            const gameOver = async ({ silent = false, water = false } = {}) => {
                 if (state !== "playing") return;
                 state = "over";
                 movesQueue.length = 0;
-                sfx.crash();
-                sfx.say();
+                if (!silent) {
+                    sfx.crash();
+                    sfx.say();
+                }
                 const hops = bestRow;
-                const finalScore = hops * FACTOR; // the score is multiplied on the death
+                const factor = multiplierFor(hops);
+                const finalScore = hops * factor; // the score is multiplied on the death
                 const time = Math.round(performance.now() - startedAt);
                 root.classList.remove("is-playing");
-                text.textContent = "GAME OVER";
+                toast.hidden = true;
+                text.textContent = silent ? "EMPORTÉ PAR LE TRONC" : water ? "GLOUPS !" : "GAME OVER";
                 text.classList.remove("blink");
-                result.textContent = `${hops} × ${FACTOR} = ${finalScore} PTS`;
+                result.textContent = `${hops} × ${factor} = ${finalScore} PTS`;
                 result.hidden = false;
                 coin.textContent = "Rejouer";
                 coin.disabled = false;
@@ -659,9 +912,13 @@
                 }
                 saved.textContent = "Enregistrement…";
                 try {
-                    const { data, error } = await api().rpc("squive_finish", { score: finalScore, hops, time_ms: time });
+                    const { data, error } = await api().rpc("squive_finish", { score: finalScore, hops, time_ms: time, packs: packsTaken });
                     if (error) throw new Error(error.message);
-                    if (alive) saved.textContent = `Enregistré · record : ${data.bestScore.toLocaleString("fr-FR")} pts`;
+                    if (alive) {
+                        saved.textContent =
+                            `Enregistré · record : ${data.bestScore.toLocaleString("fr-FR")} pts` +
+                            (packsTaken > 0 ? ` · +${packsTaken} Méga pack${packsTaken > 1 ? "s" : ""} à ouvrir !` : "");
+                    }
                 } catch (error) {
                     console.error("[Beyzone] Maia-squive : résultat refusé :", error.message);
                     if (alive) saved.textContent = "Résultat non enregistré";
@@ -672,6 +929,9 @@
                 initializePlayer();
                 initializeMap();
                 score.textContent = "0";
+                multiplier.textContent = "x10";
+                packs.textContent = "0";
+                toast.hidden = true;
             };
             play = () => {
                 if (state === "loading" || state === "playing") return;
@@ -720,9 +980,11 @@
 
             initializeGame();
             renderer.setAnimationLoop(() => {
-                animateVehicles();
+                const delta = Math.min(clock.getDelta(), 0.1);
+                animateVehicles(delta);
                 if (state === "playing") {
                     animatePlayer();
+                    ride(delta);
                     hitTest();
                 }
                 renderer.render(scene, camera);
