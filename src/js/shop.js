@@ -223,15 +223,6 @@
         // The duplicates (the copies beyond the first of each card), sold for a part of their points
         const sellDuplicates = () => {
             const rate = state.sellRate;
-            // by rarity, for the detail (the total is the one of the database)
-            const lines = list.rarities.map((rarity) => {
-                const cardsOfRarity = [...list.byId.values()].filter((card) => card.rarity.id === rarity.id);
-                const copies = cardsOfRarity.reduce((sum, card) => sum + Math.max((state.owned[card.id] || 0) - 1, 0), 0);
-                return copies > 0
-                    ? h("li", { style: `--rarity:${rarity.color}` }, h("b", {}, rarity.label),
-                        ` : ${copies} × ${points(Math.round(rarity.points * rate))}`)
-                    : null;
-            });
             const { copies, value } = state.duplicates;
             return h(
                 "section",
@@ -239,9 +230,9 @@
                 h("div", { class: "shop__mega-text" },
                     h("h3", {}, "Vendre mes doublons"),
                     h("p", {}, `Tu gardes un exemplaire de chaque carte. Chaque doublon est racheté ${Math.round(rate * 100)} % de ses points, selon sa rareté.`),
-                    copies > 0
-                        ? h("ul", { class: "shop__sell-list" }, lines)
-                        : h("p", {}, "Tu n'as aucun doublon à vendre pour le moment."),
+                    h("p", {}, copies > 0
+                        ? `Tu as ${copies} doublon${copies > 1 ? "s" : ""} à vendre.`
+                        : "Tu n'as aucun doublon à vendre pour le moment."),
                     // irreversible: two clicks, like a purchase
                     copies > 0
                         ? confirmable("sell", `Vendre ${copies} doublon${copies > 1 ? "s" : ""} · +${fmt(value)} pts`, () => sell())
