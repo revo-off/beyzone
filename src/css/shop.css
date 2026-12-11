@@ -294,6 +294,21 @@
     flex: 1;
     min-width: 12rem;
 }
+.shop__sell {
+    margin-top: 1rem;
+    background: linear-gradient(#e6f4ff, #fff);
+    border-color: #2c5fbb;
+}
+.shop__sell-list {
+    margin: 0 0 .6rem;
+    padding: 0;
+    list-style: none;
+    font-size: .85rem;
+}
+.shop__sell-list li {
+    padding: .1rem .4rem;
+    border-left: .3rem solid var(--rarity);
+}
 .shop__mega-text h3 {
     margin: 0 0 .35rem;
 }

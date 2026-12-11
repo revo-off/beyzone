@@ -198,7 +198,8 @@
                         packs: row.packs || 0,
                         megas: row.megas || 0,
                         // every card opened, the copies included (cards removed from the list since are not counted)
-                        opened: Object.entries(row.cards).reduce((sum, [id, n]) => sum + (list.byId.has(id) ? n : 0), 0),
+                        // (the duplicates sold are cards opened too)
+                        opened: Object.entries(row.cards).reduce((sum, [id, n]) => sum + (list.byId.has(id) ? n : 0), 0) + (row.sold || 0),
                         found: list.collections.reduce((sum, c) => sum + regular(c).filter(owned).length, 0),
                         secrets: [...list.byId.values()].filter((card) => card.secret && owned(card)).length,
                         complete: available().filter((c) => regular(c).every(owned)).length,

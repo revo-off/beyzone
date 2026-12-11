@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000,"devFree":["revo"],"wallpaperPrice":1000000,"crop169":{"BG Bey by Evane":50,"BG Sovereign by Evane":100},"thumbFrames":{"danceMaia":137,"scubaMaia":66},"bannerFocus":{"Ari by 4":[0.37,0.37],"AriAura":[0.285,0.285],"Astro&Ari":[0.14,0.14],"Myrtille":[0.12,0.12],"Ari":[0.235,0.235],"MaiaCanard":[0.425,0.425],"Sovereign":[0.17,0.17],"AriGun":[0.44,0.44],"Jenny":[0.21,0.21],"Vadim":[0.34,0.34],"Zaira":[0.26,0.26],"Joshua":[0.215,0.215],"Bicheman&Ari":[0.262,0.262],"AriSovereign":[0.233,0.233],"BichemanSad":[0.269,0.269],"MyrtilleMort":[0.616,0.616],"CutieMan":[0.265,0.265],"Mia":[0.302,0.302]},"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png"}],"wallpapers":["BG Ari Gun by Evane","BG Bey by Evane","BG by Evane","BG Sovereign by Evane"],"bannerRatio":{"MaiabeyPortrait":1.333,"MaiabeyCore":1.0,"MaiaCanard":0.926,"AriAura":1.645,"Ari by 4":1.191,"Astro&Ari":1.222,"Bicheman&Ari":1.243,"Myrtille":1.5,"AriSovereign":1.4493,"Ari":1.25,"Rewind":1.611,"Sovereign":0.727,"AriGun":1.5,"BichemanSad":1.5,"MyrtilleMort":1.3235,"CutieMan":1.3532,"Jenny":2.097,"Mia":1.2791,"Vadim":1.058,"Zaira":1.3043,"Joshua":1.5072}},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}],"animated":["67Maia","AbsoluteMaia","Toupiman","abrisMaia","boule2feuMaia","choqueMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","euhMaia","flashMaia","fuckMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mdrrMaia","mdrrrMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","vouvouvouvouMaia"]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000,"sellRate":0.1,"devFree":["revo"],"wallpaperPrice":1000000,"crop169":{"BG Bey by Evane":50,"BG Sovereign by Evane":100},"thumbFrames":{"danceMaia":137,"scubaMaia":66},"bannerFocus":{"Ari by 4":[0.37,0.37],"AriAura":[0.285,0.285],"Astro&Ari":[0.14,0.14],"Myrtille":[0.12,0.12],"Ari":[0.235,0.235],"MaiaCanard":[0.425,0.425],"Sovereign":[0.17,0.17],"AriGun":[0.44,0.44],"Jenny":[0.21,0.21],"Vadim":[0.34,0.34],"Zaira":[0.26,0.26],"Joshua":[0.215,0.215],"Bicheman&Ari":[0.262,0.262],"AriSovereign":[0.233,0.233],"BichemanSad":[0.269,0.269],"MyrtilleMort":[0.616,0.616],"CutieMan":[0.265,0.265],"Mia":[0.302,0.302]},"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png"}],"wallpapers":["BG Ari Gun by Evane","BG Bey by Evane","BG by Evane","BG Sovereign by Evane"],"bannerRatio":{"MaiabeyPortrait":1.333,"MaiabeyCore":1.0,"MaiaCanard":0.926,"AriAura":1.645,"Ari by 4":1.191,"Astro&Ari":1.222,"Bicheman&Ari":1.243,"Myrtille":1.5,"AriSovereign":1.4493,"Ari":1.25,"Rewind":1.611,"Sovereign":0.727,"AriGun":1.5,"BichemanSad":1.5,"MyrtilleMort":1.3235,"CutieMan":1.3532,"Jenny":2.097,"Mia":1.2791,"Vadim":1.058,"Zaira":1.3043,"Joshua":1.5072}},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}],"animated":["67Maia","AbsoluteMaia","Toupiman","abrisMaia","boule2feuMaia","choqueMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","euhMaia","flashMaia","fuckMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mdrrMaia","mdrrrMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","vouvouvouvouMaia"]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -209,7 +209,7 @@ begin
         'cards', case when today then content -> 'pack' -> 'cards' end,
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
         'score', points,
-        'owned', coalesce(content -> 'cards', '{}'::jsonb),
+        'owned', public.cards_net(content),
         'secondsLeft', ceil(extract(epoch from
             date_trunc('day', now() at time zone 'Europe/Paris') + interval '1 day'
             - (now() at time zone 'Europe/Paris')))
@@ -321,7 +321,35 @@ $$;
 create or replace function public.shop_balance(content jsonb, points int) returns int
 language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
+                  + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- duplicates sold
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
+$$;
+
+-- Duplicates: the copies sold stay counted in data.cards (the cards opened are all kept),
+-- they are noted in data.shop.sold = { card: copies sold }. What the player owns now:
+create or replace function public.cards_net(content jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+    select coalesce(jsonb_object_agg(c.key,
+        greatest(c.value::int - coalesce((content -> 'shop' -> 'sold' ->> c.key)::int, 0), 0)), '{}'::jsonb)
+    from jsonb_each_text(coalesce(content -> 'cards', '{}'::jsonb)) as c(key, value);
+$$;
+
+create or replace function public.cards_sold(content jsonb) returns int
+language sql immutable set search_path = '' as $$
+    select coalesce(sum(s.value::int), 0)::int
+    from jsonb_each_text(coalesce(content -> 'shop' -> 'sold', '{}'::jsonb)) as s(key, value);
+$$;
+
+-- The copies beyond the first of each card, and what they are worth (config "shop" > "sellRate"
+-- of the points of the card, so by rarity)
+create or replace function public.shop_duplicates(cfg jsonb, content jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+    select jsonb_build_object('copies', coalesce(sum(t.extra), 0)::int, 'value', coalesce(sum(t.extra * t.per), 0)::int)
+    from (
+        select greatest(c.value::int - coalesce((content -> 'shop' -> 'sold' ->> c.key)::int, 0) - 1, 0) as extra,
+               round(public.card_points(cfg, c.key) * (cfg -> 'shop' ->> 'sellRate')::numeric)::int as per
+        from jsonb_each_text(coalesce(content -> 'cards', '{}'::jsonb)) as c(key, value)
+    ) t;
 $$;
 
 -- DEV ONLY: the players listed in the config "shop" > "devFree" (cards.json) buy
@@ -366,7 +394,10 @@ begin
         'banner', content -> 'shop' ->> 'banner',
         'wallpapers', coalesce(content -> 'shop' -> 'wallpapers', '[]'::jsonb),
         'wallpaper', content -> 'shop' ->> 'wallpaper',
-        'owned', coalesce(content -> 'cards', '{}'::jsonb),
+        'owned', public.cards_net(content),
+        'earned', coalesce((content -> 'shop' ->> 'earned')::int, 0),
+        'duplicates', public.shop_duplicates(cfg, content),
+        'sellRate', (cfg -> 'shop' ->> 'sellRate')::numeric,
         'mega', public.mega_state(cfg, content, points),
         'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int,
         'free', public.shop_free(cfg, player) -- DEV ONLY: see config "shop" > "devFree"
@@ -452,6 +483,46 @@ begin
 end;
 $$;
 
+-- Sells every duplicate (all the copies beyond the first of each card): the points go to
+-- the shop points, the first copy of each card is kept
+create or replace function public.shop_sell_duplicates() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    sold jsonb;
+    item record;
+    extra int;
+    gained int := 0;
+    copies int := 0;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    -- the row is locked: two clicks at once cannot sell the same copies twice
+    select p.data into content from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    sold := coalesce(content -> 'shop' -> 'sold', '{}'::jsonb);
+    for item in select c.key, c.value::int as total from jsonb_each_text(coalesce(content -> 'cards', '{}'::jsonb)) as c(key, value) loop
+        extra := item.total - coalesce((sold ->> item.key)::int, 0) - 1;
+        if extra > 0 then
+            gained := gained + extra * round(public.card_points(cfg, item.key) * (cfg -> 'shop' ->> 'sellRate')::numeric)::int;
+            copies := copies + extra;
+            sold := sold || jsonb_build_object(item.key, coalesce((sold ->> item.key)::int, 0) + extra);
+        end if;
+    end loop;
+    if copies = 0 then
+        raise exception 'no duplicate to sell';
+    end if;
+    content := jsonb_set(content, '{shop}', coalesce(content -> 'shop', '{}'::jsonb) || jsonb_build_object(
+        'sold', sold, 'earned', coalesce((content -> 'shop' ->> 'earned')::int, 0) + gained));
+    update public.profiles set data = content where id = player;
+    return public.shop_state() || jsonb_build_object('gained', gained, 'copies', copies);
+end;
+$$;
+
 -- Wears an icon or a banner (item = id of the card); no item: takes it off
 create or replace function public.shop_equip(kind text, item text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -487,11 +558,12 @@ $$;
 -- page (nothing else is exposed). The result changed: the old one is dropped.
 drop function if exists public.collections();
 create function public.collections()
-returns table (username text, cards jsonb, score int, packs int, megas int, icon text, banner text)
+returns table (username text, cards jsonb, score int, packs int, megas int, icon text, banner text, sold int)
 language sql stable security definer set search_path = '' as $$
-    select p.username, coalesce(p.data -> 'cards', '{}'::jsonb), p.score, public.packs_opened(p.data),
+    select p.username, public.cards_net(p.data), p.score, public.packs_opened(p.data),
            coalesce((p.data -> 'mega' ->> 'opened')::int, 0),
-           p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
+           p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner',
+           public.cards_sold(p.data)
     from public.profiles p;
 $$;
 
@@ -501,6 +573,10 @@ revoke all on function public.card_rarity(jsonb, text) from public, anon, authen
 revoke all on function public.shop_balance(jsonb, int) from public, anon, authenticated;
 revoke all on function public.shop_owns(jsonb, jsonb, text, text) from public, anon, authenticated;
 revoke all on function public.shop_free(jsonb, uuid) from public, anon, authenticated;
+revoke all on function public.cards_net(jsonb) from public, anon, authenticated;
+revoke all on function public.cards_sold(jsonb) from public, anon, authenticated;
+revoke all on function public.shop_duplicates(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.shop_sell_duplicates() from public, anon;
 revoke all on function public.shop_state() from public, anon;
 revoke all on function public.shop_buy(text, text) from public, anon;
 revoke all on function public.shop_equip(text, text) from public, anon;
@@ -521,4 +597,5 @@ grant execute on function public.open_mega_pack() to authenticated;
 grant execute on function public.shop_state() to authenticated;
 grant execute on function public.shop_buy(text, text) to authenticated;
 grant execute on function public.shop_equip(text, text) to authenticated;
+grant execute on function public.shop_sell_duplicates() to authenticated;
 grant execute on function public.collections() to anon, authenticated;
