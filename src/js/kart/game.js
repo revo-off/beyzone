@@ -104,7 +104,7 @@
                 const source = this.ctx.createBufferSource();
                 source.buffer = this.files.theme;
                 const gain = this.ctx.createGain();
-                gain.gain.value = 0.6;
+                gain.gain.value = 0.2;
                 source.connect(gain);
                 gain.connect(this.destination);
                 source.loop = true;
