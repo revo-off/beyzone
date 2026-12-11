@@ -45,10 +45,18 @@
                 { icon: appIcon("classement.ico"), name: "Classement Maiakart" },
             ],
         },
+        {
+            icon: "../ressources/stickers/maiaclown.png",
+            name: "Maia-squive",
+            children: [
+                { icon: "../ressources/stickers/maiaclown.png", name: "Jeu Maia-squive" },
+                { icon: appIcon("classement.ico"), name: "Classement Maia-squive" },
+            ],
+        },
         { icon: appIcon("shop.ico"), name: "Boutique" },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Boutique"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Boutique"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),

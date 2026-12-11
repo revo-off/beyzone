@@ -1,0 +1,41 @@
+/* "Maia-squive" (js/squive/game.js): the look of Maiakart (css/kart.css), a 3D scene instead of
+   the road. Mobile first. */
+
+.sq .kk__view {
+    /* the sky of Maiakart behind the scene */
+    background: linear-gradient(#0e5e8f, #4fa6c9 55%, #bfe6f2);
+    touch-action: none; /* a swipe moves the player, it does not scroll the page */
+}
+.sq__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.sq .kk__home {
+    background: rgba(8, 40, 70, .55);
+}
+.sq .kk__home h2 {
+    font-size: clamp(1rem, 6.9cqw, 3rem);
+}
+/* the score of the game over: the rows x 10 */
+.sq__result {
+    margin: 0;
+    font-size: clamp(.7rem, 4.4cqw, 1.3rem);
+    color: #f4f430;
+    text-shadow: -2px 0 #000, 0 2px #000, 2px 0 #000, 0 -2px #000;
+}
+.sq .kk__hud {
+    justify-content: flex-start;
+}
+
+/* the pad: a row of four big keys, under the scene */
+.sq__pad {
+    gap: .5rem;
+}
+.sq__pad .kk__key {
+    min-height: 4rem;
+    font-family: system-ui, sans-serif;
+    font-size: 1.8rem;
+}
