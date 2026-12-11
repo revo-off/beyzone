@@ -36,6 +36,8 @@
     //   slow    the race is over and the record is not beaten
     // To add one, put the file in ressources/sounds and write its name here.
     const VOICE_DIR = "../ressources/sounds/";
+    const VOICE_VOLUME = 0.5; // of the voices
+    const SOUND_VOLUME = { honk: 0.3 }; // of the other sounds (1 when not listed here)
     const VOICES = {
         start: ["voiturekivavite.mp3", "elleestparfaite.mp3", "amourdevoiture.mp3", "conduitsportiveagressive.mp3"],
         hit: [
@@ -136,7 +138,15 @@
             if (!this.ctx || !this.files[key]) return;
             const source = this.ctx.createBufferSource();
             source.buffer = this.files[key];
-            source.connect(this.destination);
+            const level = SOUND_VOLUME[key] ?? 1;
+            if (level === 1) {
+                source.connect(this.destination);
+            } else {
+                const gain = this.ctx.createGain();
+                gain.gain.value = level;
+                source.connect(gain);
+                gain.connect(this.destination);
+            }
             if (pitch) source.detune.value = pitch;
             source.start(0);
         }
@@ -154,7 +164,10 @@
             this.hush();
             const source = this.ctx.createBufferSource();
             source.buffer = this.files["voice:" + name];
-            source.connect(this.destination);
+            const gain = this.ctx.createGain();
+            gain.gain.value = VOICE_VOLUME;
+            source.connect(gain);
+            gain.connect(this.destination);
             source.start(0);
             this.voice = source;
         }
