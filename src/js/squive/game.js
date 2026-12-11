@@ -166,21 +166,8 @@
             return mesh;
         };
 
-        // The clown wig seen from above: a hexagon with six coloured wedges
-        const wigTop = canvasTexture(128, 128, (g, w, hh) => {
-            WIG.forEach((color, i) => {
-                g.fillStyle = color;
-                g.beginPath();
-                g.moveTo(w / 2, hh / 2);
-                g.arc(w / 2, hh / 2, w, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
-                g.closePath();
-                g.fill();
-            });
-            g.fillStyle = "rgba(0,0,0,.18)";
-            g.beginPath();
-            g.arc(w / 2, hh / 2, w * 0.1, 0, Math.PI * 2);
-            g.fill();
-        });
+        // The clown wig: a ball with six coloured wedges that meet on top (seen from above, like the
+        // sticker). The stripes of the texture go around the ball, from pole to pole.
         const wigSide = canvasTexture(96, 16, (g, w, hh) => {
             WIG.forEach((color, i) => {
                 g.fillStyle = color;
@@ -200,14 +187,10 @@
             nose.castShadow = true;
             player.add(nose);
             [-2.6, 2.6].forEach((x) => player.add(box(1.4, 1.4, 1.6, 0x222222, x, 7.6, 18.6, false)));
-            // the wig: a hexagonal prism, wedges on top
-            const geometry = new THREE.CylinderGeometry(10.5, 10.5, 9, 6);
-            geometry.rotateX(Math.PI / 2);
-            const wig = new THREE.Mesh(geometry, [
-                new THREE.MeshLambertMaterial({ map: wigSide, flatShading: true }),
-                new THREE.MeshLambertMaterial({ map: wigTop }),
-                lambert(0x2f5bff),
-            ]);
+            // the wig: a ball
+            const geometry = new THREE.SphereGeometry(11, 18, 14);
+            geometry.rotateX(Math.PI / 2); // the poles up and down
+            const wig = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map: wigSide }));
             wig.position.z = 23;
             wig.castShadow = true;
             wig.receiveShadow = true;
