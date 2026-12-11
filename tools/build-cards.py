@@ -348,6 +348,14 @@ language sql immutable set search_path = '' as $$
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
 
+-- DEV ONLY: the players listed in the config "shop" > "devFree" (cards.json) buy
+-- everything in the shop for free, shiny ones included. To remove it for production,
+-- write "devFree": [] in cards.json, run tools/build-cards.py, then supabase/cards.sql.
+create or replace function public.shop_free(cfg jsonb, player uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select coalesce((cfg -> 'shop' -> 'devFree') ? (select p.username from public.profiles p where p.id = player), false);
+$$;
+
 -- Can the player wear it: bought, or a shiny whose card is owned
 create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
 language sql immutable set search_path = '' as $$
@@ -384,7 +392,8 @@ begin
         'wallpaper', content -> 'shop' ->> 'wallpaper',
         'owned', coalesce(content -> 'cards', '{}'::jsonb),
         'mega', public.mega_state(cfg, content, points),
-        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int
+        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int,
+        'free', public.shop_free(cfg, player) -- DEV ONLY: see config "shop" > "devFree"
     );
 end;
 $$;
@@ -400,6 +409,7 @@ declare
     rarity jsonb;
     special jsonb;
     price int;
+    free boolean;
 begin
     if player is null then
         raise exception 'sign in first';
@@ -411,6 +421,7 @@ begin
     select p.data, p.score into content, points from public.profiles p where p.id = player for update;
     select c.config into cfg from public.card_config c;
     content := coalesce(content, '{}'::jsonb);
+    free := public.shop_free(cfg, player); -- DEV ONLY
     if kind = 'mega' then
         price := (cfg -> 'shop' ->> 'megaPrice')::int;
     elsif kind = 'wallpaper' then
@@ -437,13 +448,16 @@ begin
                 raise exception 'no banner for an animated card';
             end if;
             price := (rarity ->> 'price')::int;
-            if price is null then
+            if price is null and not free then
                 raise exception 'not for sale: unlocked by owning the card';
             end if;
         end if;
         if public.shop_owns(cfg, content, kind, item) then
             raise exception 'already owned';
         end if;
+    end if;
+    if free then
+        price := 0; -- DEV ONLY
     end if;
     if public.shop_balance(content, points) < price then
         raise exception 'not enough points';
@@ -510,6 +524,7 @@ revoke all on function public.packs_opened(jsonb) from public, anon, authenticat
 revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
 revoke all on function public.shop_balance(jsonb, int) from public, anon, authenticated;
 revoke all on function public.shop_owns(jsonb, jsonb, text, text) from public, anon, authenticated;
+revoke all on function public.shop_free(jsonb, uuid) from public, anon, authenticated;
 revoke all on function public.shop_state() from public, anon;
 revoke all on function public.shop_buy(text, text) from public, anon;
 revoke all on function public.shop_equip(text, text) from public, anon;
@@ -608,6 +623,9 @@ def backgrounds(config):
     and writes the list of the wallpapers in config["shop"]["wallpapers"]."""
     shop = config.setdefault("shop", {})
     special_files = {s["file"] for s in shop.get("specials", [])}
+    crop169 = shop.get("crop169", {})
+    if isinstance(crop169, list):  # (a plain list: no shift)
+        crop169 = {name: 0 for name in crop169}
     for folder in ("thumbs", "wall"):
         (BACKGROUND / folder).mkdir(parents=True, exist_ok=True)
     wallpapers, thumbs, walls = [], set(), set()
@@ -624,12 +642,15 @@ def backgrounds(config):
         wallpapers.append(path.stem)
         flat = Image.new("RGB", picture.size, (0, 0, 0))
         flat.paste(picture.convert("RGBA"), mask=picture.convert("RGBA").split()[3])
-        if path.stem in shop.get("crop169", []):
-            # cut to 16:9 around the middle (the top and the bottom of a tall picture)
+        if path.stem in crop169:
+            # cut to 16:9 around the middle (the top and the bottom of a tall picture),
+            # the window moved up by the number of pixels (in a picture 1920 px wide)
             width, height = flat.size
             if height * 16 > width * 9:
-                cut = (height - width * 9 // 16) // 2
-                flat = flat.crop((0, cut, width, height - cut))
+                keep = width * 9 // 16
+                start = (height - keep) // 2 - round(crop169[path.stem] * width / 1920)
+                start = max(0, min(height - keep, start))
+                flat = flat.crop((0, start, width, start + keep))
             else:
                 cut = (width - height * 16 // 9) // 2
                 flat = flat.crop((cut, 0, width - cut, height))
@@ -680,10 +701,13 @@ def main():
 
     (CARDS / "thumbs").mkdir(exist_ok=True)
     wanted = set()
+    # the frame of the thumbnail of a GIF (the middle one unless cards.json says otherwise:
+    # "shop" > "thumbFrames": { card: number of the frame })
+    thumb_frames = config.get("shop", {}).get("thumbFrames", {})
     for name, files in found.items():
         picture = Image.open(files[0])
         if getattr(picture, "n_frames", 1) > 1:
-            picture.seek(picture.n_frames // 2)
+            picture.seek(min(thumb_frames.get(name, picture.n_frames // 2), picture.n_frames - 1))
         picture = picture.convert("RGBA")
         picture.thumbnail((240, 240))
         picture.save(CARDS / "thumbs" / f"{name}.webp", quality=80)

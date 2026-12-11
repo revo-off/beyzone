@@ -112,6 +112,13 @@
             return node;
         };
 
+        // DEV ONLY: the players of "devFree" (cards.json) buy everything for free
+        const cost = (price) => (state.free ? "gratuit (dev)" : fmt(price));
+
+        // Not unlocked yet: blurred, grey, with a padlock over it
+        const shut = (picture, unlocked) =>
+            unlocked ? picture : h("span", { class: "shop__shut", title: "Pas encore débloqué" }, picture);
+
         // ---------- A cosmetic ----------
         // item: { id, title, color, preview (node), have, locked, price }
         const tile = (kind, item) => {
@@ -121,7 +128,7 @@
             else if (item.have) action = button("Équiper", () => equip(kind, item.id), { class: "xp-win-btn--default" });
             else if (item.locked) action = h("small", { class: "shop__hint" }, "Trouve la carte shiny pour la débloquer");
             else if (item.price != null) {
-                action = confirmable(`${kind}:${item.id}`, `Acheter · ${fmt(item.price)}`, () => buy(kind, item.id), item.price - state.balance);
+                action = confirmable(`${kind}:${item.id}`, `Acheter · ${cost(item.price)}`, () => buy(kind, item.id), state.free ? 0 : item.price - state.balance);
             }
             return h(
                 "li",
@@ -135,12 +142,11 @@
 
         const cardItem = (kind, card) => {
             const have = state[`${kind}s`].includes(card.id) || (card.secret && (state.owned[card.id] || 0) > 0);
-            const locked = card.secret && !have; // a shiny not found: it stays secret
-            const preview = locked
-                ? h("span", { class: "shop__locked", "aria-hidden": "true" }, "?")
-                : kind === "icon"
-                    ? cards.avatar(card.id, "cg__avatar--shop")
-                    : h("span", { class: "shop__banner", style: cards.bannerStyle(card.id), "aria-hidden": "true" });
+            const locked = card.secret && !have && !state.free; // a shiny not found: it stays secret
+            const picture = kind === "icon"
+                ? cards.avatar(card.id, "cg__avatar--shop")
+                : h("span", { class: "shop__banner", style: cards.bannerStyle(card.id), "aria-hidden": "true" });
+            const preview = shut(picture, have);
             return {
                 id: card.id,
                 title: locked ? "Shiny ?" : card.title,
@@ -148,7 +154,7 @@
                 preview,
                 have,
                 locked,
-                price: card.rarity.price,
+                price: card.rarity.price ?? (state.free ? 0 : null),
             };
         };
 
@@ -167,7 +173,7 @@
                     id: special.id,
                     title: special.title,
                     color: "#ff7a1a",
-                    preview: cards.avatar(special.id, "cg__avatar--shop"),
+                    preview: shut(cards.avatar(special.id, "cg__avatar--shop"), state.icons.includes(special.id)),
                     have: state.icons.includes(special.id),
                     price: special.price,
                 }));
@@ -215,7 +221,7 @@
                     h("p", {}, state.mega.available > 0
                         ? `Tu en as ${state.mega.available} à ouvrir (dans « Paquet du jour »).`
                         : "Il s'ouvre dans « Paquet du jour »."),
-                    confirmable("mega", `Acheter · ${fmt(state.megaPrice)}`, () => buy("mega"), state.megaPrice - state.balance))
+                    confirmable("mega", `Acheter · ${cost(state.megaPrice)}`, () => buy("mega"), state.free ? 0 : state.megaPrice - state.balance))
             );
         };
 
@@ -250,6 +256,7 @@
                                 scroll.scrollTop = 0;
                             },
                         }, label))),
+                ...(state.free ? [h("p", { class: "shop__dev" }, "Mode dev : tout est gratuit pour ce compte.")] : []),
                 h("p", { class: "shop__intro" }, INTRO[tab]),
                 ...(tab === "mega" ? [megaShop()] : tab === "wallpaper" ? wallpapers() : catalogue(tab))
             );

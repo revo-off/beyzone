@@ -1,7 +1,7 @@
 {
   "cardsPerPack": 5,
   "startPacks": 3,
-  "shop": {"megaPrice": 500000, "wallpaperPrice": 1000000, "crop169": ["BG Bey by Evane", "BG Sovereign by Evane"], "specials": [{"id": "1M icone", "title": "Renne by Evane", "price": 1000000, "file": "1M icone.png"}], "wallpapers": ["BG Ari by Nas", "BG Bey by Evane", "BG by Anxem", "BG by Evane", "BG by Mension", "BG by Nas", "BG by TheGate", "BG Pirate by Evane", "BG Sovereign by Evane"]},
+  "shop": {"megaPrice": 500000, "devFree": ["revo"], "wallpaperPrice": 1000000, "crop169": {"BG Bey by Evane": 50, "BG Sovereign by Evane": 100}, "thumbFrames": {"danceMaia": 137, "scubaMaia": 66}, "bannerY": {"Astro&Ari": "0%", "Bicheman&Ari": "calc(30% + 30px)", "AriSovereign": "calc(30% + 50px)", "Sovereign": "calc(30% + 50px)", "BichemanSad": "calc(30% + 30px)", "MyrtilleMort": "63%", "CutieMan": "calc(30% + 30px)", "Jenny": "calc(30% + 30px)", "Mia": "calc(30% + 10px)", "Joshua": "calc(30% + 20px)"}, "specials": [{"id": "1M icone", "title": "Renne by Evane", "price": 1000000, "file": "1M icone.png"}], "wallpapers": ["BG Ari by Nas", "BG Bey by Evane", "BG by Anxem", "BG by Evane", "BG by Mension", "BG by Nas", "BG by TheGate", "BG Pirate by Evane", "BG Sovereign by Evane"]},
   "mega": {"thresholds": [], "every": 5000, "rates": {"shiny": 5, "legendaire": 15, "epic": 30, "commune": 50}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "price": null, "rate": 0.1, "color": "#7fe6ff"},

@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000,"wallpaperPrice":1000000,"crop169":["BG Bey by Evane","BG Sovereign by Evane"],"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png"}],"wallpapers":["BG Ari by Nas","BG Bey by Evane","BG by Anxem","BG by Evane","BG by Mension","BG by Nas","BG by TheGate","BG Pirate by Evane","BG Sovereign by Evane"]},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}],"animated":["67Maia","AbsoluteMaia","Toupiman","abrisMaia","boule2feuMaia","choqueMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","euhMaia","flashMaia","fuckMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mdrrMaia","mdrrrMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","vouvouvouvouMaia"]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":500000,"devFree":["revo"],"wallpaperPrice":1000000,"crop169":{"BG Bey by Evane":50,"BG Sovereign by Evane":100},"thumbFrames":{"danceMaia":137,"scubaMaia":66},"bannerY":{"Astro&Ari":"0%","Bicheman&Ari":"calc(30% + 30px)","AriSovereign":"calc(30% + 50px)","Sovereign":"calc(30% + 50px)","BichemanSad":"calc(30% + 30px)","MyrtilleMort":"63%","CutieMan":"calc(30% + 30px)","Jenny":"calc(30% + 30px)","Mia":"calc(30% + 10px)","Joshua":"calc(30% + 20px)"},"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png"}],"wallpapers":["BG Ari by Nas","BG Bey by Evane","BG by Anxem","BG by Evane","BG by Mension","BG by Nas","BG by TheGate","BG Pirate by Evane","BG Sovereign by Evane"]},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":250000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":75000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":50000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}],"animated":["67Maia","AbsoluteMaia","Toupiman","abrisMaia","boule2feuMaia","choqueMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","euhMaia","flashMaia","fuckMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mdrrMaia","mdrrrMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","vouvouvouvouMaia"]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -324,6 +324,14 @@ language sql immutable set search_path = '' as $$
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
 
+-- DEV ONLY: the players listed in the config "shop" > "devFree" (cards.json) buy
+-- everything in the shop for free, shiny ones included. To remove it for production,
+-- write "devFree": [] in cards.json, run tools/build-cards.py, then supabase/cards.sql.
+create or replace function public.shop_free(cfg jsonb, player uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select coalesce((cfg -> 'shop' -> 'devFree') ? (select p.username from public.profiles p where p.id = player), false);
+$$;
+
 -- Can the player wear it: bought, or a shiny whose card is owned
 create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
 language sql immutable set search_path = '' as $$
@@ -360,7 +368,8 @@ begin
         'wallpaper', content -> 'shop' ->> 'wallpaper',
         'owned', coalesce(content -> 'cards', '{}'::jsonb),
         'mega', public.mega_state(cfg, content, points),
-        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int
+        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int,
+        'free', public.shop_free(cfg, player) -- DEV ONLY: see config "shop" > "devFree"
     );
 end;
 $$;
@@ -376,6 +385,7 @@ declare
     rarity jsonb;
     special jsonb;
     price int;
+    free boolean;
 begin
     if player is null then
         raise exception 'sign in first';
@@ -387,6 +397,7 @@ begin
     select p.data, p.score into content, points from public.profiles p where p.id = player for update;
     select c.config into cfg from public.card_config c;
     content := coalesce(content, '{}'::jsonb);
+    free := public.shop_free(cfg, player); -- DEV ONLY
     if kind = 'mega' then
         price := (cfg -> 'shop' ->> 'megaPrice')::int;
     elsif kind = 'wallpaper' then
@@ -413,13 +424,16 @@ begin
                 raise exception 'no banner for an animated card';
             end if;
             price := (rarity ->> 'price')::int;
-            if price is null then
+            if price is null and not free then
                 raise exception 'not for sale: unlocked by owning the card';
             end if;
         end if;
         if public.shop_owns(cfg, content, kind, item) then
             raise exception 'already owned';
         end if;
+    end if;
+    if free then
+        price := 0; -- DEV ONLY
     end if;
     if public.shop_balance(content, points) < price then
         raise exception 'not enough points';
@@ -486,6 +500,7 @@ revoke all on function public.packs_opened(jsonb) from public, anon, authenticat
 revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
 revoke all on function public.shop_balance(jsonb, int) from public, anon, authenticated;
 revoke all on function public.shop_owns(jsonb, jsonb, text, text) from public, anon, authenticated;
+revoke all on function public.shop_free(jsonb, uuid) from public, anon, authenticated;
 revoke all on function public.shop_state() from public, anon;
 revoke all on function public.shop_buy(text, text) from public, anon;
 revoke all on function public.shop_equip(text, text) from public, anon;

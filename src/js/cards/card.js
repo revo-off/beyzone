@@ -86,6 +86,7 @@
             if (!response.ok) throw new Error(`cards.json : erreur ${response.status}`);
             const config = await response.json();
             specials = new Map((config.shop?.specials ?? []).map((special) => [special.id, special]));
+            bannerY = config.shop?.bannerY ?? {};
             const byId = new Map();
             const collections = config.collections.map(({ name, cards }) => ({
                 name,
@@ -123,6 +124,7 @@
     // picture is in ressources/background (known once load() is done)
     const BACKGROUND = "../ressources/background/";
     let specials = new Map();
+    let bannerY = {};
     const thumbById = (id) =>
         specials.has(id)
             ? `${BACKGROUND}thumbs/${encodeURIComponent(specials.get(id).file.replace(/\.[^.]+$/, ""))}.webp`
@@ -138,7 +140,11 @@
             loading: "lazy",
         });
     // (an address in a custom property is read from the stylesheet that uses it: so a full one)
-    const bannerStyle = (id) => (id ? `--banner:url("${new URL(thumbById(id), document.baseURI).href}")` : null);
+    // --banner-y: where the band of the row cuts the picture (30 % by default, see "bannerY" in cards.json)
+    const bannerStyle = (id) =>
+        id
+            ? `--banner:url("${new URL(thumbById(id), document.baseURI).href}")${bannerY[id] ? `;--banner-y:${bannerY[id]}` : ""}`
+            : null;
 
     // ---------- Card element ----------
     // animated: the GIF (heavy) instead of the still preview. down: back shown.
