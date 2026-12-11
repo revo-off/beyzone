@@ -25,7 +25,7 @@
     const tileSize = 42;
 
     const SOUNDS = "../ressources/sounds/"; // relative to index.html
-    const MUSIC = ["clown.mp3", 0.2]; // plays in the background, in a loop
+    const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
     const VOICE_VOLUME = 0.5;
 
@@ -867,12 +867,12 @@
 
             // ----- the game: title, play, game over -----
             const api = () => window.BEYZONE_DB;
-            // silent: carried off the board by a log, no sound; water: the player fell in the river
+            // silent: carried off the board by a log; water: the player fell in the river (no sound for both)
             const gameOver = async ({ silent = false, water = false } = {}) => {
                 if (state !== "playing") return;
                 state = "over";
                 movesQueue.length = 0;
-                if (!silent) {
+                if (!silent && !water) {
                     sfx.crash();
                     sfx.say();
                 }
