@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore"],"legendaire":["boule2feuMaia","holyMaia","loveMaia"],"epic":["scubaMaia","danceMaia","rageMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":[],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura"],"legendaire":["Astro&Ari","Bicheman&Ari","Myrtille"],"epic":["AriSovereign","Ari"],"tres-rare":["Rewind","Sovereign"],"rare":["AriGun","BichemanSad","MyrtilleMort"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}}]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -69,6 +69,16 @@ $$;
 create or replace function public.packs_opened(content jsonb) returns int
 language sql immutable set search_path = '' as $$
     select coalesce((content ->> 'packs')::int, case when content ? 'pack' then 1 else 0 end);
+$$;
+
+-- Welcome packs: an account that has never opened a pack starts with "startPacks"
+-- packs to open right away (then one a day). The number left is kept in
+-- data.starter.left, written at the first opening: an account from before has none.
+create or replace function public.starter_left(cfg jsonb, content jsonb) returns int
+language sql immutable set search_path = '' as $$
+    select coalesce(
+        (content -> 'starter' ->> 'left')::int,
+        case when public.packs_opened(content) = 0 then coalesce((cfg ->> 'startPacks')::int, 0) else 0 end);
 $$;
 
 -- Adds the cards of the waiting pack to the collection and the score (once)
@@ -193,6 +203,7 @@ begin
     today := coalesce(content -> 'pack' ->> 'day' = public.card_day(), false);
     return jsonb_build_object(
         'mega', public.mega_state(cfg, content, points),
+        'bonus', public.starter_left(cfg, content), -- welcome packs still to open
         'cards', case when today then content -> 'pack' -> 'cards' end,
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
         'score', points,
@@ -212,23 +223,30 @@ declare
     content jsonb;
     cfg jsonb;
     drawn jsonb;
+    waiting int;
 begin
     if player is null then
         raise exception 'sign in first';
     end if;
     -- the row is locked: two clicks at once cannot draw two packs
     select p.data into content from public.profiles p where p.id = player for update;
-    if content -> 'pack' ->> 'day' is distinct from public.card_day() then
+    select c.config into cfg from public.card_config c;
+    waiting := public.starter_left(cfg, content);
+    -- a new pack: the first of the day, or (welcome packs left) the next one once the
+    -- pack in progress is done. Asking again for a pack in progress returns the same cards.
+    if content -> 'pack' ->> 'day' is distinct from public.card_day()
+       or (waiting > 0 and (content -> 'pack' ->> 'claimed')::boolean) then
         perform public.credit_pack(player);
         select p.data into content from public.profiles p where p.id = player;
-        select c.config into cfg from public.card_config c;
         select jsonb_agg(public.draw_card(cfg)) into drawn
         from generate_series(1, (cfg ->> 'cardsPerPack')::int);
         update public.profiles
         set data = jsonb_set(
-            jsonb_set(content, '{pack}', jsonb_build_object(
-                'day', public.card_day(), 'cards', drawn, 'claimed', false)),
-            '{packs}', to_jsonb(public.packs_opened(content) + 1))
+            jsonb_set(
+                jsonb_set(content, '{pack}', jsonb_build_object(
+                    'day', public.card_day(), 'cards', drawn, 'claimed', false)),
+                '{packs}', to_jsonb(public.packs_opened(content) + 1)),
+            '{starter}', jsonb_build_object('left', greatest(waiting - 1, 0)))
         where id = player;
     end if;
     return public.pack_status();
@@ -295,6 +313,7 @@ $$;
 
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
 revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
+revoke all on function public.starter_left(jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.mega_info(jsonb, int) from public, anon, authenticated;
 revoke all on function public.mega_state(jsonb, jsonb, int) from public, anon, authenticated;
 revoke all on function public.draw_mega(jsonb) from public, anon, authenticated;

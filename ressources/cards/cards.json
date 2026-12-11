@@ -1,5 +1,6 @@
 {
   "cardsPerPack": 5,
+  "startPacks": 3,
   "mega": {"thresholds": [], "every": 5000, "rates": {"shiny": 5, "legendaire": 15, "epic": 30, "commune": 50}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "rate": 0.1, "color": "#7fe6ff"},

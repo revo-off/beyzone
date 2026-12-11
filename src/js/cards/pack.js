@@ -159,6 +159,7 @@
         const fmt = (n) => n.toLocaleString("fr-FR");
         let gauge = null; // { mega, score } of the last state
         let busy = false; // a pack is being opened: the Mega button waits
+        let bonus = 0; // welcome packs still to open (an account that never opened a pack has 3)
         const drawFoot = () => {
             if (!gauge || !list?.mega) return foot.replaceChildren();
             const { mega, score } = gauge;
@@ -186,6 +187,7 @@
         };
         const setGauge = (state) => {
             if (state?.mega) gauge = { mega: state.mega, score: state.score };
+            if (state && state.bonus != null) bonus = state.bonus;
             drawFoot();
         };
 
@@ -238,7 +240,12 @@
                 ...[h("div", { class: "cg__rays", "aria-hidden": "true" }), pack,
                     gold && h("p", { class: "cg__say", role: "status", hidden: true })].filter(Boolean)
             );
-            bar.replaceChildren(...[open, gold && button("Retour", () => refresh(), { class: "cg__back" })].filter(Boolean));
+            bar.replaceChildren(...[
+                open,
+                gold && button("Retour", () => refresh(), { class: "cg__back" }),
+                !gold && bonus > 0 &&
+                    h("p", { class: "cg__next" }, `Paquets de bienvenue : ${bonus} à ouvrir`),
+            ].filter(Boolean));
         };
 
         // the golden pack: lets go of the pack of the day on screen
@@ -684,7 +691,14 @@
                     mega
                         ? `Méga Maia-pack : +${total} points ! Score : ${state.score}`
                         : fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
-                mega ? button("Continuer", () => { stopParty(); refresh(); }, { class: "xp-win-btn--default" }) : countdown(state.secondsLeft),
+                mega
+                    ? button("Continuer", () => { stopParty(); refresh(); }, { class: "xp-win-btn--default" })
+                    : state.bonus > 0
+                        // welcome packs: the next one can be opened right away
+                        ? button(`Ouvrir le paquet suivant (${state.bonus} restant${state.bonus > 1 ? "s" : ""})`, () => closedPack(), {
+                              class: "xp-win-btn--default",
+                          })
+                        : countdown(state.secondsLeft),
                 // DEV ONLY (remove in production): revo can open as many packs as wanted
                 // (replaceChildren would write "false" for a missing button: hence the list)
                 ...(cards.me() === "revo" && !mega
