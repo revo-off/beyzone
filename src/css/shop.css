@@ -102,16 +102,6 @@
     background: #2c5fbb;
     border-color: #1f4aa0;
 }
-.shop__dev {
-    margin: .4rem 0 0;
-    padding: .25rem .5rem;
-    font-size: .8rem;
-    font-weight: 700;
-    color: #7a3b00;
-    background: #fff3a8;
-    border: 1px dashed #c98a00;
-    border-radius: .3rem;
-}
 .shop__intro {
     margin: .4rem 0 .75rem;
     font-size: .8rem;

@@ -377,14 +377,6 @@ language sql immutable set search_path = '' as $$
     ) t;
 $$;
 
--- DEV ONLY: the players listed in the config "shop" > "devFree" (cards.json) buy
--- everything in the shop for free, shiny ones included (but not the Mega packs). To remove it for production,
--- write "devFree": [] in cards.json, run tools/build-cards.py, then supabase/cards.sql.
-create or replace function public.shop_free(cfg jsonb, player uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-    select coalesce((cfg -> 'shop' -> 'devFree') ? (select p.username from public.profiles p where p.id = player), false);
-$$;
-
 -- Can the player wear it: bought, or a shiny whose card is owned
 create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
 language sql immutable set search_path = '' as $$
@@ -425,8 +417,7 @@ begin
         'duplicates', public.shop_duplicates(cfg, content),
         'sellRate', (cfg -> 'shop' ->> 'sellRate')::numeric,
         'mega', public.mega_state(cfg, content, points),
-        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int,
-        'free', public.shop_free(cfg, player) -- DEV ONLY: see config "shop" > "devFree"
+        'megaPrice', (cfg -> 'shop' ->> 'megaPrice')::int
     );
 end;
 $$;
@@ -442,7 +433,6 @@ declare
     rarity jsonb;
     special jsonb;
     price int;
-    free boolean;
 begin
     if player is null then
         raise exception 'sign in first';
@@ -454,7 +444,6 @@ begin
     select p.data, p.score into content, points from public.profiles p where p.id = player for update;
     select c.config into cfg from public.card_config c;
     content := coalesce(content, '{}'::jsonb);
-    free := public.shop_free(cfg, player); -- DEV ONLY
     if kind = 'mega' then
         price := (cfg -> 'shop' ->> 'megaPrice')::int;
     elsif kind = 'wallpaper' then
@@ -481,16 +470,13 @@ begin
                 raise exception 'no banner for this card';
             end if;
             price := (rarity ->> 'price')::int;
-            if price is null and not free then
+            if price is null then
                 raise exception 'not for sale: unlocked by owning the card';
             end if;
         end if;
         if public.shop_owns(cfg, content, kind, item) then
             raise exception 'already owned';
         end if;
-    end if;
-    if free and kind <> 'mega' then
-        price := 0; -- DEV ONLY (the Mega packs are always paid)
     end if;
     if public.shop_balance(content, points) < price then
         raise exception 'not enough points';
@@ -598,7 +584,6 @@ revoke all on function public.packs_opened(jsonb) from public, anon, authenticat
 revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
 revoke all on function public.shop_balance(jsonb, int) from public, anon, authenticated;
 revoke all on function public.shop_owns(jsonb, jsonb, text, text) from public, anon, authenticated;
-revoke all on function public.shop_free(jsonb, uuid) from public, anon, authenticated;
 revoke all on function public.cards_net(jsonb) from public, anon, authenticated;
 revoke all on function public.cards_sold(jsonb) from public, anon, authenticated;
 revoke all on function public.shop_duplicates(jsonb, jsonb) from public, anon, authenticated;

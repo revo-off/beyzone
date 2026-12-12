@@ -1,5 +1,5 @@
 // "Classement Maia-squive": players ranked by their best score (the rows x the multiplier), open
-// to everyone. Reads squive_ranking() (see supabase/squive.sql). Same look as the Collection
+// to everyone. Reads squive_ranking() (see supabase/jeux/squive.sql). Same look as the Collection
 // page (css/cards.css): the icon and the banner worn from the shop are shown.
 (() => {
     "use strict";

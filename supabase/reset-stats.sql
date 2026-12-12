@@ -1,27 +1,8 @@
--- RESET the statistics of ONE account (or of ALL of them for the launch): cards,
--- packs opened, welcome packs, score, Maiakart results.
--- Username and password are kept. Cannot be undone: read the check at the end
--- before the commit, and run it in the Supabase SQL Editor.
---
--- HOW TO USE: write the username on the first line of step 2 (between the quotes),
--- or '*' to reset EVERY account. Then run the whole file.
---
--- Removed from the profile: score, and the game keys of "data"
--- (cards = collection, pack = pack of the day, packs = packs opened,
--- kart = Maiakart results, mega = Mega Maia-packs opened, starter = welcome packs,
--- shop = cosmetics bought and points spent, squive = Maia-squive results).
--- Any other key stored in "data" stays. The account starts again with its
--- welcome packs, like a new one.
-
--- 1. What will be erased (optional, run it alone first):
--- select username, score, data from public.profiles order by score desc;
-
--- 2. The reset
 begin;
 
 -- >>> THE ACCOUNT TO RESET: its username, or '*' for everyone <<<
 create temp table reset_target on commit drop as
-select 'NOM_DU_COMPTE'::text as username;
+select '*'::text as username;
 
 -- the account must exist: otherwise nothing is done
 do $$
@@ -54,10 +35,3 @@ where (select username from reset_target) = '*'
    or lower(p.username) = lower((select username from reset_target));
 
 commit;
-
-
--- 3. Also before production: remove the test function of the extra packs
--- (see dev-revo-unlimited-packs.sql, and the "DEV ONLY" blocks of src/js/cards/pack.js):
--- drop function public.dev_open_pack();
--- And the free shop of the dev: write "devFree": [] in "shop" of ressources/cards/cards.json,
--- run python tools/build-cards.py, then supabase/cards.sql.

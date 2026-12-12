@@ -113,8 +113,6 @@
             return node;
         };
 
-        // DEV ONLY: the players of "devFree" (cards.json) buy everything for free
-        const cost = (price) => (state.free ? "gratuit (dev)" : fmt(price));
 
         // A banner is shown as the row of the ranking of the player (same markup, same style)
         const previewRow = (id) => {
@@ -142,7 +140,7 @@
             else if (item.have) action = button("Équiper", () => equip(kind, item.id), { class: "xp-win-btn--default" });
             else if (item.locked) action = h("small", { class: "shop__hint" }, "Trouve la carte shiny pour la débloquer");
             else if (item.price != null) {
-                action = confirmable(`${kind}:${item.id}`, `Acheter · ${cost(item.price)}`, () => buy(kind, item.id), state.free ? 0 : item.price - state.balance);
+                action = confirmable(`${kind}:${item.id}`, `Acheter · ${fmt(item.price)}`, () => buy(kind, item.id), item.price - state.balance);
             }
             return h(
                 "li",
@@ -156,7 +154,7 @@
 
         const cardItem = (kind, card) => {
             const have = state[`${kind}s`].includes(card.id) || (card.secret && (state.owned[card.id] || 0) > 0);
-            const locked = card.secret && !have && !state.free; // a shiny not found: it stays secret
+            const locked = card.secret && !have; // a shiny not found: it stays secret
             const picture = kind === "icon"
                 ? cards.avatar(card.id, "cg__avatar--shop")
                 : previewRow(card.id);
@@ -168,7 +166,7 @@
                 preview,
                 have,
                 locked,
-                price: card.rarity.price ?? (state.free ? 0 : null),
+                price: card.rarity.price ?? null,
             };
         };
 
@@ -194,7 +192,8 @@
                 if (specials.length) sections.push(section("Édition spéciale", "icône exclusive", "#ff7a1a", kind, specials));
             }
             for (const rarity of list.rarities) {
-                const items = all.filter((card) => card.rarity.id === rarity.id).map((card) => cardItem(kind, card));
+                const items = all.filter((card) => card.rarity.id === rarity.id).map((card) => cardItem(kind, card))
+                    .filter((item) => !item.locked); // a shiny not found is not shown: nobody must know they exist
                 if (!items.length) continue;
                 sections.push(section(rarity.label, rarity.price == null ? "débloquée en obtenant la carte" : points(rarity.price),
                     rarity.color, kind, items));
@@ -290,7 +289,6 @@
                                 scroll.scrollTop = 0;
                             },
                         }, label))),
-                ...(state.free ? [h("p", { class: "shop__dev" }, "Mode dev : tout est gratuit pour ce compte.")] : []),
                 h("p", { class: "shop__intro" }, INTRO[tab]),
                 ...(tab === "mega" ? [megaShop(), sellDuplicates()] : tab === "wallpaper" ? wallpapers() : catalogue(tab))
             );

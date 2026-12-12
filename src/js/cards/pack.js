@@ -65,8 +65,6 @@
             stop(sfx.idle);
         };
 
-        let drawWith = "open_pack"; // DEV ONLY: "dev_open_pack" for the extra packs of revo
-
         const stage = h("div", { class: "cg__stage" });
         const bar = h("div", { class: "cg__bar" });
         const sky = h("canvas", { class: "cg__particles", "aria-hidden": "true" });
@@ -276,8 +274,7 @@
             let state;
             try {
                 // the shaking lasts at least this long
-                [state] = await Promise.all([call(gold ? "open_mega_pack" : drawWith), gold ? show.done : wait(calm() ? 0 : 1700)]);
-                drawWith = "open_pack";
+                [state] = await Promise.all([call(gold ? "open_mega_pack" : "open_pack"), gold ? show.done : wait(calm() ? 0 : 1700)]);
             } catch (error) {
                 opening = false;
                 show?.cancel();
@@ -699,15 +696,7 @@
                         ? button(`Ouvrir le paquet suivant (${state.bonus} restant${state.bonus > 1 ? "s" : ""})`, () => closedPack(), {
                               class: "xp-win-btn--default",
                           })
-                        : countdown(state.secondsLeft),
-                // DEV ONLY (remove in production): revo can open as many packs as wanted
-                // (replaceChildren would write "false" for a missing button: hence the list)
-                ...(cards.me() === "revo" && !mega
-                    ? [button("Nouveau paquet (dev)", () => {
-                          drawWith = "dev_open_pack";
-                          closedPack();
-                      })]
-                    : [])
+                        : countdown(state.secondsLeft)
             );
         };
 

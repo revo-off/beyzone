@@ -7,7 +7,7 @@
 // multiplied when the player is hit: x10, then a golden line every 50 rows raises it (x20,
 // x30... up to x100). A Mega pack lies every 100 rows: taking it gives one to open. Energy
 // drinks lie here and there on the grass: taking one stops the time for the vehicles (not the
-// logs). The score and the packs are kept by the database (supabase/squive.sql).
+// logs). The score and the packs are kept by the database (supabase/jeux/squive.sql).
 (() => {
     "use strict";
 

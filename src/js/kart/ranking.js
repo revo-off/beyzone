@@ -1,5 +1,5 @@
 // "Classement Maiakart": players ranked by the best time of a finished race (then by
-// their best score), open to everyone. Reads kart_ranking() (see supabase/kart.sql).
+// their best score), open to everyone. Reads kart_ranking() (see supabase/jeux/kart.sql).
 // Same look as the Collection page (css/cards.css).
 (() => {
     "use strict";
