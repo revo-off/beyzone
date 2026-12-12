@@ -113,21 +113,47 @@
                 "aria-pressed": String(levels[key] === 0),
             }, picture, h("span", { class: "kk__cross", "aria-hidden": "true" }));
             const slider = h("input", {
-                type: "range", min: "0", max: "100", step: "5", "aria-label": `Volume : ${name.toLowerCase()}`,
+                type: "range", min: "0", max: "100", step: "5", class: "kk__slider",
+                "aria-label": `Volume : ${name.toLowerCase()}`,
             });
             slider.value = String(Math.round(levels[key] * 100));
+            // the arrow keys drive the game: the slider does not take them (touch or mouse only)
+            slider.addEventListener("keydown", (event) => {
+                if (event.key.startsWith("Arrow") || ["Home", "End", "PageUp", "PageDown"].includes(event.key)) event.preventDefault();
+            });
+            // the mute button, beside the slider: a tap cuts, another gives the level back
+            let before = levels[key] || 1;
+            const mute = h("button", {
+                type: "button",
+                class: `kk__mute kk__tool--${tone}`,
+                "aria-label": `Couper : ${name.toLowerCase()}`,
+                "aria-pressed": String(levels[key] === 0),
+            }, icon(tone), h("span", { class: "kk__cross", "aria-hidden": "true" }));
+            mute.addEventListener("click", () => {
+                if (levels[key] === 0) set(before);
+                else {
+                    before = levels[key];
+                    set(0);
+                }
+                slider.value = String(Math.round(levels[key] * 100));
+                mute.blur(); // (a space or an enter would press it again)
+            });
             const value = h("output", { class: "kk__percent" }, `${slider.value} %`);
-            const popup = h("div", { class: "kk__vol", hidden: true }, h("span", {}, name), slider, value);
+            const popup = h("div", { class: "kk__vol", hidden: true }, mute, slider, value);
             const wrap = h("div", { class: "kk__voice" }, button, popup);
 
             const set = (level) => {
                 levels[key] = clamp(level);
                 button.setAttribute("aria-pressed", String(levels[key] === 0));
+                mute.setAttribute("aria-pressed", String(levels[key] === 0));
                 value.textContent = `${Math.round(levels[key] * 100)} %`;
                 keep(levels);
                 apply(levels[key]);
             };
-            slider.addEventListener("input", () => set(Number(slider.value) / 100));
+            slider.addEventListener("input", () => {
+                if (levels[key] > 0) before = levels[key];
+                set(Number(slider.value) / 100);
+            });
             const close = () => {
                 popup.hidden = true;
                 button.setAttribute("aria-expanded", "false");

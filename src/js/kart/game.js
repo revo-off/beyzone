@@ -435,7 +435,7 @@
         // ---------- Controls ----------
         const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
         const keyUpdate = (event) => {
-            if (!GAME_KEYS.has(event.code) || event.target.closest?.("input, textarea, select")) return;
+            if (!GAME_KEYS.has(event.code) || event.target.closest?.("input:not(.kk__slider), textarea, select")) return;
             event.preventDefault();
             KEYS[event.code] = event.type === "keydown";
         };

@@ -400,3 +400,36 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* the mute button of a slider: a small one of the same colour */
+.kk__mute {
+    --tone: #ff6fae;
+    position: relative;
+    flex: none;
+    width: 2.3rem;
+    height: 2.3rem;
+    padding: .35rem;
+    background: var(--tone);
+    border: 3px solid #14141c;
+    border-radius: .55rem;
+    box-shadow: inset 0 -.15rem 0 rgba(0, 0, 0, .18), 0 .15rem 0 #14141c;
+    cursor: pointer;
+}
+.kk__mute.kk__tool--music {
+    --tone: #a56bff;
+}
+.kk__mute.kk__tool--effects {
+    --tone: #4fb8ff;
+}
+.kk__mute[aria-pressed="true"] {
+    --tone: #b9b9c6;
+}
+.kk__mute:active {
+    translate: 0 .1rem;
+}
+.kk__mute .kk__cross {
+    inset: .2rem;
+}
+.kk__mute[aria-pressed="true"] .kk__cross {
+    display: block;
+}
