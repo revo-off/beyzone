@@ -387,3 +387,50 @@
         width: min(100%, 65dvh * var(--ratio));
     }
 }
+
+/* ---------- Banque de gif ---------- */
+.gb {
+    height: 100%;
+    overflow-y: auto;
+    padding: .75rem;
+    background: #ece9d8;
+    line-height: 1.3;
+    letter-spacing: normal;
+}
+.gb__count {
+    margin-bottom: .5rem;
+    font-weight: 700;
+}
+.gb__grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: .5rem;
+}
+.gb__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+    padding: .375rem;
+    background: #fff;
+    border: 1px solid #7a96c5;
+}
+.gb__item img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 0 0 / 16px 16px;
+}
+.gb__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .8rem;
+}
+.gb__download {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}

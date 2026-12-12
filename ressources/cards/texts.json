@@ -31,6 +31,10 @@
     "title": "Maia les nerfs à vif",
     "text": "Gare à vous, ça va CHAUFFER !!! AAAAARGH !"
   },
+  "baldMaia": {
+    "title": "Chauve gang !",
+    "text": "La prochaine fois on se moque pas des chauves !!!"
+  },
   "flashMaia": {
     "title": "Flashbang !",
     "text": "Sur CS ça n'a jamais été trop ça... ATTENTION les yeux !!!"
@@ -46,6 +50,10 @@
   "MaiaCanard": {
     "title": "Maia Canard",
     "text": "Coin. Coin... - dessin par Evane <3"
+  },
+  "miroirMaia": {
+    "title": "Miroir, mon beau miroir...",
+    "text": "Miroir, mon beau miroir dis-moi qui est la plus belle ? - Moi évidemment <3"
   },
   "AbsoluteMaia": {
     "title": "Absolute Maia",

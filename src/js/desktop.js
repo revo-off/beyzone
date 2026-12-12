@@ -65,6 +65,7 @@
             children: [
                 { icon: appIcon("gifmaker.ico"), name: "Gif Maker" },
                 { icon: appIcon("gifeffect.ico"), name: "Gif Effect" },
+                { icon: appIcon("bank.ico"), name: "Banque de gif" },
             ],
         },
     ];

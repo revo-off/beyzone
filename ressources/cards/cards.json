@@ -17,8 +17,8 @@
       "cards": {
         "shiny": ["MaiabeyPortrait", "MaiabeyCore"],
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia"],
-        "epic": ["scubaMaia", "danceMaia", "rageMaia"],
-        "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard"],
+        "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia"],
+        "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard", "miroirMaia"],
         "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia"],
         "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia"]
       }
@@ -55,10 +55,12 @@
     "scubaMaia": "Maia/epic/scubaMaia.gif",
     "danceMaia": "Maia/epic/danceMaia.gif",
     "rageMaia": "Maia/epic/rageMaia.gif",
+    "baldMaia": "Maia/epic/baldMaia.gif",
     "flashMaia": "Maia/tres-rare/flashMaia.gif",
     "vouvouvouvouMaia": "Maia/tres-rare/vouvouvouvouMaia.gif",
     "pleurMaia": "Maia/tres-rare/pleurMaia.gif",
     "MaiaCanard": "Maia/tres-rare/MaiaCanard.png",
+    "miroirMaia": "Maia/tres-rare/miroirMaia.gif",
     "AbsoluteMaia": "Maia/rare/AbsoluteMaia.gif",
     "euhMaia": "Maia/rare/euhMaia.gif",
     "67Maia": "Maia/rare/67Maia.gif",
