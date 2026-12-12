@@ -35,13 +35,15 @@
     const VOICE_VOLUME = 0.5; // of the voices
     const VOICE_VOLUMES = { "gpastouché.mp3": 1 }; // a voice louder than the others (1 = the maximum)
 
-    // The trucks: the colour of the truck, of its cab, and the name written on its sides (with its colour)
+    // The trucks: the colour of the truck, of its cab, and its name (written in white on its sides)
     const TRUCKS = [
-        { name: "Mension", color: 0xffd93b, cab: 0xe6b800, text: "#ff7a00" }, // yellow, written in orange
-        { name: "Shyy", color: 0xff8fcd, cab: 0xe84aa9, text: "#b57edc" }, // pink, in mauve
-        { name: "Astra", color: 0x9b59d6, cab: 0x7a3fb0, text: "#2f6bff" }, // purple, in blue
-        { name: "Yomi", color: 0x6fcf6f, cab: 0x3fa84a, text: "#0b5d1e" }, // green, in dark green
-        { name: "Cezpia", color: 0x4a90e2, cab: 0x2f6fc0, text: "#00e5ff" }, // blue, in cyan
+        { name: "Mension", color: 0xffd93b, cab: 0xe6b800 }, // yellow
+        { name: "Shyy", color: 0xff8fcd, cab: 0xe84aa9 }, // pink
+        { name: "Astra", color: 0x9b59d6, cab: 0x7a3fb0 }, // purple
+        { name: "Yomi", color: 0x6fcf6f, cab: 0x3fa84a }, // green
+        { name: "Cezpia", color: 0x4a90e2, cab: 0x2f6fc0 }, // blue
+        { name: "Yoleoic", color: 0xe53935, cab: 0xb71c1c }, // red
+        { name: "Corni", color: 0xff9a1f, cab: 0xe06a00 }, // orange
     ];
 
     const PINKS = [0xff5fb7, 0xff3d9a, 0xe84aa9, 0xff8fcd];
@@ -294,11 +296,7 @@
                         g.font = "bold 84px system-ui, Arial, sans-serif";
                         g.textAlign = "center";
                         g.textBaseline = "middle";
-                        g.lineWidth = 12;
-                        g.lineJoin = "round";
-                        g.strokeStyle = "rgba(255,255,255,.9)";
-                        g.strokeText(spec.name, w / 2, hh / 2 + 4);
-                        g.fillStyle = spec.text;
+                        g.fillStyle = "#ffffff"; // (white, without an outline)
                         g.fillText(spec.name, w / 2, hh / 2 + 4);
                     })
                 );
