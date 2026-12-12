@@ -42,7 +42,7 @@
         hit: [
             "jamaistué.mp3", "gpastouché.mp3", "psy.mp3", "levent.mp3", "conduitesportive.mp3", "pardon.mp3",
             "changement.mp3", "concoursdecirconstances.mp3", "maitreduvehicule.mp3", "letemps.mp3", "jsprouler.mp3",
-            "ilapaniké.mp3", "compliké.mp3", "çapasse.mp3", "bzlavoiture.mp3",
+            "ilapaniké.mp3", "compliké.mp3", "çapasse.mp3", "bzlavoiture.mp3", "enpleinmilieu.mp3",
         ],
     };
 
