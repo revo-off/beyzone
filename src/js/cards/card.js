@@ -87,6 +87,7 @@
             const config = await response.json();
             specials = new Map((config.shop?.specials ?? []).map((special) => [special.id, special]));
             bannerFocus = config.shop?.bannerFocus ?? {};
+            noBanner = new Set(config.shop?.noBanner ?? []);
             bannerRatio = config.shop?.bannerRatio ?? {};
             const byId = new Map();
             const collections = config.collections.map(({ name, cards }) => ({
@@ -127,6 +128,7 @@
     const BACKGROUND = "../ressources/background/";
     let specials = new Map();
     let bannerFocus = {};
+    let noBanner = new Set(); // cards.json "shop" > "noBanner": cards whose banner is not sold
     let bannerRatio = {};
     const thumbById = (id) =>
         specials.has(id)
@@ -284,6 +286,8 @@
         specialOf: (id) => specials.get(id),
         avatar,
         bannerStyle,
+        // does the shop sell a banner of this card? (not a GIF, and not one of "noBanner")
+        hasBanner: (card) => !card.art.toLowerCase().endsWith(".gif") && !noBanner.has(card.id),
         element,
         tilt,
         hoverSound,

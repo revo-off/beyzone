@@ -179,7 +179,7 @@
 
         const catalogue = (kind) => {
             // no banner of a GIF card: its picture is one frame of an animation
-            const all = [...list.byId.values()].filter((card) => kind !== "banner" || !card.art.toLowerCase().endsWith(".gif"));
+            const all = [...list.byId.values()].filter((card) => kind !== "banner" || cards.hasBanner(card));
             const sections = [];
             if (kind === "icon") {
                 // the special icons, outside of the rarities

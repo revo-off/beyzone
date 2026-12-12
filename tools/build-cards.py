@@ -388,7 +388,7 @@ $$;
 -- Can the player wear it: bought, or a shiny whose card is owned
 create or replace function public.shop_owns(cfg jsonb, content jsonb, kind text, item text) returns boolean
 language sql immutable set search_path = '' as $$
-    select not (kind = 'banner' and coalesce((cfg -> 'animated') ? item, false)) -- (no banner of a GIF)
+    select not (kind = 'banner' and coalesce((cfg -> 'nobanner') ? item, false)) -- (no banner of a GIF, or one taken off the shop)
        and (coalesce((content -> 'shop' -> (kind || 's')) ? item, false)
             or (public.card_rarity(cfg, item) ->> 'id' = 'shiny'
                 and coalesce((content -> 'cards' ->> item)::int, 0) > 0));
@@ -477,8 +477,8 @@ begin
             if rarity is null then
                 raise exception 'unknown card';
             end if;
-            if kind = 'banner' and (cfg -> 'animated') ? item then
-                raise exception 'no banner for an animated card';
+            if kind = 'banner' and (cfg -> 'nobanner') ? item then
+                raise exception 'no banner for this card';
             end if;
             price := (rarity ->> 'price')::int;
             if price is null and not free then
@@ -693,7 +693,7 @@ def scan(config):
 LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor."
 
 
-def banners(found):
+def banners(found, skip=()):
     """The pictures of the banners of the shop (ressources/cards/banners/<card>.webp): made
     from the original picture of the card (up to 1000 px wide, never enlarged), the
     thumbnails of 240 px would be pixelated on a row of a ranking. Not for the GIF
@@ -703,7 +703,7 @@ def banners(found):
     wanted = set()
     ratios = {}
     for name, files in found.items():
-        if files[0].suffix.lower() == ".gif":
+        if files[0].suffix.lower() == ".gif" or name in skip:
             continue
         picture = Image.open(files[0]).convert("RGBA")
         picture.thumbnail((1000, 4000))
@@ -818,14 +818,17 @@ def main():
         if old.name not in wanted:
             old.unlink()
 
-    config.setdefault("shop", {})["bannerRatio"] = banners(found)
+    config.setdefault("shop", {})["bannerRatio"] = banners(found, config["shop"].get("noBanner", []))
     textures()
     wallpapers = backgrounds(config)
     (CARDS / "cards.json").write_text(format_json(config), encoding="utf-8")
     # the database only needs the rates, points and card lists
     server = {k: v for k, v in config.items() if k != "art"}
     # the cards made from a GIF (animated): the shop sells no banner of them
-    server["animated"] = sorted(name for name, path in config["art"].items() if path.lower().endswith(".gif"))
+    # (and the ones of "shop" > "noBanner" in cards.json)
+    server["nobanner"] = sorted(
+        {name for name, path in config["art"].items() if path.lower().endswith(".gif")} | set(config["shop"].get("noBanner", []))
+    )
     compact = json.dumps(server, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "supabase").mkdir(exist_ok=True)
     (ROOT / "supabase" / "cards.sql").write_text(SQL.replace("__CONFIG__", compact), encoding="utf-8")
