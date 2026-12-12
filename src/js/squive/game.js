@@ -30,8 +30,7 @@
     const SOUNDS = "../ressources/sounds/"; // relative to index.html
     const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
-    // for a death under a vehicle (a car or a truck): these ones too. Under a car, they join the
-    // voices above; under a truck, one of them comes after "bonk" and "ban"
+    // for a death under a vehicle (a car or a truck): these ones join the voices above
     const VEHICLE_VOICES = ["Censureoui.mp3", "bam.mp3", "çadégage.mp3", "banptndeconla.mp3"];
     const VOICE_VOLUME = 0.5; // of the voices
     const VOICE_VOLUMES = { "gpastouché.mp3": 1 }; // a voice louder than the others (1 = the maximum)
@@ -44,7 +43,6 @@
         { name: "Yomi", color: 0x6fcf6f, cab: 0x3fa84a, text: "#0b5d1e" }, // green, in dark green
         { name: "Cezpia", color: 0x4a90e2, cab: 0x2f6fc0, text: "#00e5ff" }, // blue, in cyan
     ];
-    const BONK = ["bonk.mp3", "ban.mp3"]; // the death under a truck: one, then the other
 
     const PINKS = [0xff5fb7, 0xff3d9a, 0xe84aa9, 0xff8fcd];
     const WIG = ["#2fce4b", "#27b7ff", "#2f5bff", "#ff3a3a", "#ff9a1f", "#7be23a"]; // the clown wig
@@ -126,26 +124,6 @@
         // the music starts with the first game (a tap: the browser lets the sound start)
         playMusic() {
             if (this.music.paused) this.music.play().catch(() => {});
-        }
-        // the death under a truck: "bonk", and right after it "ban"
-        bonkBan() {
-            if (this.muted) return;
-            const [first, second] = BONK.map((name) => {
-                const audio = new Audio(SOUNDS + name);
-                audio.volume = 0.8;
-                return audio;
-            });
-            this.voice?.pause();
-            this.voice = first;
-            // "ban" right after "bonk", then one voice of the vehicles
-            afterEnd(first, () => {
-                if (this.closed) return;
-                this.voice = second;
-                second.muted = this.muted;
-                second.play().catch(() => {});
-                afterEnd(second, () => !this.closed && this.say(VEHICLE_VOICES), 10000);
-            }, 2500);
-            first.play().catch(() => {});
         }
         // a voice at random (never twice in a row), over the other sounds
         say(pool = [...DEATH_VOICES, ...VEHICLE_VOICES]) {
@@ -1130,14 +1108,14 @@
                 playerBox.setFromObject(player.children[0]);
                 for (const { ref } of row.vehicles) {
                     vehicleBox.setFromObject(ref);
-                    if (playerBox.intersectsBox(vehicleBox)) return gameOver({ truck: row.type === "truck" });
+                    if (playerBox.intersectsBox(vehicleBox)) return gameOver();
                 }
             };
 
             // ----- the game: title, play, game over -----
             const api = () => window.BEYZONE_DB;
             // silent: carried off the board by a log; water: the player fell in the river (no sound for both)
-            const gameOver = async ({ silent = false, water = false, truck = false } = {}) => {
+            const gameOver = async ({ silent = false, water = false } = {}) => {
                 if (state !== "playing") return;
                 state = "over";
                 frozenUntil = 0;
@@ -1148,9 +1126,7 @@
                     sinking = { age: 0, from: player.position.z };
                     splash(player.position.x, player.position.y);
                 }
-                if (truck) {
-                    sfx.bonkBan(); // under a truck: bonk, then ban
-                } else if (!silent && !water) {
+                if (!silent && !water) {
                     sfx.crash();
                     sfx.say();
                 }
