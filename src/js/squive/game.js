@@ -31,7 +31,7 @@
     const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
     // for a death under a vehicle (a car or a truck): these ones join the voices above
-    const VEHICLE_VOICES = ["Censureoui.mp3", "bam.mp3", "çadégage.mp3", "banptndeconla.mp3"];
+    const VEHICLE_VOICES = ["Censureoui.mp3", "bam.mp3", "çadégage.mp3", "banptndeconla.mp3", "pasféexprès1.mp3", "pasféexprès2.mp3", "enpleinmilieu.mp3"];
     const VOICE_VOLUME = 0.5; // of the voices
     const VOICE_VOLUMES = { "gpastouché.mp3": 1 }; // a voice louder than the others (1 = the maximum)
 
