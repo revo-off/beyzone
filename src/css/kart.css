@@ -331,3 +331,47 @@
     .blink { animation: none; }
     .kk__hero { transition: none; }
 }
+
+/* ---------- Sound buttons: music and effects, each with its slider ---------- */
+.kk__voice {
+    position: relative;
+}
+.kk__note {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.kk__tool[aria-expanded="true"] {
+    border-color: #ffe14a;
+}
+.kk__vol {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + .45rem);
+    z-index: 3600;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: min(15rem, calc(100vw - 1.5rem));
+    padding: .5rem .7rem;
+    color: #fff;
+    font-size: .8rem;
+    background: rgba(0, 0, 0, .82);
+    border: 2px solid #868686;
+    border-radius: .5rem;
+}
+.kk__vol[hidden] {
+    display: none;
+}
+.kk__vol input {
+    flex: 1;
+    min-width: 0;
+    height: 2rem; /* a big target for a finger */
+    accent-color: #ffe14a;
+    touch-action: pan-y;
+}
+.kk__percent {
+    min-width: 2.6rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

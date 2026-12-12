@@ -77,17 +77,22 @@
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
             this.files = {};
-            this.muted = false;
-            this.destination = null;
+            this.levels = { music: 1, effects: 1 }; // set by the sound buttons (0..1)
+            this.destination = null; // the effects and the voices
+            this.musicBus = null; // the music
             this.ready = false;
             if (!this.ctx) return;
             this.destination = this.ctx.createGain();
             this.destination.connect(this.ctx.destination);
+            this.musicBus = this.ctx.createGain();
+            this.musicBus.connect(this.ctx.destination);
             // the browser lets sound start after a tap or a key press
-            this.volume = navigator.userActivation?.hasBeenActive ? 1 : 0;
+            this.armed = !!navigator.userActivation?.hasBeenActive;
+            this.applyLevels();
             const unlock = () => {
                 this.resume();
-                if (this.volume === 0 && !this.muted) this.volume = 1;
+                this.armed = true;
+                this.applyLevels();
                 removeEventListener("pointerdown", unlock);
                 removeEventListener("keydown", unlock);
             };
@@ -106,30 +111,31 @@
                 const gain = this.ctx.createGain();
                 gain.gain.value = 0.2;
                 source.connect(gain);
-                gain.connect(this.destination);
+                gain.connect(this.musicBus);
                 source.loop = true;
                 source.start(0);
                 this.theme = source;
             });
         }
 
-        get volume() {
-            return this.destination ? this.destination.gain.value : 0;
+        applyLevels() {
+            if (this.destination) this.destination.gain.value = this.armed ? this.levels.effects : 0;
+            if (this.musicBus) this.musicBus.gain.value = this.armed ? this.levels.music : 0;
         }
 
-        set volume(level) {
-            if (this.destination) this.destination.gain.value = level;
+        // the sound buttons: the level (0..1) of the music, of the effects
+        setMusic(level) {
+            this.levels.music = level;
+            this.applyLevels();
+        }
+
+        setEffects(level) {
+            this.levels.effects = level;
+            this.applyLevels();
         }
 
         resume() {
             if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
-        }
-
-        toggleMute() {
-            this.muted = !this.muted; // (a tap just happened: the sound may start)
-            this.volume = this.muted ? 0 : 1;
-            this.resume();
-            return this.muted;
         }
 
         play(key, pitch) {
@@ -296,25 +302,19 @@
         const coin = h("button", { type: "button", class: "kk__coin", onclick: () => insertCoin() }, "Toucher pour jouer");
         const home = h("div", { class: "kk__home" }, h("h2", {}, "Maiakart"), text, saved, coin, highscore);
 
-        // Sound on / off (a red cross over the icon when it is off) and replay
-        const mute = h("button", {
-            type: "button",
-            class: "kk__tool",
-            "aria-label": "Couper le son",
-            "aria-pressed": "false",
-            onclick: () => {
-                const off = audio.toggleMute();
-                mute.setAttribute("aria-pressed", String(off));
-                mute.setAttribute("aria-label", off ? "Remettre le son" : "Couper le son");
-            },
-        }, h("img", { src: `${ICONS}volume.ico`, alt: "", draggable: "false" }), h("span", { class: "kk__cross", "aria-hidden": "true" }));
+        // Sounds: a button (with a slider) for the music, another for the effects; and replay
+        const volume = window.BeyzoneVolume.create({
+            icons: ICONS,
+            onMusic: (level) => audio.setMusic(level),
+            onEffects: (level) => audio.setEffects(level),
+        });
         const replayButton = h("button", {
             type: "button",
             class: "kk__tool",
             "aria-label": "Recommencer la course",
             onclick: () => replay(),
         }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
-        const tools = h("div", { class: "kk__tools" }, mute, replayButton);
+        const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
 
         const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, tools);
 
@@ -362,6 +362,7 @@
         // ---------- State ----------
         const highscores = [];
         const audio = new GameAudio();
+        volume.sync();
         let then = timestamp();
         let penalty = 0; // points lost by touching vehicles
         let hits = 0;
@@ -757,6 +758,7 @@
             observer.disconnect();
             removeEventListener("keydown", keyUpdate);
             removeEventListener("keyup", keyUpdate);
+            volume.destroy();
             audio.close();
             root.remove();
         };

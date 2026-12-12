@@ -100,7 +100,7 @@
         constructor() {
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
-            this.muted = false;
+            this.levels = { music: 1, effects: 1 }; // set by the sound buttons (0..1)
             // the music and the voices are plain audio files
             this.music = new Audio(SOUNDS + MUSIC[0]);
             this.music.loop = true;
@@ -129,21 +129,23 @@
         }
         // a voice at random (never twice in a row), over the other sounds
         say(pool = [...DEATH_VOICES, ...VEHICLE_VOICES]) {
-            if (this.muted) return;
+            if (this.levels.effects === 0) return;
             const others = pool.filter((name) => name !== this.lastVoice);
             this.lastVoice = randomElement(others);
             this.voice?.pause();
             this.voice = new Audio(SOUNDS + encodeURIComponent(this.lastVoice));
-            this.voice.volume = VOICE_VOLUMES[this.lastVoice] ?? VOICE_VOLUME;
+            this.voice.volume = (VOICE_VOLUMES[this.lastVoice] ?? VOICE_VOLUME) * this.levels.effects;
             this.voice.play().catch(() => {});
         }
-        toggleMute() {
-            this.muted = !this.muted;
-            this.music.muted = this.muted;
-            if (this.voice) this.voice.muted = this.muted;
-            if (this.master) this.master.gain.value = this.muted ? 0 : 1;
-            this.resume();
-            return this.muted;
+        // the sound buttons: the level (0..1) of the music, of the effects (sounds and voices)
+        setMusic(level) {
+            this.levels.music = level;
+            this.music.volume = MUSIC[1] * level;
+        }
+        setEffects(level) {
+            this.levels.effects = level;
+            if (this.master) this.master.gain.value = level;
+            if (this.voice) this.voice.volume = Math.min(1, (VOICE_VOLUMES[this.lastVoice] ?? VOICE_VOLUME) * level);
         }
         tone(from, to, seconds, type = "square", volume = 0.1, delay = 0) {
             if (!this.ctx) return;
@@ -554,24 +556,20 @@
         const home = h("div", { class: "kk__home" }, h("h2", {}, "Maia-squive"), text, result, saved, coin);
 
         const sfx = new Sfx();
-        const mute = h("button", {
-            type: "button",
-            class: "kk__tool",
-            "aria-label": "Couper le son",
-            "aria-pressed": "false",
-            onclick: () => {
-                const off = sfx.toggleMute();
-                mute.setAttribute("aria-pressed", String(off));
-                mute.setAttribute("aria-label", off ? "Remettre le son" : "Couper le son");
-            },
-        }, h("img", { src: `${ICONS}volume.ico`, alt: "", draggable: "false" }), h("span", { class: "kk__cross", "aria-hidden": "true" }));
+        // a button (with a slider) for the music, another for the effects
+        const volume = window.BeyzoneVolume.create({
+            icons: ICONS,
+            onMusic: (level) => sfx.setMusic(level),
+            onEffects: (level) => sfx.setEffects(level),
+        });
+        volume.sync();
         const replayButton = h("button", {
             type: "button",
             class: "kk__tool",
             "aria-label": "Recommencer",
             onclick: () => play(),
         }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
-        const tools = h("div", { class: "kk__tools" }, mute, replayButton);
+        const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
         const view = h("div", { class: "kk__view" }, canvas, hud, toast, home, tools);
 
         // The pad: a tap is a step (held, it repeats)
@@ -1256,6 +1254,7 @@
         return () => {
             alive = false;
             dispose();
+            volume.destroy();
             sfx.close();
             root.remove();
         };
