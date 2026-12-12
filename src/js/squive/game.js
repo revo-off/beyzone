@@ -30,7 +30,8 @@
     const SOUNDS = "../ressources/sounds/"; // relative to index.html
     const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
-    const VOICE_VOLUME = 0.5;
+    const VOICE_VOLUME = 0.5; // of the voices
+    const VOICE_VOLUMES = { "gpastouché.mp3": 1 }; // a voice louder than the others (1 = the maximum)
 
     // The trucks: the colour of the truck, of its cab, and the name written on its sides (with its colour)
     const TRUCKS = [
@@ -141,7 +142,7 @@
             this.lastVoice = randomElement(others);
             this.voice?.pause();
             this.voice = new Audio(SOUNDS + encodeURIComponent(this.lastVoice));
-            this.voice.volume = VOICE_VOLUME;
+            this.voice.volume = VOICE_VOLUMES[this.lastVoice] ?? VOICE_VOLUME;
             this.voice.play().catch(() => {});
         }
         toggleMute() {
