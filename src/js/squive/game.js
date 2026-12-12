@@ -30,6 +30,9 @@
     const SOUNDS = "../ressources/sounds/"; // relative to index.html
     const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
+    // for a death under a vehicle (a car or a truck): these ones too. Under a car, they join the
+    // voices above; under a truck, one of them comes after "bonk" and "ban"
+    const VEHICLE_VOICES = ["Censureoui.mp3", "bam.mp3", "çadégage.mp3", "banptndeconla.mp3"];
     const VOICE_VOLUME = 0.5; // of the voices
     const VOICE_VOLUMES = { "gpastouché.mp3": 1 }; // a voice louder than the others (1 = the maximum)
 
@@ -58,6 +61,22 @@
         return node;
     };
     const randomElement = (array) => array[Math.floor(Math.random() * array.length)];
+
+    // Calls fn once when an audio is over: its "ended" event, or (if the browser does not send it)
+    // once its duration has passed, and in any case after `safety` ms
+    const afterEnd = (audio, fn, safety) => {
+        let done = false;
+        const go = () => {
+            if (done) return;
+            done = true;
+            fn();
+        };
+        audio.addEventListener("ended", go);
+        audio.addEventListener("loadedmetadata", () => {
+            if (Number.isFinite(audio.duration)) setTimeout(go, audio.duration * 1000 + 80);
+        });
+        setTimeout(go, safety);
+    };
 
     // three.js is heavy (650 KB): only loaded when the game is opened
     let threePromise = null;
@@ -118,27 +137,20 @@
             });
             this.voice?.pause();
             this.voice = first;
-            // "ban" right after "bonk": when it ends (or, if the browser says nothing, once its
-            // duration is over)
-            let played = false;
-            const next = () => {
-                if (played || this.closed) return;
-                played = true;
+            // "ban" right after "bonk", then one voice of the vehicles
+            afterEnd(first, () => {
+                if (this.closed) return;
                 this.voice = second;
                 second.muted = this.muted;
                 second.play().catch(() => {});
-            };
-            first.addEventListener("ended", next);
-            first.addEventListener("loadedmetadata", () => {
-                if (Number.isFinite(first.duration)) setTimeout(next, first.duration * 1000 + 80);
-            });
-            setTimeout(next, 2500); // (in any case)
+                afterEnd(second, () => !this.closed && this.say(VEHICLE_VOICES), 10000);
+            }, 2500);
             first.play().catch(() => {});
         }
         // a voice at random (never twice in a row), over the other sounds
-        say() {
+        say(pool = [...DEATH_VOICES, ...VEHICLE_VOICES]) {
             if (this.muted) return;
-            const others = DEATH_VOICES.filter((name) => name !== this.lastVoice);
+            const others = pool.filter((name) => name !== this.lastVoice);
             this.lastVoice = randomElement(others);
             this.voice?.pause();
             this.voice = new Audio(SOUNDS + encodeURIComponent(this.lastVoice));
