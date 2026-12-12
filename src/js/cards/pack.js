@@ -568,8 +568,7 @@
             busy = true;
             drawFoot();
             const drawn = drawnOf(state);
-            // the NEW / xN stickers only just after the opening: later, the duplicates sold would look new
-            const tags = fresh ? tagsOf(state, drawn) : drawn.map(() => null);
+            const tags = tagsOf(state, drawn);
             let top = 0;
             let saved = mega ? Promise.resolve(state) : null; // promise of the state once the cards are granted
             let turnedAt = 0;
