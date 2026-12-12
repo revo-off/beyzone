@@ -12,7 +12,6 @@
     "use strict";
 
     const THREE_SRC = "js/vendor/three.min.js"; // relative to index.html (loaded when the game opens)
-    const ICONS = "../ressources/app%20icons/";
     const STEP = 0.2; // seconds of a step
     // the multiplier of the score: x10, then +10 at each golden line (every 50 rows), up to x100
     const GOLD_EVERY = 50;
@@ -558,17 +557,16 @@
         const sfx = new Sfx();
         // a button (with a slider) for the music, another for the effects
         const volume = window.BeyzoneVolume.create({
-            icons: ICONS,
             onMusic: (level) => sfx.setMusic(level),
             onEffects: (level) => sfx.setEffects(level),
         });
         volume.sync();
         const replayButton = h("button", {
             type: "button",
-            class: "kk__tool",
+            class: "kk__tool kk__tool--restart",
             "aria-label": "Recommencer",
             onclick: () => play(),
-        }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
+        }, window.BeyzoneVolume.icon("restart"));
         const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
         const view = h("div", { class: "kk__view" }, canvas, hud, toast, home, tools);
 

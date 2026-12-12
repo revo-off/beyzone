@@ -210,23 +210,52 @@
     display: flex;
     gap: .4rem;
 }
+/* The buttons of the games: chunky pixel-art buttons (a pastel colour, a black outline, a white glint) */
 .kk__tool {
+    --tone: #ff6fae;
     position: relative;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: .4rem;
-    background: rgba(0, 0, 0, .55);
-    border: 2px solid #868686;
-    border-radius: .5rem;
+    width: 2.7rem;
+    height: 2.7rem;
+    padding: .45rem;
+    background: var(--tone);
+    border: 3px solid #14141c;
+    border-radius: .65rem;
+    box-shadow: inset 0 -.2rem 0 rgba(0, 0, 0, .18), 0 .2rem 0 #14141c;
     cursor: pointer;
 }
-.kk__tool:active {
-    background: rgba(85, 85, 106, .8);
+.kk__tool--music {
+    --tone: #a56bff;
 }
-.kk__tool img {
+.kk__tool--effects {
+    --tone: #4fb8ff;
+}
+.kk__tool--restart {
+    --tone: #ff6fae;
+}
+/* the glint, as in the pixel buttons */
+.kk__tool::before {
+    content: "";
+    position: absolute;
+    left: .3rem;
+    top: .22rem;
+    width: .5rem;
+    height: .14rem;
+    background: #fff;
+    box-shadow: .62rem 0 0 #fff;
+    pointer-events: none;
+}
+.kk__tool:active {
+    translate: 0 .15rem;
+    box-shadow: inset 0 -.2rem 0 rgba(0, 0, 0, .18), 0 .05rem 0 #14141c;
+}
+.kk__tool[aria-pressed="true"] {
+    --tone: #b9b9c6; /* a sound that is cut: grey */
+}
+.kk__pixels {
     display: block;
     width: 100%;
     height: 100%;
+    fill: #14141c;
 }
 /* red cross over the sound icon while it is off */
 .kk__cross {
@@ -248,7 +277,7 @@
     height: .17rem;
     background: #e62e13;
     border-radius: .2rem;
-    box-shadow: 0 0 0 1px #fff;
+    box-shadow: 0 0 0 2px #14141c;
     translate: -50% -50%;
     rotate: 45deg;
 }
@@ -336,13 +365,9 @@
 .kk__voice {
     position: relative;
 }
-.kk__note {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
 .kk__tool[aria-expanded="true"] {
-    border-color: #ffe14a;
+    outline: .18rem solid #ffe14a;
+    outline-offset: .12rem;
 }
 .kk__vol {
     position: absolute;

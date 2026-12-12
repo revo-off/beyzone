@@ -7,7 +7,6 @@
     "use strict";
 
     const DIR = "../ressources/kart/"; // relative to index.html
-    const ICONS = "../ressources/app%20icons/";
     const ASSETS = {
         COLOR: {
             TAR: ["#959298", "#9c9a9d"],
@@ -304,16 +303,15 @@
 
         // Sounds: a button (with a slider) for the music, another for the effects; and replay
         const volume = window.BeyzoneVolume.create({
-            icons: ICONS,
             onMusic: (level) => audio.setMusic(level),
             onEffects: (level) => audio.setEffects(level),
         });
         const replayButton = h("button", {
             type: "button",
-            class: "kk__tool",
+            class: "kk__tool kk__tool--restart",
             "aria-label": "Recommencer la course",
             onclick: () => replay(),
-        }, h("img", { src: `${ICONS}replay.ico`, alt: "", draggable: "false" }));
+        }, window.BeyzoneVolume.icon("restart"));
         const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
 
         const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, tools);

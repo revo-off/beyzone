@@ -1,7 +1,7 @@
 // The sound buttons of the games (Maiakart, Maia-squive): one for the music and one for the
 // effects (sounds and voices). A tap opens a slider above the button (a big thumb, made for
 // a finger); at 0 the button gets the red cross. The levels are kept for the next game.
-// Use: const volume = BeyzoneVolume.create({ icons, onMusic: (level) => …, onEffects: (level) => … });
+// Use: const volume = BeyzoneVolume.create({ onMusic: (level) => …, onEffects: (level) => … });
 //      tools.append(...volume.nodes); volume.sync() once the sound of the game exists;
 //      volume.destroy() when the game is closed. level: 0..1
 (() => {
@@ -35,23 +35,79 @@
         return node;
     };
 
-    // a music note, white (the icon of the effects is the speaker of the other apps)
-    const NOTE = '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="#fff" d="M9 3v11.6A3.5 3.5 0 1 0 11 18V7.6l8-1.8V12a3.5 3.5 0 1 0 2 3.2V2z"/></svg>';
-
-    const note = () => {
-        const span = h("span", { class: "kk__note" });
-        span.innerHTML = NOTE;
-        return span;
+    // The icons of the game buttons: pixel art on a grid of 12 x 12 ("X" = a dark pixel)
+    const PIXELS = {
+        music: [
+            "............",
+            "............",
+            "...XXXXXXX..",
+            "...XXXXXXX..",
+            "...XX...XX..",
+            "...XX...XX..",
+            "...XX...XX..",
+            ".XXXX.XXXX..",
+            ".XXXX.XXXX..",
+            "..XX...XX...",
+            "............",
+            "............",
+        ],
+        effects: [
+            "............",
+            "............",
+            ".....X......",
+            "....XX...X..",
+            "XXXXXX....X.",
+            "XXXXXX..X.X.",
+            "XXXXXX..X.X.",
+            "XXXXXX....X.",
+            "....XX...X..",
+            ".....X......",
+            "............",
+            "............",
+        ],
+        restart: [
+            "............",
+            "....XXXXXX..",
+            "..XXX....XX.",
+            ".XX.......XX",
+            ".XX.....XXXX",
+            ".XX......XX.",
+            ".XX.......X.",
+            ".XX.........",
+            "..XXX....XX.",
+            "....XXXXXX..",
+            "............",
+            "............",
+        ],
+    };
+    const SVG = "http://www.w3.org/2000/svg";
+    const icon = (name) => {
+        const svg = document.createElementNS(SVG, "svg");
+        svg.setAttribute("viewBox", "0 0 12 12");
+        svg.setAttribute("class", "kk__pixels");
+        svg.setAttribute("shape-rendering", "crispEdges");
+        svg.setAttribute("aria-hidden", "true");
+        PIXELS[name].forEach((row, y) => {
+            for (const run of row.matchAll(/X+/g)) {
+                const rect = document.createElementNS(SVG, "rect");
+                rect.setAttribute("x", run.index);
+                rect.setAttribute("y", y);
+                rect.setAttribute("width", run[0].length);
+                rect.setAttribute("height", 1);
+                svg.append(rect);
+            }
+        });
+        return svg;
     };
 
-    const create = ({ icons, onMusic, onEffects }) => {
+    const create = ({ onMusic, onEffects }) => {
         const levels = stored();
         const closers = [];
 
-        const part = ({ key, name, picture, apply }) => {
+        const part = ({ key, name, picture, apply, tone }) => {
             const button = h("button", {
                 type: "button",
-                class: "kk__tool",
+                class: `kk__tool kk__tool--${tone}`,
                 "aria-label": name,
                 "aria-expanded": "false",
                 "aria-pressed": String(levels[key] === 0),
@@ -88,12 +144,12 @@
 
         const parts = [
             part({
-                key: "music", name: "Musique", apply: onMusic,
-                picture: note(),
+                key: "music", name: "Musique", apply: onMusic, tone: "music",
+                picture: icon("music"),
             }),
             part({
-                key: "effects", name: "Effets", apply: onEffects,
-                picture: h("img", { src: `${icons}volume.ico`, alt: "", draggable: "false" }),
+                key: "effects", name: "Effets", apply: onEffects, tone: "effects",
+                picture: icon("effects"),
             }),
         ];
         const nodes = parts.map((one) => one.wrap);
@@ -110,5 +166,5 @@
         };
     };
 
-    window.BeyzoneVolume = { create };
+    window.BeyzoneVolume = { create, icon };
 })();
