@@ -568,7 +568,8 @@
             busy = true;
             drawFoot();
             const drawn = drawnOf(state);
-            const tags = tagsOf(state, drawn);
+            // the NEW / xN stickers only just after the opening: later, the duplicates sold would look new
+            const tags = fresh ? tagsOf(state, drawn) : drawn.map(() => null);
             let top = 0;
             let saved = mega ? Promise.resolve(state) : null; // promise of the state once the cards are granted
             let turnedAt = 0;
@@ -668,7 +669,8 @@
             busy = false;
             setGauge(state);
             const drawn = drawnOf(state);
-            const tags = tagsOf(state, drawn);
+            // the NEW / xN stickers only just after the opening: later, the duplicates sold would look new
+            const tags = fresh ? tagsOf(state, drawn) : drawn.map(() => null);
             const total = pointsOf(drawn);
             const hand = h("div", { class: "cg__hand" }, drawn.map((card, i) => {
                 const slot = h(
