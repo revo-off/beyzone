@@ -1021,8 +1021,11 @@
 
                 const startX = stepFrom.x;
                 const startY = stepFrom.y;
-                // the end of a step is on the grid of the tiles
-                let endX = Math.round(startX / tileSize) * tileSize;
+                // A step forward or back ends on the grid of the tiles. A step to the side is exactly one
+                // tile from where it starts (on a moving log the player is between two tiles: a step
+                // to the grid would be shorter on one side than on the other)
+                const side = movesQueue[0] === "left" || movesQueue[0] === "right";
+                let endX = side ? startX : Math.round(startX / tileSize) * tileSize;
                 let endY = startY;
                 if (movesQueue[0] === "left") endX -= tileSize;
                 if (movesQueue[0] === "right") endX += tileSize;
