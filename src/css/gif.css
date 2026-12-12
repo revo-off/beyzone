@@ -429,8 +429,12 @@
     white-space: nowrap;
     font-size: .8rem;
 }
-.gb__download {
+.gb__download,
+.gb__link {
     display: inline-flex;
     align-items: center;
     text-decoration: none;
+}
+.gb__link[hidden] {
+    display: none;
 }
