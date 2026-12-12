@@ -48,6 +48,7 @@ window.BEYZONE_RESOURCES = {
         "scubaMaia.gif",
         "scubaMaia2.gif",
         "souffleCoeurMaia.gif",
+        "tlebestMaia.gif",
         "vouvouvouvouMaia.gif"
     ],
     "overlays": [
