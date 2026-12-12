@@ -30,6 +30,19 @@
     justify-content: flex-start;
     gap: .4rem .8rem;
 }
+/* the time is stopped (an energy drink): an icy look */
+.sq.is-frozen .sq__canvas {
+    filter: saturate(.75) brightness(1.05);
+}
+.sq.is-frozen .kk__view::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: radial-gradient(circle, rgba(140, 215, 255, .12), rgba(90, 180, 255, .38));
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
 /* a message over the scene: a multiplier, a Mega pack */
 .sq__toast {
     position: absolute;

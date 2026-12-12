@@ -5,8 +5,9 @@
 // the cars are pink karts. On the rivers, the logs carry the player (and drown him if he
 // falls in the water or is carried off the board). The score is the number of rows crossed,
 // multiplied when the player is hit: x10, then a golden line every 50 rows raises it (x20,
-// x30... up to x100). A Mega pack lies every 100 rows: taking it gives one to open. All of it
-// is kept by the database (supabase/squive.sql).
+// x30... up to x100). A Mega pack lies every 100 rows: taking it gives one to open. Energy
+// drinks lie here and there on the grass: taking one stops the time for the vehicles (not the
+// logs). The score and the packs are kept by the database (supabase/squive.sql).
 (() => {
     "use strict";
 
@@ -17,6 +18,8 @@
     const GOLD_EVERY = 50;
     const MAX_ROWS_FOR_LINE = 450; // the last golden line (x100)
     const PACK_EVERY = 100; // a Mega pack every 100 rows
+    const CAN_CHANCE = 0.1; // a can of energy drink on 1 grass row in 10
+    const FREEZE_SECONDS = 6; // the time stopped by a can
     const multiplierFor = (rows) => Math.min(10 + 10 * Math.floor(rows / GOLD_EVERY), 100);
 
     const minTileIndex = -8;
@@ -28,6 +31,16 @@
     const MUSIC = ["clown.mp3", 0.1]; // plays in the background, in a loop
     const DEATH_VOICES = ["levent.mp3", "pardon.mp3", "gpastouché.mp3"]; // one of them, at random, when hit
     const VOICE_VOLUME = 0.5;
+
+    // The trucks: the colour of the truck, of its cab, and the name written on its sides (with its colour)
+    const TRUCKS = [
+        { name: "Mension", color: 0xffd93b, cab: 0xe6b800, text: "#ff7a00" }, // yellow, written in orange
+        { name: "Shyy", color: 0xff8fcd, cab: 0xe84aa9, text: "#b57edc" }, // pink, in mauve
+        { name: "Astra", color: 0x9b59d6, cab: 0x7a3fb0, text: "#2f6bff" }, // purple, in blue
+        { name: "Yomi", color: 0x6fcf6f, cab: 0x3fa84a, text: "#0b5d1e" }, // green, in dark green
+        { name: "Cezpia", color: 0x4a90e2, cab: 0x2f6fc0, text: "#00e5ff" }, // blue, in cyan
+    ];
+    const BONK = ["bonk.mp3", "ban.mp3"]; // the death under a truck: one, then the other
 
     const PINKS = [0xff5fb7, 0xff3d9a, 0xe84aa9, 0xff8fcd];
     const WIG = ["#2fce4b", "#27b7ff", "#2f5bff", "#ff3a3a", "#ff9a1f", "#7be23a"]; // the clown wig
@@ -94,6 +107,33 @@
         playMusic() {
             if (this.music.paused) this.music.play().catch(() => {});
         }
+        // the death under a truck: "bonk", and right after it "ban"
+        bonkBan() {
+            if (this.muted) return;
+            const [first, second] = BONK.map((name) => {
+                const audio = new Audio(SOUNDS + name);
+                audio.volume = 0.8;
+                return audio;
+            });
+            this.voice?.pause();
+            this.voice = first;
+            // "ban" right after "bonk": when it ends (or, if the browser says nothing, once its
+            // duration is over)
+            let played = false;
+            const next = () => {
+                if (played || this.closed) return;
+                played = true;
+                this.voice = second;
+                second.muted = this.muted;
+                second.play().catch(() => {});
+            };
+            first.addEventListener("ended", next);
+            first.addEventListener("loadedmetadata", () => {
+                if (Number.isFinite(first.duration)) setTimeout(next, first.duration * 1000 + 80);
+            });
+            setTimeout(next, 2500); // (in any case)
+            first.play().catch(() => {});
+        }
         // a voice at random (never twice in a row), over the other sounds
         say() {
             if (this.muted) return;
@@ -132,6 +172,15 @@
         start() {
             [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.09, "square", 0.09, i * 0.08));
         }
+        // the time stops: a falling whistle, and a tick when it starts again
+        freeze() {
+            this.tone(1500, 110, 0.7, "sine", 0.12);
+            this.tone(750, 90, 0.6, "triangle", 0.09, 0.05);
+        }
+        thaw() {
+            this.tone(500, 500, 0.06, "square", 0.08);
+            this.tone(700, 700, 0.06, "square", 0.08, 0.09);
+        }
         bonus() {
             [659, 880, 1175].forEach((f, i) => this.tone(f, f, 0.1, "square", 0.09, i * 0.07));
         }
@@ -140,6 +189,7 @@
             this.tone(90, 30, 0.6, "square", 0.12, 0.05);
         }
         close() {
+            this.closed = true;
             this.music.pause();
             this.voice?.pause();
             removeEventListener("pointerdown", this.unlock);
@@ -243,12 +293,47 @@
             return kart;
         }
 
-        function Truck(initialTileIndex, direction, color) {
+        // The name of a truck, written on its sides (a texture per truck, kept)
+        const truckNames = new Map();
+        const truckName = (spec) => {
+            if (!truckNames.has(spec.name)) {
+                truckNames.set(
+                    spec.name,
+                    canvasTexture(512, 128, (g, w, hh) => {
+                        g.font = "bold 84px system-ui, Arial, sans-serif";
+                        g.textAlign = "center";
+                        g.textBaseline = "middle";
+                        g.lineWidth = 12;
+                        g.lineJoin = "round";
+                        g.strokeStyle = "rgba(255,255,255,.9)";
+                        g.strokeText(spec.name, w / 2, hh / 2 + 4);
+                        g.fillStyle = spec.text;
+                        g.fillText(spec.name, w / 2, hh / 2 + 4);
+                    })
+                );
+            }
+            return truckNames.get(spec.name);
+        };
+        function Truck(initialTileIndex, direction, spec) {
             const truck = new THREE.Group();
             truck.position.x = initialTileIndex * tileSize;
             if (!direction) truck.rotation.z = Math.PI;
-            truck.add(box(70, 35, 35, 0xf3d9ff, -15, 0, 25));
-            truck.add(box(30, 30, 30, color, 35, 0, 20));
+            truck.add(box(70, 35, 35, spec.color, -15, 0, 25));
+            truck.add(box(30, 30, 30, spec.cab, 35, 0, 20));
+            // the name on both sides of the cargo, readable from each side
+            const name = truckName(spec);
+            [
+                { y: -17.7, rotation: [Math.PI / 2, 0, 0] },
+                { y: 17.7, rotation: [Math.PI / 2, Math.PI, 0] },
+            ].forEach(({ y, rotation }) => {
+                const writing = new THREE.Mesh(
+                    new THREE.PlaneGeometry(62, 15.5),
+                    new THREE.MeshBasicMaterial({ map: name, transparent: true })
+                );
+                writing.rotation.set(...rotation);
+                writing.position.set(-15, y, 26);
+                truck.add(writing);
+            });
             truck.add(box(2, 24, 10, 0xdff4ff, 50.5, 0, 26, false)); // windscreen
             [37, 5, -35].forEach((x) => {
                 const wheel = new THREE.Mesh(new THREE.BoxGeometry(12, 33, 12), lambert(0x333333));
@@ -410,7 +495,45 @@
             return pack;
         }
 
-        return { Player, Kart, Truck, Grass, Road, Tree, Water, Log, GoldRow, MegaPack };
+        // An energy drink to pick up: a blue can with a lightning bolt, that turns
+        const canLabel = canvasTexture(128, 64, (g, w, hh) => {
+            g.fillStyle = "#1e6fff";
+            g.fillRect(0, 0, w, hh);
+            g.fillStyle = "#ffe14a";
+            g.beginPath();
+            g.moveTo(70, 6);
+            g.lineTo(44, 36);
+            g.lineTo(62, 36);
+            g.lineTo(52, 58);
+            g.lineTo(86, 26);
+            g.lineTo(66, 26);
+            g.closePath();
+            g.fill();
+            g.fillStyle = "#ffffff";
+            g.fillRect(0, 0, w, 6);
+            g.fillRect(0, hh - 6, w, 6);
+        });
+        function Can() {
+            const can = new THREE.Group();
+            const inner = new THREE.Group();
+            const silver = () => new THREE.MeshLambertMaterial({ color: 0xe6e9ee, emissive: 0x222a33 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 14, 14), [
+                new THREE.MeshLambertMaterial({ map: canLabel, emissive: 0x0a1a3a }),
+                silver(),
+                silver(),
+            ]);
+            body.rotation.x = Math.PI / 2; // the can stands
+            body.position.z = 8;
+            body.castShadow = true;
+            const tab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 0.8), silver());
+            tab.position.set(0, 0, 15.2);
+            inner.add(body, tab);
+            inner.scale.set(1.6, 1.6, 1.6); // (a bit big, to be seen)
+            can.add(inner);
+            return can;
+        }
+
+        return { Player, Kart, Truck, Grass, Road, Tree, Water, Log, GoldRow, MegaPack, Can };
     }
 
     // ---------- The game ----------
@@ -422,12 +545,15 @@
         const score = h("b", {}, "0");
         const multiplier = h("b", {}, "x10");
         const packs = h("b", {}, "0");
+        const stop = h("b", {}, "0");
+        const stopChip = h("span", { class: "kk__chip kk__chip--lap", "data-label": "STOP", hidden: true }, stop);
         const hud = h(
             "div",
             { class: "kk__hud" },
             h("span", { class: "kk__chip kk__chip--score", "data-label": "SCORE" }, score),
             h("span", { class: "kk__chip kk__chip--lap", "data-label": "MULT" }, multiplier),
-            h("span", { class: "kk__chip kk__chip--time", "data-label": "PACK" }, packs)
+            h("span", { class: "kk__chip kk__chip--time", "data-label": "PACK" }, packs),
+            stopChip
         );
         const toast = h("p", { class: "sq__toast", role: "status", hidden: true });
         const canvas = h("canvas", { class: "sq__canvas", "aria-label": "Maia-squive" });
@@ -503,6 +629,7 @@
         let startedAt = 0;
         let bestRow = 0; // the furthest row reached
         let packsTaken = 0; // the Mega packs picked up in this game
+        let frozenUntil = 0; // the vehicles are stopped until this moment (performance.now)
         const movesQueue = [];
         const position = { currentRow: 0, currentTile: 0 };
         let queueMove = () => {};
@@ -668,7 +795,7 @@
             resize();
 
             // ----- the world -----
-            const generateForest = () => {
+            const generateForest = (rowIndex) => {
                 const occupied = new Set();
                 const trees = Array.from({ length: 4 }, () => {
                     let tileIndex;
@@ -677,7 +804,15 @@
                     occupied.add(tileIndex);
                     return { tileIndex, height: randomElement([20, 45, 60]) };
                 });
-                return { type: "forest", trees };
+                // a can of energy drink, on a free tile (not on the first rows)
+                let can = null;
+                if (rowIndex > 3 && Math.random() < CAN_CHANCE) {
+                    let tileIndex;
+                    do tileIndex = THREE.MathUtils.randInt(minTileIndex, maxTileIndex);
+                    while (occupied.has(tileIndex));
+                    can = { tileIndex, taken: false };
+                }
+                return { type: "forest", trees, can };
             };
             const generateLane = (type, count, margin) => {
                 const direction = randomElement([true, false]);
@@ -688,7 +823,7 @@
                     do initialTileIndex = THREE.MathUtils.randInt(minTileIndex, maxTileIndex);
                     while (occupied.has(initialTileIndex));
                     for (let k = -margin; k <= margin; k++) occupied.add(initialTileIndex + k);
-                    return { initialTileIndex, color: randomElement(PINKS) };
+                    return { initialTileIndex, color: type === "truck" ? randomElement(TRUCKS) : randomElement(PINKS) };
                 });
                 return { type, direction, speed, vehicles };
             };
@@ -719,10 +854,11 @@
                 if (type === "car") return generateLane("car", 3, 1);
                 if (type === "truck") return generateLane("truck", 2, 2);
                 if (type === "water") return generateRiver();
-                return generateForest();
+                return generateForest(rowIndex);
             };
 
             const packRefs = new Set(); // the Mega packs on the map (they turn)
+            const canRefs = new Set(); // the cans on the map (they turn)
             const addRows = () => {
                 const startIndex = metadata.length;
                 const rows = Array.from({ length: 20 }, (_, index) => generateRow(startIndex + index + 1));
@@ -732,6 +868,12 @@
                     if (rowData.type === "forest") {
                         const row = m.Grass(rowIndex);
                         rowData.trees.forEach(({ tileIndex, height }) => row.add(m.Tree(tileIndex, height)));
+                        if (rowData.can) {
+                            rowData.can.ref = m.Can();
+                            rowData.can.ref.position.x = rowData.can.tileIndex * tileSize;
+                            row.add(rowData.can.ref);
+                            canRefs.add(rowData.can.ref);
+                        }
                         map.add(row);
                         return;
                     }
@@ -767,6 +909,7 @@
             const initializeMap = () => {
                 metadata.length = 0;
                 packRefs.clear();
+                canRefs.clear();
                 map.remove(...map.children);
                 for (let rowIndex = 0; rowIndex > -10; rowIndex--) map.add(m.Grass(rowIndex));
                 addRows();
@@ -832,6 +975,15 @@
                 }
                 // a river: a log under the feet, or the water
                 if (row?.type === "water" && !logUnder()) return gameOver({ water: true });
+                // a can of energy drink: the time stops for the vehicles
+                if (row?.type === "forest" && row.can && !row.can.taken && row.can.tileIndex === position.currentTile) {
+                    row.can.taken = true;
+                    row.can.ref.parent?.remove(row.can.ref);
+                    canRefs.delete(row.can.ref);
+                    frozenUntil = performance.now() + FREEZE_SECONDS * 1000;
+                    sfx.freeze();
+                    say("TEMPS ARRÊTÉ !");
+                }
                 // a Mega pack
                 if (row?.type === "gold" && row.pack && !row.pack.taken && row.pack.tileIndex === position.currentTile) {
                     row.pack.taken = true;
@@ -902,9 +1054,20 @@
             };
 
             const clock = new THREE.Clock();
+            let wasFrozen = false;
             const animateVehicles = (delta) => {
+                // a can of energy drink: the cars and the trucks stop, the logs go on
+                const frozen = performance.now() < frozenUntil;
+                if (frozen !== wasFrozen) {
+                    wasFrozen = frozen;
+                    root.classList.toggle("is-frozen", frozen);
+                    stopChip.hidden = !frozen;
+                    if (!frozen && state === "playing") sfx.thaw();
+                }
+                if (frozen) stop.textContent = String(Math.ceil((frozenUntil - performance.now()) / 1000));
                 metadata.forEach((rowData) => {
                     if (!rowData.vehicles) return; // (a forest, a golden line)
+                    if (frozen && rowData.type !== "water") return; // (the logs are not stopped)
                     // the logs go further out than the cars: they do not appear in sight
                     const reach = rowData.type === "water" ? 4 : 2;
                     const beginningOfRow = (minTileIndex - reach) * tileSize;
@@ -922,6 +1085,10 @@
                 packRefs.forEach((pack) => {
                     pack.rotation.z = time * 2;
                     pack.position.z = 6 + Math.sin(time * 3) * 2.5;
+                });
+                canRefs.forEach((can) => {
+                    can.rotation.z = time * 2.4;
+                    can.position.z = 2 + Math.sin(time * 3.4) * 2;
                 });
             };
 
@@ -950,16 +1117,17 @@
                 playerBox.setFromObject(player.children[0]);
                 for (const { ref } of row.vehicles) {
                     vehicleBox.setFromObject(ref);
-                    if (playerBox.intersectsBox(vehicleBox)) return gameOver();
+                    if (playerBox.intersectsBox(vehicleBox)) return gameOver({ truck: row.type === "truck" });
                 }
             };
 
             // ----- the game: title, play, game over -----
             const api = () => window.BEYZONE_DB;
             // silent: carried off the board by a log; water: the player fell in the river (no sound for both)
-            const gameOver = async ({ silent = false, water = false } = {}) => {
+            const gameOver = async ({ silent = false, water = false, truck = false } = {}) => {
                 if (state !== "playing") return;
                 state = "over";
+                frozenUntil = 0;
                 movesQueue.length = 0;
                 moveClock.stop(); // (a step may be in progress)
                 stepFrom = null;
@@ -967,7 +1135,9 @@
                     sinking = { age: 0, from: player.position.z };
                     splash(player.position.x, player.position.y);
                 }
-                if (!silent && !water) {
+                if (truck) {
+                    sfx.bonkBan(); // under a truck: bonk, then ban
+                } else if (!silent && !water) {
                     sfx.crash();
                     sfx.say();
                 }
@@ -1009,6 +1179,7 @@
                 score.textContent = "0";
                 multiplier.textContent = "x10";
                 packs.textContent = "0";
+                frozenUntil = 0;
                 toast.hidden = true;
             };
             play = () => {
