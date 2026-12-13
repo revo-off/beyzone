@@ -171,8 +171,10 @@
         return mask;
     };
 
-    const OUTLINE = 3; // px: reach of the white outline of a cloud
-    const OUTLINE_ALPHA = 0.6; // how white it is, at the very edge
+    const OUTLINE = 4; // px: reach of the white glow around a cloud
+    const OUTLINE_ALPHA = 0.55; // how white it is, at the very edge
+    const CLOUD_FADE = 11; // px: how far the white goes into the picture of the player
+    const CLOUD_ALPHA = 0.92; // how white the edge of the cloud is, inside
 
     const loadScene = async (entry, transparent) => {
         const track = await (await download(`${FOLDER}tracks/${entry.id}.json`)).json();
@@ -246,8 +248,34 @@
                     }
                 }
             }
-            // A light, soft white outline around the cloud (entry.outline in catalog.json)
+            // A dream cloud (entry.outline in catalog.json): the edge of the cloud fades into white,
+            // eating into the picture of the player, and a light glow goes a bit beyond it
             if (entry.outline) {
+                // distance (px) of each pixel of the cloud to its edge: two passes, over the picture
+                const far = 1e4;
+                const dist = new Float32Array(mask.length);
+                for (let n = 0; n < dist.length; n++) dist[n] = mask[n] >= 128 ? far : 0;
+                const relax = (n, m, cost) => {
+                    if (dist[m] + cost < dist[n]) dist[n] = dist[m] + cost;
+                };
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const n = y * width + x;
+                        if (x > 0) relax(n, n - 1, 1);
+                        if (y > 0) relax(n, n - width, 1);
+                        if (x > 0 && y > 0) relax(n, n - width - 1, 1.414);
+                        if (x < width - 1 && y > 0) relax(n, n - width + 1, 1.414);
+                    }
+                }
+                for (let y = height - 1; y >= 0; y--) {
+                    for (let x = width - 1; x >= 0; x--) {
+                        const n = y * width + x;
+                        if (x < width - 1) relax(n, n + 1, 1);
+                        if (y < height - 1) relax(n, n + width, 1);
+                        if (x < width - 1 && y < height - 1) relax(n, n + width + 1, 1.414);
+                        if (x > 0 && y < height - 1) relax(n, n + width - 1, 1.414);
+                    }
+                }
                 const halo = new Float32Array(mask.length);
                 for (let n = 0; n < mask.length; n++) {
                     if (mask[n] < 128) continue;
@@ -264,7 +292,10 @@
                     }
                 }
                 for (let n = 0; n < halo.length; n++) {
-                    const amount = halo[n] * (1 - mask[n] / 255);
+                    const inside = mask[n] / 255;
+                    // white inside: strongest at the edge, gone CLOUD_FADE px further in
+                    const fade = Math.max(0, 1 - dist[n] / CLOUD_FADE);
+                    const amount = Math.min(1, halo[n] * (1 - inside) + CLOUD_ALPHA * fade * fade * inside);
                     if (amount <= 0) continue;
                     const p = n * 4;
                     for (let c = 0; c < 3; c++) out[p + c] += amount * (255 - out[p + c]);
