@@ -200,6 +200,20 @@
                 ? context(original.at(screen.starts[i] + screen.delays[i] / 2)).getImageData(0, 0, width, height).data
                 : pixels[i];
             const out = new Uint8ClampedArray(base);
+            const screenPixels = pixels[i];
+            // The white dots of the bubble (its tail) are not in the GIF without green screen: with the
+            // see-through option they are taken from the green screen one (the content comes over them)
+            if (original) {
+                for (let p = 0; p < out.length; p += 4) {
+                    const white = Math.min(screenPixels[p], screenPixels[p + 1], screenPixels[p + 2]);
+                    if (white > 215 && Math.min(base[p], base[p + 1], base[p + 2]) < white - 40) {
+                        out[p] = screenPixels[p];
+                        out[p + 1] = screenPixels[p + 1];
+                        out[p + 2] = screenPixels[p + 2];
+                        out[p + 3] = 255;
+                    }
+                }
+            }
             const rect = track.frames[i];
             if (!rect) return new ImageData(out, width, height);
 
@@ -213,11 +227,10 @@
             const user = warpCtx.getImageData(0, 0, width, height).data;
 
             const mask = masks[i];
-            const screenPixels = pixels[i];
             for (let n = 0; n < mask.length; n++) {
                 if (!mask[n]) continue;
-                const amount = mask[n] / 255;
                 const p = n * 4;
+                const amount = mask[n] / 255;
                 const alpha = user[p + 3] / 255;
                 for (let c = 0; c < 3; c++) {
                     if (original) {

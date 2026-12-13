@@ -49,14 +49,23 @@
   "gifs/vouvouvouvouMaia.gif": "fde86e7ba9b439868d2fbeceb7c59b059448965a",
   "overlays/rain.gif": "0250e2fd36320c85ad76e8c4350bb9e2cf0e6e6b",
   "editable/boule2feuMaia.gif": "6d7fb82e6b2336ed771f22108ad02f8c22db24de",
+  "editable/cupidonMaia.gif": "89138cccc80cb64b256f8c93cb849190e653f64d",
+  "editable/FCHeartMaia.gif": "1f6aa3384022a274e34de7c2f5d59b02da05a858",
+  "editable/FCMaia.gif": "e7db8464fe7b63be45f351acf83d392b1f3f3d26",
   "editable/gangSignMaia.gif": "ddef48e061a47663f89369e202ee8af1fcb856ab",
   "editable/gsboule2feuMaia.gif": "2d632da41c0821f0ab0a1adb84e8084b53c37ed5",
+  "editable/gscupidonMaia.gif": "68ca6ed1286c893b4f927fb97376c148047bb9a4",
+  "editable/gsFCHeartMaia.gif": "7b0622bbffb0352aa7634de4735e15591c4b304d",
+  "editable/gsFCMaia.gif": "90795136eb7d7c5d93fb0270e0d801214e268e77",
   "editable/gsgangSignMaia.gif": "c71deab9c4d1061e409de001b6e8dfce436052dd",
   "editable/gsreveMaia.gif": "7d880a3670d7c2d14ae3eb7dcd6317efe9d4ac79"
  },
  "entries": {
   "gsboule2feuMaia": "615eed38d4050fb89ad352ca5c8ab9e67666da59",
   "gsgangSignMaia": "dffe02c03a0cef16029e81cf31b8255eba055f31",
-  "gsreveMaia": "6ad8bbfacc556ef852e55d423a2aeca7a059b2cb"
+  "gsreveMaia": "6ad8bbfacc556ef852e55d423a2aeca7a059b2cb",
+  "gsFCHeartMaia": "890db03360253fbd953c31c3408c01d96107a16b",
+  "gsFCMaia": "1ea4e64791c658b7e07576aa204181d042448583",
+  "gscupidonMaia": "78d6b515528d735998283310744f358ea11d6f5f"
  }
 }

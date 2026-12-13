@@ -31,5 +31,38 @@
     "durationMs": 10500,
     "width": 200,
     "height": 200
+  },
+  {
+    "id": "gsFCHeartMaia",
+    "name": "FCHeartMaia",
+    "file": "gsFCHeartMaia.gif",
+    "thumbnail": "gsFCHeartMaia.gif",
+    "transparent": true,
+    "frames": 236,
+    "durationMs": 9830,
+    "width": 200,
+    "height": 200
+  },
+  {
+    "id": "gsFCMaia",
+    "name": "FCMaia",
+    "file": "gsFCMaia.gif",
+    "thumbnail": "gsFCMaia.gif",
+    "transparent": true,
+    "frames": 236,
+    "durationMs": 9830,
+    "width": 200,
+    "height": 200
+  },
+  {
+    "id": "gscupidonMaia",
+    "name": "cupidonMaia",
+    "file": "gscupidonMaia.gif",
+    "thumbnail": "gscupidonMaia.gif",
+    "transparent": true,
+    "frames": 338,
+    "durationMs": 14080,
+    "width": 200,
+    "height": 200
   }
 ]
