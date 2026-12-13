@@ -41,7 +41,8 @@
     "frames": 236,
     "durationMs": 9830,
     "width": 200,
-    "height": 200
+    "height": 200,
+    "outline": true
   },
   {
     "id": "gsFCMaia",
@@ -52,7 +53,8 @@
     "frames": 236,
     "durationMs": 9830,
     "width": 200,
-    "height": 200
+    "height": 200,
+    "outline": true
   },
   {
     "id": "gscupidonMaia",
@@ -63,6 +65,7 @@
     "frames": 338,
     "durationMs": 14080,
     "width": 200,
-    "height": 200
+    "height": 200,
+    "outline": true
   }
 ]

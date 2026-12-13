@@ -171,6 +171,9 @@
         return mask;
     };
 
+    const OUTLINE = 3; // px: reach of the white outline of a cloud
+    const OUTLINE_ALPHA = 0.6; // how white it is, at the very edge
+
     const loadScene = async (entry, transparent) => {
         const track = await (await download(`${FOLDER}tracks/${entry.id}.json`)).json();
         const read = async (file) => decodeGif(await (await download(FOLDER + file)).arrayBuffer());
@@ -241,6 +244,31 @@
                         const colour = user[p + c] * alpha + back * (1 - alpha);
                         out[p + c] = screenPixels[p + c] + amount * (colour - track.key[c]);
                     }
+                }
+            }
+            // A light, soft white outline around the cloud (entry.outline in catalog.json)
+            if (entry.outline) {
+                const halo = new Float32Array(mask.length);
+                for (let n = 0; n < mask.length; n++) {
+                    if (mask[n] < 128) continue;
+                    const x0 = n % width;
+                    const y0 = (n - x0) / width;
+                    for (let dy = -OUTLINE; dy <= OUTLINE; dy++) {
+                        for (let dx = -OUTLINE; dx <= OUTLINE; dx++) {
+                            const x = x0 + dx;
+                            const y = y0 + dy;
+                            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+                            const strength = OUTLINE_ALPHA * (1 - Math.hypot(dx, dy) / (OUTLINE + 1));
+                            if (strength > halo[y * width + x]) halo[y * width + x] = strength;
+                        }
+                    }
+                }
+                for (let n = 0; n < halo.length; n++) {
+                    const amount = halo[n] * (1 - mask[n] / 255);
+                    if (amount <= 0) continue;
+                    const p = n * 4;
+                    for (let c = 0; c < 3; c++) out[p + c] += amount * (255 - out[p + c]);
+                    out[p + 3] = 255;
                 }
             }
             return new ImageData(out, width, height);
