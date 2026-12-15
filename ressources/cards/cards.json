@@ -1,7 +1,7 @@
 {
   "cardsPerPack": 5,
   "startPacks": 3,
-  "shop": {"megaPrice": 100000, "sellRate": 0.1, "wallpaperPrice": 250000, "crop169": {"BG Bey by Evane": 50, "BG Sovereign by Evane": 100}, "noBanner": ["BichemanSad", "MyrtilleMort", "AriGun"], "thumbFrames": {"danceMaia": 137, "scubaMaia": 66, "baldMaia": 78, "holyMaia": 62, "pouceMaia": 20, "fuckMaia": 5, "cupidonMaia": 148}, "bannerFocus": {"Zaira & Ari": [0.5, 0.5], "Ari by 4": [0.37, 0.37], "AriAura": [0.285, 0.285], "Astro&Ari": [0.14, 0.14], "Myrtille": [0.12, 0.12], "Ari": [0.235, 0.235], "MaiaCanard": [0.425, 0.425], "Sovereign": [0.17, 0.17], "AriGun": [0.44, 0.44], "Jenny": [0.21, 0.21], "Vadim": [0.34, 0.34], "Zaira": [0.26, 0.26], "Joshua": [0.215, 0.215], "Bicheman&Ari": [0.262, 0.262], "AriSovereign": [0.233, 0.233], "BichemanSad": [0.269, 0.269], "MyrtilleMort": [0.616, 0.616], "CutieMan": [0.265, 0.265], "Mia": [0.302, 0.302]}, "specials": [{"id": "1M icone", "title": "Renne by Evane", "price": 1000000, "file": "1M icone.png"}], "wallpapers": ["BG Ari Gun by Evane", "BG Bey by Evane", "BG by Evane", "BG Lune by Evane", "BG Sovereign by Evane"], "bannerRatio": {"MaiabeyPortrait": 1.333, "MaiabeyCore": 1.0, "MaiaCanard": 0.926, "AriAura": 1.645, "Ari by 4": 1.191, "Astro&Ari": 1.222, "Bicheman&Ari": 1.243, "Myrtille": 1.5, "Bicheman Auramaxing": 2.0909, "Zaira & Ari": 1.695, "AriSovereign": 1.4493, "Ari": 1.25, "Rewind": 1.611, "Sovereign": 0.727, "ToTheMoon": 1.4, "Ari Moonshine": 2.0305, "Jenny Moonshine": 1.6678, "Perseus One": 1.6279, "Renji Moonshine": 1.722, "Zaira Moonshine": 2.0833, "CutieMan": 1.3532, "Jenny": 2.097, "Mia": 1.2791, "Vadim": 1.058, "Zaira": 1.3043, "Joshua": 1.5072, "Blanche Aura": 1.104, "Planche": 1.078}},
+  "shop": {"megaPrice": 100000, "sellRate": 0.1, "wallpaperPrice": 250000, "crop169": {"BG Bey by Evane": 50, "BG Sovereign by Evane": 100}, "noBanner": ["BichemanSad", "MyrtilleMort", "AriGun", "mafiabey"], "thumbFrames": {"danceMaia": 137, "scubaMaia": 66, "baldMaia": 78, "holyMaia": 62, "pouceMaia": 20, "fuckMaia": 5, "cupidonMaia": 148}, "bannerFocus": {"Zaira & Ari": [0.5, 0.5], "Ari by 4": [0.37, 0.37], "AriAura": [0.285, 0.285], "Astro&Ari": [0.14, 0.14], "Myrtille": [0.12, 0.12], "Ari": [0.235, 0.235], "MaiaCanard": [0.425, 0.425], "Sovereign": [0.17, 0.17], "AriGun": [0.44, 0.44], "Jenny": [0.21, 0.21], "Vadim": [0.34, 0.34], "Zaira": [0.26, 0.26], "Joshua": [0.215, 0.215], "Bicheman&Ari": [0.262, 0.262], "AriSovereign": [0.233, 0.233], "BichemanSad": [0.269, 0.269], "MyrtilleMort": [0.616, 0.616], "CutieMan": [0.265, 0.265], "Mia": [0.302, 0.302]}, "specials": [{"id": "1M icone", "title": "Renne by Evane", "price": 1000000, "file": "1M icone.png"}], "wallpapers": ["BG Ari Gun by Evane", "BG Bey by Evane", "BG by Evane", "BG Lune by Evane", "BG Sovereign by Evane"], "bannerRatio": {"MaiabeyPortrait": 1.333, "MaiabeyCore": 1.0, "MaiaCanard": 0.926, "AriAura": 1.645, "Ari by 4": 1.191, "Astro&Ari": 1.222, "Bicheman&Ari": 1.243, "Myrtille": 1.5, "Bicheman Auramaxing": 2.0909, "Zaira & Ari": 1.695, "AriSovereign": 1.4493, "Ari": 1.25, "Rewind": 1.611, "Sovereign": 0.727, "ToTheMoon": 1.4, "Ari Moonshine": 2.0305, "Jenny Moonshine": 1.6678, "Perseus One": 1.6279, "Renji Moonshine": 1.722, "Zaira Moonshine": 2.0833, "CutieMan": 1.3532, "Jenny": 2.097, "Mia": 1.2791, "Vadim": 1.058, "Zaira": 1.3043, "Joshua": 1.5072, "Blanche Aura": 1.104, "Planche": 1.078}},
   "mega": {"thresholds": [], "every": 5000, "rates": {"shiny": 5, "legendaire": 15, "epic": 30, "commune": 50}},
   "rarities": [
     {"id": "shiny", "label": "Shiny", "points": 2000, "price": null, "rate": 0.1, "color": "#7fe6ff"},
@@ -17,7 +17,7 @@
       "cards": {
         "shiny": ["MaiabeyPortrait", "MaiabeyCore"],
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia"],
-        "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia"],
+        "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia", "mafiabey"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard", "miroirMaia", "cupidonMaia"],
         "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia"],
         "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia", "FCMaia"]
@@ -67,6 +67,7 @@
     "danceMaia": "Maia/epic/danceMaia.gif",
     "rageMaia": "Maia/epic/rageMaia.gif",
     "baldMaia": "Maia/epic/baldMaia.gif",
+    "mafiabey": "Maia/epic/mafiabey.png",
     "flashMaia": "Maia/tres-rare/flashMaia.gif",
     "vouvouvouvouMaia": "Maia/tres-rare/vouvouvouvouMaia.gif",
     "pleurMaia": "Maia/tres-rare/pleurMaia.gif",
