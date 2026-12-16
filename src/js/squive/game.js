@@ -908,6 +908,7 @@
                 clearEffects();
                 position.currentRow = 0;
                 position.currentTile = 0;
+                riding = null;
                 bestRow = 0;
                 packsTaken = 0;
                 stepFrom = null;
@@ -941,10 +942,29 @@
                 if (!valid || movesQueue.length >= 3) return;
                 movesQueue.push(direction);
             };
+            // The log under the player is a grid: its cells (2 or 3 tiles) are where he can stand. On a
+            // log he is kept on a cell (the log carries him), and a step to the side is one cell, to
+            // the left as to the right
+            let riding = null; // { log, offset }: the log he is on, and the cell (px from the middle of the log)
+            const snapToLog = (log) => {
+                const cells = Array.from({ length: log.tiles }, (_, k) => (k - (log.tiles - 1) / 2) * tileSize);
+                const from = player.position.x - log.ref.position.x;
+                const offset = cells.reduce((best, cell) => (Math.abs(cell - from) < Math.abs(best - from) ? cell : best));
+                riding = { log, offset };
+                player.position.x = log.ref.position.x + offset;
+            };
             const stepCompleted = () => {
                 const direction = movesQueue.shift();
                 if (direction === "forward") position.currentRow += 1;
                 if (direction === "backward") position.currentRow -= 1;
+                // on a river: he lands on a cell of the log (or in the water); elsewhere he is not on a log
+                if (metadata[position.currentRow - 1]?.type === "water") {
+                    const log = logUnder();
+                    if (log) snapToLog(log);
+                    else riding = null;
+                } else {
+                    riding = null;
+                }
                 position.currentTile = Math.round(player.position.x / tileSize); // (the player can be on a log)
                 if (position.currentRow > metadata.length - 10) addRows();
                 const before = multiplierFor(bestRow);
@@ -1009,6 +1029,7 @@
                 if (!moveClock.running || !stepFrom) {
                     moveClock.start();
                     stepFrom = { x: player.position.x, y: position.currentRow * tileSize };
+                    stepFrom.onLog = riding && metadata[position.currentRow - 1]?.type === "water" ? riding : null;
                     sfx.hop();
                 }
                 const progress = Math.min(1, moveClock.getElapsedTime() / STEP);
@@ -1025,7 +1046,14 @@
                 if (movesQueue[0] === "right") endX += tileSize;
                 if (movesQueue[0] === "forward") endY += tileSize;
                 if (movesQueue[0] === "backward") endY -= tileSize;
-                player.position.x = THREE.MathUtils.lerp(startX, endX, progress);
+                if (side && stepFrom.onLog) {
+                    // on a log: one cell to the side, counted from the log (which moves)
+                    const { log, offset } = stepFrom.onLog;
+                    const to = offset + (movesQueue[0] === "left" ? -tileSize : tileSize);
+                    player.position.x = log.ref.position.x + THREE.MathUtils.lerp(offset, to, progress);
+                } else {
+                    player.position.x = THREE.MathUtils.lerp(startX, endX, progress);
+                }
                 player.position.y = THREE.MathUtils.lerp(startY, endY, progress);
                 player.children[0].position.z = Math.sin(progress * Math.PI) * 8;
 
@@ -1091,7 +1119,8 @@
                 if (!onWater) return;
                 const log = logUnder();
                 if (!log) return gameOver({ water: true });
-                player.position.x += row.speed * (row.direction ? 1 : -1) * delta;
+                if (riding?.log === log) player.position.x = log.ref.position.x + riding.offset; // (his cell)
+                else snapToLog(log);
                 position.currentTile = Math.round(player.position.x / tileSize);
                 const limit = (maxTileIndex + 1) * tileSize + 6;
                 if (Math.abs(player.position.x) > limit) gameOver({ silent: true });
