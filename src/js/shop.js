@@ -132,13 +132,14 @@
             unlocked ? picture : h("span", { class: "shop__shut", title: "Pas encore débloqué" }, picture);
 
         // ---------- A cosmetic ----------
-        // item: { id, title, color, preview (node), have, locked, price }
+        // item: { id, title, color, preview (node), have, locked, needCard, price }
         const tile = (kind, item) => {
             const isWorn = state[kind] === item.id;
             let action;
             if (isWorn) action = button("Retirer", () => equip(kind, null));
             else if (item.have) action = button("Équiper", () => equip(kind, item.id), { class: "xp-win-btn--default" });
             else if (item.locked) action = h("small", { class: "shop__hint" }, "Trouve la carte shiny pour la débloquer");
+            else if (item.needCard) action = h("small", { class: "shop__hint" }, "Obtiens la carte pour l'acheter");
             else if (item.price != null) {
                 action = confirmable(`${kind}:${item.id}`, `Acheter · ${fmt(item.price)}`, () => buy(kind, item.id), item.price - state.balance);
             }
@@ -158,7 +159,9 @@
             const picture = kind === "icon"
                 ? cards.avatar(card.id, "cg__avatar--shop")
                 : previewRow(card.id);
-            const preview = shut(picture, have);
+            // the icon and the banner of a card are seen (and sold) once the card is owned
+            const unlocked = have || (state.owned[card.id] || 0) > 0;
+            const preview = shut(picture, unlocked);
             return {
                 id: card.id,
                 title: locked ? "Shiny ?" : card.title,
@@ -166,6 +169,7 @@
                 preview,
                 have,
                 locked,
+                needCard: !unlocked,
                 price: card.rarity.price ?? null,
             };
         };

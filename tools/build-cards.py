@@ -473,6 +473,10 @@ begin
             if price is null then
                 raise exception 'not for sale: unlocked by owning the card';
             end if;
+            -- the icon and the banner of a card are sold once the card is owned
+            if coalesce((public.cards_net(content) ->> item)::int, 0) = 0 then
+                raise exception 'card not unlocked';
+            end if;
         end if;
         if public.shop_owns(cfg, content, kind, item) then
             raise exception 'already owned';
