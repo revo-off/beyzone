@@ -67,5 +67,16 @@
     "width": 200,
     "height": 200,
     "outline": true
+  },
+  {
+    "id": "gscommentçaMaia",
+    "name": "commentçaMaia",
+    "file": "gscommentçaMaia.gif",
+    "thumbnail": "gscommentçaMaia.gif",
+    "transparent": true,
+    "frames": 86,
+    "durationMs": 3580,
+    "width": 200,
+    "height": 200
   }
 ]

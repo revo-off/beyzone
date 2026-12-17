@@ -14,6 +14,7 @@
   "gifs/baldMaia.gif": "2f4d040f1a0fcc23d319fd4f596388ddc95142cc",
   "gifs/boule2feuMaia.gif": "6d7fb82e6b2336ed771f22108ad02f8c22db24de",
   "gifs/choqueMaia.gif": "0de2f5c726d6d82eec3e5cfc20b7efc269e7732a",
+  "gifs/comment\u00e7aMaia.gif": "50ac24335ed61b9952741dbafe82a22416000ed8",
   "gifs/cupidonMaia.gif": "89138cccc80cb64b256f8c93cb849190e653f64d",
   "gifs/danceMaia.gif": "06d3e8155e5554bdb7ee5c3e36bc5a81794f9429",
   "gifs/dinguerieMaia.gif": "30f37070157874dcecc904bd6f1b408d38150936",
@@ -49,11 +50,13 @@
   "gifs/vouvouvouvouMaia.gif": "fde86e7ba9b439868d2fbeceb7c59b059448965a",
   "overlays/rain.gif": "0250e2fd36320c85ad76e8c4350bb9e2cf0e6e6b",
   "editable/boule2feuMaia.gif": "6d7fb82e6b2336ed771f22108ad02f8c22db24de",
+  "editable/comment\u00e7aMaia.gif": "74eab906dab6d5f949d170e19619fd6d70b71618",
   "editable/cupidonMaia.gif": "89138cccc80cb64b256f8c93cb849190e653f64d",
   "editable/FCHeartMaia.gif": "1f6aa3384022a274e34de7c2f5d59b02da05a858",
   "editable/FCMaia.gif": "e7db8464fe7b63be45f351acf83d392b1f3f3d26",
   "editable/gangSignMaia.gif": "ddef48e061a47663f89369e202ee8af1fcb856ab",
   "editable/gsboule2feuMaia.gif": "2d632da41c0821f0ab0a1adb84e8084b53c37ed5",
+  "editable/gscomment\u00e7aMaia.gif": "f8c6890eb1e1d7bb19808b720fd953b35c7fef67",
   "editable/gscupidonMaia.gif": "68ca6ed1286c893b4f927fb97376c148047bb9a4",
   "editable/gsFCHeartMaia.gif": "7b0622bbffb0352aa7634de4735e15591c4b304d",
   "editable/gsFCMaia.gif": "90795136eb7d7c5d93fb0270e0d801214e268e77",
@@ -66,6 +69,7 @@
   "gsreveMaia": "6ad8bbfacc556ef852e55d423a2aeca7a059b2cb",
   "gsFCHeartMaia": "3f4881dafe8c080c8ba38057bad6958cbfa2a067",
   "gsFCMaia": "94872e0bd832bb9b026f2ec23e623be671c067d3",
-  "gscupidonMaia": "8f17ebc88bc53eb99a721974daf8d3dedf6c1f1b"
+  "gscupidonMaia": "8f17ebc88bc53eb99a721974daf8d3dedf6c1f1b",
+  "gscomment\u00e7aMaia": "f04113628910172d11a29ae942d909b1b55c9e41"
  }
 }

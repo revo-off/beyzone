@@ -19,7 +19,7 @@
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia"],
         "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia", "mafiabey"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard", "miroirMaia", "cupidonMaia"],
-        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia"],
+        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia", "commentçaMaia"],
         "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia", "FCMaia"]
       }
     },
@@ -82,6 +82,7 @@
     "dodoMaia": "Maia/rare/dodoMaia.gif",
     "abrisMaia": "Maia/rare/abrisMaia.gif",
     "FCHeartMaia": "Maia/rare/FCHeartMaia.gif",
+    "commentçaMaia": "Maia/rare/commentçaMaia.gif",
     "pioupiouMaia": "Maia/commune/pioupiouMaia.gif",
     "peurMaia": "Maia/commune/peurMaia.gif",
     "oupsiMaia": "Maia/commune/oupsiMaia.gif",
