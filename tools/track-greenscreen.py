@@ -100,6 +100,60 @@ def convex_hull(points):
     return np.array(half(pts) + half(reversed(pts)), float)
 
 
+def median_filter(values, size):
+    """Median of each value and its neighbours (size odd), the ends repeated."""
+    half = size // 2
+    padded = np.concatenate([np.repeat(values[:1], half, 0), values, np.repeat(values[-1:], half, 0)])
+    return np.stack([np.median(padded[i:i + size], 0) for i in range(len(values))])
+
+
+def gauss_filter(values, sigma):
+    """Gaussian smoothing of a series (one row per frame), the ends repeated."""
+    half = int(math.ceil(sigma * 3))
+    kernel = np.exp(-0.5 * (np.arange(-half, half + 1) / sigma) ** 2)
+    kernel /= kernel.sum()
+    padded = np.concatenate([np.repeat(values[:1], half, 0), values, np.repeat(values[-1:], half, 0)])
+    return np.stack([(padded[i:i + len(kernel)] * kernel[:, None]).sum(0) for i in range(len(values))])
+
+
+def steady(rects, points, ref_w, ref_h):
+    """Makes the zone steady. Fitting the smallest rectangle on each frame alone makes it shake, and
+    turn suddenly when the zone is a round shape (any angle fits almost as well). So: the angle is
+    smoothed over the frames (a median to drop the jumps, then a soft average), each rectangle is
+    fitted again with that angle, then its centre and size are smoothed too.
+    rects: one [cx, cy, w, h, angle] per frame (None = no zone). points: the green pixels of the
+    frames whose zone is entirely in the picture (None otherwise)."""
+    out = list(rects)
+    i = 0
+    while i < len(out):
+        if out[i] is None:
+            i += 1
+            continue
+        j = i
+        while j < len(out) and out[j] is not None:
+            j += 1
+        run = list(range(i, j))  # the frames i..j-1 have a zone
+        if len(run) >= 3:
+            angles = np.array([[out[k][4]] for k in run])
+            angles = gauss_filter(median_filter(angles, 7), 2.5)
+            fitted = []
+            for n, k in enumerate(run):
+                angle = float(angles[n][0])
+                cx, cy, w, h, _ = out[k]
+                if points[k] is not None:
+                    r = rotate(corners(points[k]), angle)
+                    low, high = r.min(0), r.max(0)
+                    cx, cy = unrotate(*((low + high) / 2), angle)
+                    scale = max((high[0] - low[0]) / ref_w, (high[1] - low[1]) / ref_h)
+                    w, h = ref_w * scale, ref_h * scale
+                fitted.append([cx, cy, w, h])
+            soft = gauss_filter(median_filter(np.array(fitted), 3), 1.3)
+            for n, k in enumerate(run):
+                out[k] = [*map(float, soft[n]), float(angles[n][0])]
+        i = j
+    return out
+
+
 def track(entry):
     gif = Image.open(FOLDER / entry["file"])
     width, height = gif.size
@@ -132,8 +186,10 @@ def track(entry):
 
     # 3. one rectangle per frame, always with the reference proportions
     rects, previous = [], None
+    whole = []  # the green pixels of the frames whose zone is entirely in the picture
     for i, points in enumerate(found):
         rect = None
+        whole.append(points if points is not None and not any(clipped(points)) else None)
         if points is None:
             # fading out: still faintly green where it was just before
             if previous and i < stop:
@@ -170,6 +226,9 @@ def track(entry):
                 rect = [cx, cy, size[0], size[1], angle]
         rects.append(rect)
         previous = rect or previous
+
+    # 3b. steady zone (no shaking, no sudden turns)
+    rects = steady(rects, whole, ref_w, ref_h)
 
     # 4. outline of the zone, for the drawing canvas of the app
     hull = rotate(convex_hull(corners(found[ref])), ref_rect[4])
