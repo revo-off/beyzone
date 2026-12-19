@@ -158,8 +158,7 @@
                 historyNode,
                 chipsNode,
                 board,
-                h("div", { class: "rl__actions" }, undoButton, clearButton, spinButton),
-                h("p", { class: "rl__rules" }, "Rouge ou noir : mise ×2 · Un numéro (le 0 vert compris) : mise ×36"))
+                h("div", { class: "rl__actions" }, undoButton, clearButton, spinButton))
         );
         const root = h("div", { class: "cg rl" }, message, scroll);
         container.append(root);
@@ -194,7 +193,7 @@
                     class: `rl__chip rl__chip--free${custom ? " is-on" : ""}`,
                     onclick: () => { custom = true; drawChips(); freeInput.focus({ preventScroll: true }); },
                 }, "Libre"),
-                custom && freeInput
+                ...(custom ? [freeInput] : [])
             );
             for (const node of chipsNode.children) node.disabled = spinning;
         };

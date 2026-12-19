@@ -103,8 +103,7 @@
                     h("div", { class: "jk__seat" }, h("span", { class: "jk__who" }, "Croupier", dealerTotal), dealerCards),
                     result,
                     h("div", { class: "jk__seat" }, h("span", { class: "jk__who" }, "Toi", playerTotal), playerCards)),
-                chipsNode, betActions, playActions,
-                h("p", { class: "rl__rules" }, "Blackjack : mise ×2,5 · Victoire : mise ×2 · Le croupier reste à 17")));
+                chipsNode, betActions, playActions));
         const root = h("div", { class: "cg rl jk" }, message, scroll);
         container.append(root);
 
@@ -127,8 +126,7 @@
                     class: `rl__chip rl__chip--free${custom ? " is-on" : ""}`,
                     onclick: () => { custom = true; drawChips(); freeInput.focus({ preventScroll: true }); },
                 }, "Libre"),
-                custom && freeInput,
-                custom && h("button", { type: "button", class: "xp-win-btn", onclick: () => add(free) }, "Miser")
+                ...(custom ? [freeInput, h("button", { type: "button", class: "xp-win-btn", onclick: () => add(free) }, "Miser")] : [])
             );
             lock();
         };

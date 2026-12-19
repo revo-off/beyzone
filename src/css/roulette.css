@@ -34,16 +34,18 @@
     background: rgba(0, 0, 0, .35);
     border: 1px solid #d4af37;
     border-radius: .4rem;
-    font-size: .8rem;
+    font-size: 1.05rem;
     min-width: 0;
 }
 .rl__wallet strong {
-    font-size: 1.15rem;
+    font-size: 1.7rem;
+    line-height: 1.2;
     color: #ffe27a;
 }
 .rl__wallet--right {
     align-items: flex-end;
 }
+.rl__net { font-size: .95rem; }
 .rl__net[data-sign="up"] { color: #8dff9a; }
 .rl__net[data-sign="down"] { color: #ff9a9a; }
 
