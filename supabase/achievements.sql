@@ -13,8 +13,8 @@
 create or replace function public.ach_levels(family text) returns int[]
 language sql immutable set search_path = '' as $$
     select case family
-        when 'packs' then array[10, 50, 100, 1000, 5000, 10000]
-        when 'megas' then array[1, 5, 10, 100, 500, 1000]
+        when 'packs' then array[10, 50, 100, 500, 1000, 5000]
+        when 'megas' then array[1, 5, 10, 50, 100, 500]
         when 'rows'  then array[50, 100, 200, 500, 1000, 5000, 10000]
         when 'crash' then array[10, 50, 100, 200, 500, 1000, 5000, 10000, 50000, 100000]
     end;

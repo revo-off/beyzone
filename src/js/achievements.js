@@ -25,8 +25,8 @@
         { key: "artiste", title: "Artiste peintre", hint: "Tu as fait ton premier dessin avec Paint." },
         { key: "explosif", title: "Explosif !", hint: "Tu as lancé le feu d'artifice." },
         { key: "conduite", title: "As de la conduite", hint: "Tu as terminé une course Maiakart sans aucun crash." },
-        { family: "packs", title: "Roi des packs", levels: [10, 50, 100, 1000, 5000, 10000], hint: (n) => `Ouvre ${plural(n, "paquet")}.` },
-        { family: "megas", title: "Roi des megapacks", levels: [1, 5, 10, 100, 500, 1000], hint: (n) => `Ouvre ${plural(n, "Mega pack")}.` },
+        { family: "packs", title: "Roi des packs", levels: [10, 50, 100, 500, 1000, 5000], hint: (n) => `Ouvre ${plural(n, "paquet")}.` },
+        { family: "megas", title: "Roi des megapacks", levels: [1, 5, 10, 50, 100, 500], hint: (n) => `Ouvre ${plural(n, "Mega pack")}.` },
         { family: "rows", title: "Esquivman", levels: [50, 100, 200, 500, 1000, 5000, 10000], hint: (n) => `Traverse ${plural(n, "rangée")} dans Maia-squive.` },
         {
             family: "crash",
