@@ -75,6 +75,30 @@
     height: .85rem;
     opacity: 1;
 }
+/* No taskbar on the boot screen: the snow settles once it is gone */
+html:has(.windows__bg:not(.is-done)) .xp-xmas__cap {
+    height: 0;
+    opacity: 0;
+    transition: none;
+}
+
+/* Snow settled on the top edge of the start menu */
+.is-xmas .xp-menu::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: calc(100% - .3rem);
+    z-index: 3;
+    height: .85rem;
+    border-radius: .5rem .5rem 0 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 100%, #fff 0 62%, transparent 64%) 0 0 / 1.7rem 100% repeat-x,
+        radial-gradient(circle at 50% 100%, #fff 0 58%, transparent 60%) .85rem 0 / 2.3rem 85% repeat-x,
+        linear-gradient(#fff, #fff) 0 100% / 100% 40% no-repeat;
+    filter: drop-shadow(0 -1px 1px rgba(120, 150, 200, .55));
+}
 
 /* ---------- The pull cord ----------
    --len is the length of the cord: negative when the mode is on, the cord is in the ceiling
