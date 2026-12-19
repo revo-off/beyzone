@@ -323,6 +323,7 @@ language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
+                  + coalesce((content -> 'roulette' ->> 'net')::int, 0) -- points won (or lost) at Maiaroulette (see jeux/roulette.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;

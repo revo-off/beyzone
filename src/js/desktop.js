@@ -28,6 +28,10 @@
     // Menu entries. `icon: null` draws a placeholder box:
     // put the image URL (or an asset(...) call) in `icon` when you have it.
     const appIcon = (file) => `../ressources/app%20icons/${file}`;
+    // Drawn here, like the session icon: a roulette wheel
+    const ROULETTE_ICON = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#5b3a1a" stroke="#d4af37" stroke-width="2"/><circle cx="24" cy="24" r="15" fill="none" stroke="#c8102e" stroke-width="8" stroke-dasharray="6.28 6.28"/><circle cx="24" cy="24" r="15" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-dasharray="6.28 6.28" stroke-dashoffset="-6.28"/><circle cx="24" cy="24" r="9" fill="#7a4f24" stroke="#d4af37" stroke-width="1.5"/><circle cx="24" cy="24" r="3" fill="#f4e08a"/><circle cx="24" cy="6" r="2.4" fill="#fff"/></svg>'
+    );
     const LEFT_APPS = [
         {
             icon: appIcon("maiacard.ico"),
@@ -53,11 +57,12 @@
                 { icon: appIcon("classement.ico"), name: "Classement Maia-squive" },
             ],
         },
+        { icon: ROULETTE_ICON, name: "Maiaroulette" },
         { icon: appIcon("shop.ico"), name: "Boutique" },
         { icon: appIcon("star.png"), name: "Achievements" },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Boutique", "Achievements"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Maiaroulette", "Boutique", "Achievements"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),
