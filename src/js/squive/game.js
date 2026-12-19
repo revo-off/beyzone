@@ -258,7 +258,7 @@
                 const hat = new THREE.Group();
                 hat.add(cone, band, bobble);
                 hat.position.set(0, -1, 31);
-                hat.rotation.x = -0.28; // leaning back
+                hat.rotation.x = 0.28; // leaning back
                 [cone, band, bobble].forEach((part) => (part.castShadow = true));
                 player.add(hat);
             }
