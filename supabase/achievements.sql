@@ -202,7 +202,7 @@ begin
         done := done - 'tresor';
     end if;
 
-    -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it). Taken back when a new achievement is added.
+    -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it, and the packs / Mega packs levels: too long to reach). Taken back when a new achievement is added.
     every := true;
     foreach key in array array['depart', 'nouveau', 'glace', 'tout_casse', 'artiste', 'explosif', 'conduite', 'boutiste',
                                'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'megaclown', 'tresor']
@@ -212,7 +212,7 @@ begin
                                                 where jsonb_array_length(r.list) > 0)) loop
         every := every and done ? key;
     end loop;
-    foreach family in array array['packs', 'megas', 'rows', 'crash'] loop
+    foreach family in array array['rows', 'crash'] loop
         for level in 1 .. array_length(public.ach_levels(family), 1) loop
             every := every and done ? (family || '_' || level);
         end loop;

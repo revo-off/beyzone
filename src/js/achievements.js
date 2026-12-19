@@ -55,7 +55,7 @@
             hint: "Tu as trouvé toutes les cartes secrètes (il se perd quand une nouvelle carte secrète apparaît).",
             lost: "Une nouvelle carte secrète est apparue.",
         },
-        { key: "cent", title: "100%", hint: "Tu as obtenu tous les achievements (il se perd quand un nouvel achievement est ajouté).", lost: "Un nouvel achievement a été ajouté." },
+        { key: "cent", title: "100%", hint: "Tu as obtenu tous les achievements, sauf ceux des paquets et des megapacks (il se perd quand un nouvel achievement est ajouté).", lost: "Un nouvel achievement a été ajouté." },
     ];
     const FAMILIES = LIST.filter((entry) => entry.family);
     const SOLO = LIST.filter((entry) => entry.key);
