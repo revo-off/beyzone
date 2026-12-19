@@ -34,6 +34,7 @@
     // ressources/sounds (the same as the fake virus).
     const SOUND_DIR = "../ressources/sounds/";
     const GLITCHES = ["glitch.wav", "glitch2.mp3", "glitch3.wav", "glitch4.wav"];
+    const QUIET_GLITCHES = ["glitch3.wav", "glitch4.wav"];
     let audioCtx = null;
     let noiseBuffer = null;
 
@@ -110,8 +111,9 @@
         noise(ctx, { seconds: RISE / 1000, type: "bandpass", from: 2400, to: 600, volume: 0.2, shake: 30 });
     };
     const glitchSound = () => {
-        const audio = new Audio(SOUND_DIR + encodeURIComponent(GLITCHES[int(0, GLITCHES.length - 1)]));
-        audio.volume = 0.4;
+        const name = GLITCHES[int(0, GLITCHES.length - 1)];
+        const audio = new Audio(SOUND_DIR + encodeURIComponent(name));
+        audio.volume = 0.4 * (QUIET_GLITCHES.includes(name) ? 0.5 : 1); // (glitch3 and glitch4: half)
         audio.play().catch(() => {});
     };
 
