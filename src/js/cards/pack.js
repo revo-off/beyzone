@@ -143,7 +143,9 @@
             if (!client) throw new Error("Supabase n'est pas configuré");
             const { data, error } = await client.rpc(name);
             if (error) throw new Error(error.message);
-            if (name !== "pack_status") document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (achievements.js: packs opened)
+            // achievements.js: the medals won by the cards are told once they are seen (no spoiler):
+            // when the cards are claimed (all turned over, or "Passer"); the Mega pack, at its flip
+            if (name === "claim_pack") document.dispatchEvent(new CustomEvent("xp:ach-sync"));
             return data;
         };
         const fail = (error, retry) => {
@@ -615,6 +617,7 @@
                         clownShow();
                         document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "megaclown" } })); // (achievements.js)
                     }
+                    if (mega) document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (the card of the Mega pack is seen)
                     hovers[top](); // the pointer is already over it
                     // once the flip is over, the card shimmers by itself
                     setTimeout(() => node.classList.add("is-idle"), 700);
