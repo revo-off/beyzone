@@ -30,7 +30,7 @@
         { family: "rows", title: "Esquivman", levels: [50, 100, 200, 500, 1000, 5000, 10000], hint: (n) => `Traverse ${plural(n, "rangée")} dans Maia-squive.` },
         {
             family: "crash",
-            title: "Roi du carrambolage",
+            title: "Roi du carambolage",
             levels: [10, 50, 100, 200, 500, 1000, 5000, 10000, 50000, 100000],
             hint: (n) => `Fais ${plural(n, "crash")} dans Maiakart et Maia-squive (une mort compte pour un crash).`,
         },
