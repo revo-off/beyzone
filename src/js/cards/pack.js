@@ -613,6 +613,7 @@
                     if (mega && drawn[top].rarity.id === "commune") {
                         play(sfx.clown); // too bad!
                         clownShow();
+                        document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "megaclown" } })); // (achievements.js)
                     }
                     hovers[top](); // the pointer is already over it
                     // once the flip is over, the card shimmers by itself

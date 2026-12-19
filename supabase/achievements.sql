@@ -28,7 +28,7 @@ create or replace function public.ach_rewards() returns jsonb
 language sql immutable set search_path = '' as $$
     select jsonb_build_object(
                'depart', 1000, 'nouveau', 1000, 'glace', 1000, 'artiste', 100000, 'explosif', 1000, 'depuis', 1000,
-               'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000,
+               'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000, 'megaclown', 1000,
                'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 5000, 'hacker', 5000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
                'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000)
@@ -62,7 +62,7 @@ declare
     level int;
     key text;
     allowed text[] := array['depart', 'glace', 'tout_casse', 'artiste', 'explosif', 'conduite', 'noel',
-                            'editeur_gif', 'copieur', 'jval', 'hacker'];
+                            'editeur_gif', 'copieur', 'jval', 'hacker', 'megaclown'];
     owned jsonb;
     col record;
     complete boolean;
@@ -205,7 +205,7 @@ begin
     -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it). Taken back when a new achievement is added.
     every := true;
     foreach key in array array['depart', 'nouveau', 'glace', 'tout_casse', 'artiste', 'explosif', 'conduite', 'boutiste',
-                               'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'tresor']
+                               'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'megaclown', 'tresor']
                          || array(select 'fan_' || lower(c.value ->> 'name')
                                   from jsonb_array_elements(cfg -> 'collections') as c(value)
                                   where exists (select 1 from jsonb_each(c.value -> 'cards') as r(rarity, list)

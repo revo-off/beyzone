@@ -46,6 +46,7 @@
         { key: "copieur", title: "Copiteur", hint: "Tu as copié ou téléchargé un GIF de la banque de gif." },
         { key: "jval", title: "Jval de Troie", hint: "Tu as fermé l'alerte « Vous avez été piraté ! »." },
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },
+        { key: "megaclown", title: "Mega clown", hint: "Tu as ouvert une carte commune dans un Mega pack... quelle déception !" },
         { key: "tresor", title: "Treasure Hunter", hint: "Tu as acheté toute la boutique (il se perd quand un nouvel objet y arrive).", lost: "Un nouvel objet est arrivé dans la boutique." },
         {
             key: "shiny",
