@@ -77,7 +77,7 @@
             this.ctx = Context ? new Context() : null;
             this.files = {};
             this.levels = { music: 1, effects: 1 }; // set by the sound buttons (0..1)
-            window.BeyzoneXmas?.setGame(true); // (the Christmas song and the snow of the desktop stop while a game is open)
+            window.BeyzoneXmas?.setGame(true); // (Christmas mode: the song starts over for the game, the snow and the lights of the desktop stop)
             this.destination = null; // the effects and the voices
             this.musicBus = null; // the music
             this.ready = false;
@@ -105,7 +105,8 @@
                 for (const name of names) this.load(VOICE_DIR + encodeURIComponent(name), "voice:" + name, () => {});
             }
             this.load(ASSETS.AUDIO.theme, "theme", () => {
-                if (this.closed) return;
+                // in Christmas mode the Christmas song is the music of the game (see js/xmas.js)
+                if (this.closed || window.BeyzoneXmas?.active()) return;
                 const source = this.ctx.createBufferSource();
                 source.buffer = this.files.theme;
                 const gain = this.ctx.createGain();
@@ -126,6 +127,7 @@
         // the sound buttons: the level (0..1) of the music, of the effects
         setMusic(level) {
             this.levels.music = level;
+            window.BeyzoneXmas?.setScale(level); // (the Christmas song, if it is on, follows the slider)
             this.applyLevels();
         }
 

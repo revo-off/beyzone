@@ -174,16 +174,16 @@ window.BeyzoneXmas = (() => {
     };
 
     // ---------- Music ----------
+    let scale = 1; // the music level of the game that is open (its slider), 1 otherwise
     let gameOpen = 0; // a game is open: the desktop song, the snow and the lights rest (they would make it lag)
     const song = new Audio(new URL(SONG, document.baseURI).href);
     song.loop = true;
     song.preload = "auto";
     const level = () => {
-        song.volume = Math.min(1, SONG_VOLUME);
+        song.volume = Math.min(1, SONG_VOLUME * scale);
     };
     let waiting = false;
     const play = () => {
-        if (gameOpen) return;
         level();
         song.play().catch(() => {
             // not allowed yet (the page was just opened): the first tap or key starts it
@@ -193,7 +193,7 @@ window.BeyzoneXmas = (() => {
                 removeEventListener("pointerdown", retry, true);
                 removeEventListener("keydown", retry, true);
                 waiting = false;
-                if (on && !gameOpen) song.play().catch(() => {});
+                if (on) song.play().catch(() => {});
             };
             addEventListener("pointerdown", retry, true);
             addEventListener("keydown", retry, true);
@@ -295,20 +295,27 @@ window.BeyzoneXmas = (() => {
     return {
         active: () => on,
         
-        // a game opens (true) or closes (false): the song of the desktop stops, with the snow and the lights,
-        // the music of the game is the only one; everything comes back when the game closes
+        // a game opens (true) or closes (false): the snow and the lights of the desktop stop,
+        // the Christmas song starts over as the music of the game; everything comes back when it closes
         setGame: (open) => {
             gameOpen = Math.max(0, gameOpen + (open ? 1 : -1));
+            if (!gameOpen) scale = 1;
             if (!on) return;
             if (gameOpen) {
+                // the song of the desktop stops, the game plays it from the start (one single source)
                 song.pause();
+                song.currentTime = 0;
                 stopSnow();
                 stopLights();
             } else {
                 startSnow();
                 startLights();
-                play();
             }
+            play();
+        },
+        setScale: (value) => {
+            scale = value;
+            level();
         },
         onChange: (fn) => {
             listeners.add(fn);

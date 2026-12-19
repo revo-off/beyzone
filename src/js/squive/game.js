@@ -100,7 +100,7 @@
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
             this.levels = { music: 1, effects: 1 }; // set by the sound buttons (0..1)
-            window.BeyzoneXmas?.setGame(true); // (the Christmas song and the snow of the desktop stop while a game is open)
+            window.BeyzoneXmas?.setGame(true); // (Christmas mode: the song starts over for the game, the snow and the lights of the desktop stop)
             // the music and the voices are plain audio files
             this.music = new Audio(SOUNDS + MUSIC[0]);
             this.music.loop = true;
@@ -125,6 +125,8 @@
         }
         // the music starts with the first game (a tap: the browser lets the sound start)
         playMusic() {
+            // in Christmas mode the Christmas song is the music of the game (see js/xmas.js)
+            if (window.BeyzoneXmas?.active()) return;
             if (this.music.paused) this.music.play().catch(() => {});
         }
         // a voice at random (never twice in a row), over the other sounds
@@ -140,6 +142,7 @@
         // the sound buttons: the level (0..1) of the music, of the effects (sounds and voices)
         setMusic(level) {
             this.levels.music = level;
+            window.BeyzoneXmas?.setScale(level); // (the Christmas song, if it is on, follows the slider)
             this.music.volume = MUSIC[1] * level;
         }
         setEffects(level) {
