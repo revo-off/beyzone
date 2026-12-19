@@ -5,6 +5,7 @@
 -- Kept in profiles.data -> 'jack':
 --   net      points won - points lost (can be negative): added to the balance of the shop
 --   hands, wins, best (biggest net gain on one hand)
+--   losses, won, lost, blackjacks   for the ranking (jeux/maiasino.sql)
 --   current  the hand in progress { bet, deck, i (cards dealt), p (player), d (dealer), doubled }
 -- The deck stays on the server: the browser only sees its own cards and the first card of the dealer.
 -- Rules: one 52-card deck shuffled for each hand, blackjack pays 3 to 2, the dealer stands on 17,
@@ -118,6 +119,11 @@ begin
         'net', coalesce((game ->> 'net')::int, 0) + payout,
         'hands', coalesce((game ->> 'hands')::int, 0) + 1,
         'wins', coalesce((game ->> 'wins')::int, 0) + case when gain > 0 then 1 else 0 end,
+        -- for the ranking (jeux/maiasino.sql)
+        'losses', coalesce((game ->> 'losses')::int, 0) + case when gain < 0 then 1 else 0 end,
+        'won', coalesce((game ->> 'won')::int, 0) + greatest(gain, 0),
+        'lost', coalesce((game ->> 'lost')::int, 0) + greatest(-gain, 0),
+        'blackjacks', coalesce((game ->> 'blackjacks')::int, 0) + case when outcome = 'blackjack' then 1 else 0 end,
         'best', greatest(coalesce((game ->> 'best')::int, 0), gain));
     content := jsonb_set(content, '{jack}', game);
     if pv = 21 and outcome in ('win', 'blackjack') then -- the achievement "21": a hand won with 21

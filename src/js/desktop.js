@@ -66,6 +66,7 @@
             children: [
                 { icon: ROULETTE_ICON, name: "Maiaroulette" },
                 { icon: JACK_ICON, name: "Maiajack" },
+                { icon: appIcon("classement.ico"), name: "Classement Maiasino" },
             ],
         },
         { icon: appIcon("shop.ico"), name: "Boutique" },

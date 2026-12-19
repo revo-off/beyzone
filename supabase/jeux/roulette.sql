@@ -4,6 +4,7 @@
 --   net     points won - points lost (can be negative): added to the balance of the shop
 --   spins   number of spins
 --   best    biggest net gain on one spin
+--   won, lost, wins, losses, greens   for the ranking (jeux/maiasino.sql)
 -- The draw is made HERE, by the server: the browser only sends the bets and shows the result.
 -- Bets: [{ "type": "red" | "black" | "number", "n": 0..36 (number only), "amount": points }]
 --   red / black pay 1 to 1, a number (0 = the green pocket) pays 35 to 1.
@@ -117,7 +118,13 @@ begin
     game := game || jsonb_build_object(
         'net', net,
         'spins', coalesce((game ->> 'spins')::int, 0) + 1,
-        'best', greatest(coalesce((game ->> 'best')::int, 0), gain));
+        'best', greatest(coalesce((game ->> 'best')::int, 0), gain),
+        -- for the ranking (jeux/maiasino.sql): points won / lost, spins won / lost, green pockets drawn
+        'won', coalesce((game ->> 'won')::int, 0) + greatest(gain, 0),
+        'lost', coalesce((game ->> 'lost')::int, 0) + greatest(-gain, 0),
+        'wins', coalesce((game ->> 'wins')::int, 0) + case when gain > 0 then 1 else 0 end,
+        'losses', coalesce((game ->> 'losses')::int, 0) + case when gain < 0 then 1 else 0 end,
+        'greens', coalesce((game ->> 'greens')::int, 0) + case when pocket = 0 then 1 else 0 end);
     content := jsonb_set(content, '{roulette}', game);
     update public.profiles p set data = content where p.id = player;
 
