@@ -50,6 +50,8 @@ window.BEYZONE_RESOURCES = {
         "scubaMaia.gif",
         "scubaMaia2.gif",
         "souffleCoeurMaia.gif",
+        "thugMaia.gif",
+        "thugMaia2.gif",
         "tlebestMaia.gif",
         "vouvouvouvouMaia.gif"
     ],

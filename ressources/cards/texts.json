@@ -159,13 +159,21 @@
     "title": "FC Maia",
     "text": "Quand un joueur fait l'entrée sur la pelouse... le Football Club ne peut que chavirer <3"
   },
+  "thugMaia2": {
+    "title": "Thug Maia",
+    "text": "Attention elle traine souvent vers Gare du Nord !"
+  },
+  "thugMaia": {
+    "title": "Gang Maia",
+    "text": "GAAANG GAAANG !"
+  },
   "duddyHealMaia": {
     "title": "Ange & démon",
     "text": "Le saint bisous de la rédemption... ça soigne même les bêtes démoniaques !!!"
   },
   "duddyRoaaaarMaia": {
-    "title": "duddyRoaaaarMaia",
-    "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor."
+    "title": "Roaaaar",
+    "text": "ROOOOOOOOOOOOOOOOOOOOOOOOOAAAAAAAAAAAAAAAAR !!!"
   },
   "duddyQueenMaia": {
     "title": "Queen",
