@@ -10,6 +10,7 @@
     const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
     const SUITS = ["♠", "♥", "♦", "♣"];
     const REVEAL_MS = 550;
+    const sound = { deals: (n) => { for (let k = 0; k < n; k++) setTimeout(() => window.BeyzoneCasinoSound?.deal(), k * 160); }, deal: () => window.BeyzoneCasinoSound?.deal(), win: (big) => window.BeyzoneCasinoSound?.win(big), lose: () => window.BeyzoneCasinoSound?.lose() };
 
     const fmt = (n) => n.toLocaleString("fr-FR");
     const h = (tag, props = {}, ...children) => {
@@ -177,17 +178,22 @@
         // The server answered: a hand in progress, or a hand over (data.result: the dealer's cards come one by one)
         async function show(data) {
             if (!data.result) {
+                const before = view.player.length + view.dealer.length;
+                const now = data.current.player.length + data.current.dealer.length;
+                if (now > before) sound.deals(before === 0 ? now : 1); // (the first deal: the four cards one after the other)
                 state = data;
                 view = { player: data.current.player, dealer: data.current.dealer, hole: true, result: null };
                 return draw();
             }
             busy = true;
+            if (data.player.length > view.player.length) sound.deals(view.player.length ? 1 : 4); // (a card drawn, or the first deal of a blackjack)
             view = { player: data.player, dealer: data.dealer.slice(0, 1), hole: true, result: null };
             state = { ...data, current: null, balance: state.balance }; // (the balance is shown at the end)
             draw();
             await wait(REVEAL_MS);
             for (let n = 1; n < data.dealer.length && alive; n++) {
                 view = { ...view, dealer: data.dealer.slice(0, n + 1), hole: false };
+                sound.deal();
                 draw();
                 await wait(REVEAL_MS);
             }
@@ -197,6 +203,8 @@
             busy = false;
             bet = 0;
             document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (an achievement may have been won: achievements.js)
+            if (data.gain > 0) sound.win(data.result === "blackjack");
+            else if (data.gain < 0) sound.lose();
             const [text, cls] = WORDS[data.result];
             result.replaceChildren(
                 h("strong", { class: cls }, text),

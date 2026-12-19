@@ -273,6 +273,7 @@
             wheel.style.transform = `rotate(${wheelAngle}deg)`;
             ring.style.transform = `rotate(${ballAngle}deg)`;
             later(() => stage.classList.add("is-landed"), SPIN_MS - 1500);
+            window.BeyzoneCasinoSound?.spin(SPIN_MS);
         };
 
         async function spin() {
@@ -300,6 +301,8 @@
                 bets = new Map();
                 history = [];
                 drawHistory();
+                if (data.gain > 0) window.BeyzoneCasinoSound?.win(data.gain >= data.stake * 5);
+                else if (data.gain < 0) window.BeyzoneCasinoSound?.lose();
                 const word = { red: "rouge", black: "noir", green: "vert" }[data.color];
                 result.replaceChildren(
                     h("span", { class: `rl__dot rl__dot--${data.color} rl__dot--big` }, String(data.pocket)),
