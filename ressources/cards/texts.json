@@ -99,6 +99,14 @@
     "title": "Comment ça Maia ???",
     "text": "Parfois on comprends pas tout... et c'est OK !"
   },
+  "thugMaia": {
+    "title": "Gang Maia",
+    "text": "GAAANG GAAANG !"
+  },
+  "thugMaia2": {
+    "title": "Thug Maia",
+    "text": "Attention elle traine souvent vers Gare du Nord !"
+  },
   "pioupiouMaia": {
     "title": "Pioupioupiou",
     "text": "Elle est connue pour son aim, c'est pas pour rien !"
@@ -158,14 +166,6 @@
   "FCMaia": {
     "title": "FC Maia",
     "text": "Quand un joueur fait l'entrée sur la pelouse... le Football Club ne peut que chavirer <3"
-  },
-  "thugMaia2": {
-    "title": "Thug Maia",
-    "text": "Attention elle traine souvent vers Gare du Nord !"
-  },
-  "thugMaia": {
-    "title": "Gang Maia",
-    "text": "GAAANG GAAANG !"
   },
   "duddyHealMaia": {
     "title": "Ange & démon",
