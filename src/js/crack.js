@@ -482,6 +482,7 @@
         "click",
         (event) => {
             if (busy || document.querySelector(".windows__bg")) return;
+            if (document.getElementById("root")?.classList.contains("is-drawing")) return; // (drawing in Paint: releasing the mouse is not a click)
             const { target } = event;
             if (!(target instanceof Element)) return;
             if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar, .xp-xmas")) return;
