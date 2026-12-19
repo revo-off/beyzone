@@ -1,0 +1,134 @@
+/* Christmas mode (see js/xmas.js): pull cord with a Christmas ball, snow, white fade of the wallpaper. */
+
+/* The Christmas wallpaper: over the page background, under everything else */
+.xp-xmas__wall {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: #bcd3ee center / cover no-repeat;
+    opacity: 0;
+    pointer-events: none;
+}
+.xp-xmas__wall.is-on {
+    opacity: 1;
+}
+
+/* The white of the fade between the two wallpapers */
+.xp-xmas__flash {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+.xp-xmas__flash.is-up {
+    opacity: 1;
+}
+
+/* Falling snow, over every page */
+.xp-xmas__snow {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.xp-xmas__snow.is-on {
+    display: block;
+}
+
+/* Snow settling on the taskbar (2rem high): a layer of snow that thickens slowly */
+.xp-xmas__cap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 2rem;
+    z-index: 40;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 100%, #fff 0 62%, transparent 64%) 0 0 / 1.7rem 100% repeat-x,
+        radial-gradient(circle at 50% 100%, #fff 0 58%, transparent 60%) .85rem 0 / 2.3rem 85% repeat-x,
+        linear-gradient(#fff, #fff) 0 100% / 100% 40% no-repeat;
+    filter: drop-shadow(0 -1px 1px rgba(120, 150, 200, .55));
+    transition: height 9s ease-out, opacity 3s ease-in;
+}
+.is-xmas .xp-xmas__cap {
+    height: .85rem;
+    opacity: 1;
+}
+
+/* ---------- The pull cord ----------
+   --len is the length of the cord: negative when the mode is on, the cord is in the ceiling
+   and only the bottom of the ball sticks out. */
+.xp-xmas {
+    position: fixed;
+    top: 0;
+    right: 1.25rem;
+    z-index: 0; /* under the menu and the windows */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 3.5rem;
+    transform-origin: 50% 0;
+    animation: xp-xmas-sway 5s ease-in-out infinite;
+}
+.xp-xmas[hidden] {
+    display: none;
+}
+.xp-xmas.is-dragged {
+    animation-play-state: paused;
+}
+@keyframes xp-xmas-sway {
+    0%, 100% { rotate: -2deg; }
+    50% { rotate: 2deg; }
+}
+.xp-xmas__rope {
+    flex: none;
+    width: .3rem;
+    height: max(0rem, var(--len, 5rem));
+    background: repeating-linear-gradient(to bottom, #d4202c 0 .35rem, #fff .35rem .7rem);
+    border-radius: 0 0 .15rem .15rem;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+    transition: height .5s cubic-bezier(.3, 1.6, .5, 1);
+}
+.xp-xmas__handle {
+    position: relative;
+    flex: none;
+    width: 3.5rem;
+    margin-top: min(0rem, var(--len, 5rem)); /* above the edge when the cord is in the ceiling */
+    padding-bottom: .3rem;
+    cursor: grab;
+    touch-action: none; /* a finger pulls the cord, the page does not scroll */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline-offset: .15rem;
+    transition: margin-top .5s cubic-bezier(.3, 1.6, .5, 1);
+}
+.xp-xmas.is-dragged .xp-xmas__rope,
+.xp-xmas.is-dragged .xp-xmas__handle {
+    transition: none;
+}
+.xp-xmas.is-dragged .xp-xmas__handle {
+    cursor: grabbing;
+}
+.xp-xmas__ball {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xp-xmas {
+        animation: none;
+    }
+    .xp-xmas__cap {
+        transition: none;
+    }
+}

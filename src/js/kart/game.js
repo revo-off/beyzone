@@ -104,7 +104,8 @@
                 for (const name of names) this.load(VOICE_DIR + encodeURIComponent(name), "voice:" + name, () => {});
             }
             this.load(ASSETS.AUDIO.theme, "theme", () => {
-                if (this.closed) return;
+                // in Christmas mode the Christmas song replaces the music (see js/xmas.js)
+                if (this.closed || window.BeyzoneXmas?.active()) return;
                 const source = this.ctx.createBufferSource();
                 source.buffer = this.files.theme;
                 const gain = this.ctx.createGain();
@@ -125,6 +126,7 @@
         // the sound buttons: the level (0..1) of the music, of the effects
         setMusic(level) {
             this.levels.music = level;
+            window.BeyzoneXmas?.setScale(level); // (the Christmas song, if it is on, follows the slider)
             this.applyLevels();
         }
 
@@ -197,6 +199,7 @@
 
         close() {
             this.closed = true;
+            window.BeyzoneXmas?.setScale(1);
             removeEventListener("pointerdown", this.unlock);
             removeEventListener("keydown", this.unlock);
             try {

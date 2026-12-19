@@ -124,6 +124,8 @@
         }
         // the music starts with the first game (a tap: the browser lets the sound start)
         playMusic() {
+            // in Christmas mode the Christmas song replaces the music (see js/xmas.js)
+            if (window.BeyzoneXmas?.active()) return;
             if (this.music.paused) this.music.play().catch(() => {});
         }
         // a voice at random (never twice in a row), over the other sounds
@@ -139,6 +141,7 @@
         // the sound buttons: the level (0..1) of the music, of the effects (sounds and voices)
         setMusic(level) {
             this.levels.music = level;
+            window.BeyzoneXmas?.setScale(level); // (the Christmas song, if it is on, follows the slider)
             this.music.volume = MUSIC[1] * level;
         }
         setEffects(level) {
@@ -184,6 +187,7 @@
         }
         close() {
             this.closed = true;
+            window.BeyzoneXmas?.setScale(1);
             this.music.pause();
             this.voice?.pause();
             removeEventListener("pointerdown", this.unlock);

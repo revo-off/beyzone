@@ -714,6 +714,8 @@ def backgrounds(config):
     and writes the list of the wallpapers in config["shop"]["wallpapers"]."""
     shop = config.setdefault("shop", {})
     special_files = {s["file"] for s in shop.get("specials", [])}
+    # pictures kept (with their light copies) but not sold: "shop" > "hiddenWallpapers" (the Christmas one)
+    hidden = set(shop.get("hiddenWallpapers", []))
     crop169 = shop.get("crop169", {})
     if isinstance(crop169, list):  # (a plain list: no shift)
         crop169 = {name: 0 for name in crop169}
@@ -730,7 +732,8 @@ def backgrounds(config):
             icon.save(BACKGROUND / "thumbs" / f"{path.stem}.webp", quality=82)
             thumbs.add(f"{path.stem}.webp")
             continue
-        wallpapers.append(path.stem)
+        if path.stem not in hidden:
+            wallpapers.append(path.stem)
         flat = Image.new("RGB", picture.size, (0, 0, 0))
         flat.paste(picture.convert("RGBA"), mask=picture.convert("RGBA").split()[3])
         if path.stem in crop169:

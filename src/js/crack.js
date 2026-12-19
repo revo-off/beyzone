@@ -484,7 +484,7 @@
             if (busy || document.querySelector(".windows__bg")) return;
             const { target } = event;
             if (!(target instanceof Element)) return;
-            if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar")) return;
+            if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar, .xp-xmas")) return;
             onClick(event.clientX, event.clientY);
         },
         true
