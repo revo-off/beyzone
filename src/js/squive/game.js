@@ -510,40 +510,64 @@
             return pack;
         }
 
-        // An energy drink to pick up: a blue can with a lightning bolt, that turns
-        const canLabel = canvasTexture(128, 64, (g, w, hh) => {
-            g.fillStyle = "#1e6fff";
-            g.fillRect(0, 0, w, hh);
-            g.fillStyle = "#ffe14a";
-            g.beginPath();
-            g.moveTo(70, 6);
-            g.lineTo(44, 36);
-            g.lineTo(62, 36);
-            g.lineTo(52, 58);
-            g.lineTo(86, 26);
-            g.lineTo(66, 26);
-            g.closePath();
-            g.fill();
-            g.fillStyle = "#ffffff";
-            g.fillRect(0, 0, w, 6);
-            g.fillRect(0, hh - 6, w, 6);
+        // An energy drink to pick up: a slim can, navy blue and silver split by a diagonal, a golden sun
+        // with a red "MAIA" (inspired by the classic energy drink cans), that turns
+        const canLabel = canvasTexture(256, 128, (g, w, hh) => {
+            const half = w / 2; // the design is drawn twice: it is seen from every side
+            for (let k = 0; k < 2; k++) {
+                const x = k * half;
+                g.save();
+                g.beginPath();
+                g.rect(x, 0, half, hh);
+                g.clip();
+                g.fillStyle = "#2b3a8f"; // navy
+                g.fillRect(x, 0, half, hh);
+                g.fillStyle = "#e9edf3"; // silver, a diagonal band and a lower stripe
+                g.beginPath();
+                g.moveTo(x + half * 0.55, 0);
+                g.lineTo(x + half, 0);
+                g.lineTo(x + half, hh * 0.55);
+                g.lineTo(x + half * 0.5, hh * 0.55);
+                g.closePath();
+                g.fill();
+                g.fillRect(x, hh * 0.55, half * 0.5, hh * 0.45);
+                g.fillStyle = "#f4c542"; // the sun
+                g.beginPath();
+                g.arc(x + half * 0.5, hh * 0.5, hh * 0.2, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = "#d3173a"; // red
+                g.font = "bold 30px system-ui, Arial, sans-serif";
+                g.textAlign = "center";
+                g.textBaseline = "middle";
+                g.fillText("MAIA", x + half * 0.5, hh * 0.22);
+                g.font = "bold 11px system-ui, Arial, sans-serif";
+                g.fillText("ENERGY DRINK", x + half * 0.5, hh * 0.82);
+                g.restore();
+            }
         });
         function Can() {
             const can = new THREE.Group();
             const inner = new THREE.Group();
-            const silver = () => new THREE.MeshLambertMaterial({ color: 0xe6e9ee, emissive: 0x222a33 });
-            const body = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 14, 14), [
-                new THREE.MeshLambertMaterial({ map: canLabel, emissive: 0x0a1a3a }),
+            const silver = () => new THREE.MeshLambertMaterial({ color: 0xdfe3ea, emissive: 0x2a313a });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 15, 16), [
+                new THREE.MeshLambertMaterial({ map: canLabel, emissive: 0x151a40 }),
                 silver(),
                 silver(),
             ]);
             body.rotation.x = Math.PI / 2; // the can stands
-            body.position.z = 8;
+            body.position.z = 8.5;
             body.castShadow = true;
-            const tab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 0.8), silver());
-            tab.position.set(0, 0, 15.2);
-            inner.add(body, tab);
-            inner.scale.set(1.6, 1.6, 1.6); // (a bit big, to be seen)
+            // the rims (top and bottom) and the tab
+            const rim = (z, radius) => {
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 16), silver());
+                ring.rotation.x = Math.PI / 2;
+                ring.position.z = z;
+                return ring;
+            };
+            const tab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.6), silver());
+            tab.position.set(0, 0, 16.3);
+            inner.add(body, rim(16, 3.2), rim(1, 3.2), tab);
+            inner.scale.set(1.7, 1.7, 1.7); // (a bit big, to be seen)
             can.add(inner);
             return can;
         }
