@@ -10,7 +10,7 @@ window.BeyzoneXmas = (() => {
     const KEY = "beyzone.xmas";
     const SONG = "../ressources/sounds/NoelSong.mp3"; // relative to index.html
     const WALLPAPER = "../ressources/background/wall/BG%20by%20Evane.webp";
-    const SONG_VOLUME = 0.1;
+    const SONG_VOLUME = 0.05;
     const REST = 5; // rem: length of the cord when the mode is off (taut)
     const RETRACTED = -1.7; // rem: when it is on the cord is in the ceiling and the ball sticks out (negative: above the edge)
     const MAX = 10.5; // rem: the farthest it can be pulled
@@ -70,6 +70,7 @@ window.BeyzoneXmas = (() => {
     handle.setAttribute("tabindex", "0");
     handle.setAttribute("aria-label", "Tirette de Noël : la tirer vers le bas pour activer le mode Noël ou le couper");
     handle.innerHTML = ballSvg;
+    handle.insertAdjacentHTML("beforeend", '<span class="xp-xmas__tag" aria-hidden="true">Tire pour activer le thème de Noël !</span>');
     const setLength = (rem) => cord.style.setProperty("--len", `${rem}rem`);
 
     // ---------- Snow ----------

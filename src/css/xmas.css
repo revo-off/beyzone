@@ -98,6 +98,39 @@ html:has(.windows__bg:not(.is-done)) .xp-xmas__cap {
         radial-gradient(circle at 50% 100%, #fff 0 58%, transparent 60%) .85rem 0 / 2.3rem 85% repeat-x,
         linear-gradient(#fff, #fff) 0 100% / 100% 40% no-repeat;
     filter: drop-shadow(0 -1px 1px rgba(120, 150, 200, .55));
+    /* the snow thins out towards the right edge instead of stopping short */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+
+/* The label of the ball, while the mode is off */
+.xp-xmas__tag {
+    position: absolute;
+    right: calc(100% - .1rem);
+    top: .9rem;
+    width: 8.5rem;
+    padding: .3rem .45rem;
+    border: 2px solid #d4202c;
+    border-radius: .5rem;
+    background: #fff;
+    color: #8f0f1c;
+    font: bold .72rem/1.2 sans-serif;
+    letter-spacing: 0;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+    pointer-events: none;
+}
+.xp-xmas__tag::after { /* the tail, towards the ball */
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: .7rem;
+    border: .35rem solid transparent;
+    border-left-color: #d4202c;
+}
+.is-xmas .xp-xmas__tag,
+.xp-xmas.is-dragged .xp-xmas__tag {
+    display: none;
 }
 
 /* ---------- The pull cord ----------
