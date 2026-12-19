@@ -10,6 +10,7 @@
 
     const IMAGES = "../ressources/Achievement/"; // relative to index.html
     const SOUND = "../ressources/sounds/achievement.wav";
+    const SOUND_LOST = "../ressources/sounds/achievement-lost.wav"; // a lower one: a medal is taken back
     const FADE_AFTER = 5000; // ms before the first medal of a balloon fades
     const FADE_GAP = 900; // ms between two medals
     const MAX_SHOWN = 3;
@@ -45,9 +46,12 @@
         { key: "copieur", title: "Copiteur", hint: "Tu as copié ou téléchargé un GIF de la banque de gif." },
         { key: "jval", title: "Jval de Troie", hint: "Tu as fermé l'alerte « Vous avez été piraté ! »." },
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },
+        { key: "tresor", title: "Treasure Hunter", hint: "Tu as acheté toute la boutique (il se perd quand un nouvel objet y arrive).", lost: "Un nouvel objet est arrivé dans la boutique." },
+        { key: "cent", title: "100%", hint: "Tu as obtenu tous les achievements (il se perd quand un nouvel achievement est ajouté).", lost: "Un nouvel achievement a été ajouté." },
     ];
     const FAMILIES = LIST.filter((entry) => entry.family);
     const SOLO = LIST.filter((entry) => entry.key);
+    const LOST = { boutiste: "Une nouvelle carte ou une nouvelle collection a été ajoutée." }; // why a medal is taken back
 
     const dayText = (day) => (day ? day.split("-").reverse().join("/") : "");
     const parse = (key) => {
@@ -101,6 +105,7 @@
         state = data;
         if (me) medalCache.set(me, (data.selected || []).map((k) => ({ k, d: data.done[k] })));
         if (data.new?.length) notify(data.new, data);
+        if (data.lost?.length) toast.lost(data.lost);
         watchers.forEach((redraw) => redraw());
     };
 
@@ -243,17 +248,52 @@
 
     // ---------- The balloon (bottom right, above the clock) ----------
     const toast = (() => {
-        let box = null;
-        let chime = null;
-        const sound = () => {
-            chime ||= Object.assign(new Audio(new URL(SOUND, document.baseURI).href), { preload: "auto", volume: 0.6 });
-            chime.currentTime = 0;
-            chime.play().catch(() => {}); // refused without a prior click: stays silent
+        const boxes = { won: null, lost: null };
+        const chimes = {};
+        let stack = null;
+        const sound = (kind) => {
+            const file = kind === "lost" ? SOUND_LOST : SOUND;
+            chimes[kind] ||= Object.assign(new Audio(new URL(file, document.baseURI).href), { preload: "auto", volume: 0.6 });
+            chimes[kind].currentTime = 0;
+            chimes[kind].play().catch(() => {}); // refused without a prior click: stays silent
         };
         const clear = () => {
-            box?.remove();
-            box = null;
+            stack?.remove();
+            stack = null;
+            boxes.won = boxes.lost = null;
         };
+        // a balloon of one kind ("won", or "lost" for the medals taken back, in red), in the pile of balloons
+        const balloon = (kind) => {
+            if (!stack) {
+                stack = h("div", { class: "ach-stack" });
+                document.body.append(stack);
+            }
+            if (!boxes[kind]) {
+                boxes[kind] = h(
+                    "div",
+                    { class: `ach-toast ach-toast--${kind}`, role: "status", "aria-live": "polite" },
+                    h("small", { class: "ach-toast__head" }, kind === "lost" ? "Médaille retirée" : "Achievement débloqué !")
+                );
+                stack.append(boxes[kind]);
+            }
+            return boxes[kind];
+        };
+        // lines fade one by one, 5 s later; the balloon goes with the last one
+        const fadeOut = (kind, box, item, index) =>
+            setTimeout(() => {
+                item.classList.add("is-leaving");
+                setTimeout(() => {
+                    item.remove();
+                    if (!box.querySelector(".ach-toast__line")) {
+                        box.remove();
+                        if (boxes[kind] === box) boxes[kind] = null;
+                        if (stack && !stack.children.length) {
+                            stack.remove();
+                            stack = null;
+                        }
+                    }
+                }, 600);
+            }, FADE_AFTER + index * FADE_GAP);
         // one line for a medal: image, title, how it was won, and for the evolving ones the progress
         const line = (key, data) => {
             const parsed = parse(key);
@@ -276,30 +316,42 @@
                 "div",
                 { class: "ach-toast__line" },
                 h("img", { src: medalUrl(key), alt: "", width: 48, height: 48, draggable: "false" }),
-                h("div", { class: "ach-toast__text" }, h("b", {}, titleOf(key, data.since)), h("span", {}, hint), bar)
+                h(
+                    "div",
+                    { class: "ach-toast__text" },
+                    h("b", {}, titleOf(key, data.since)),
+                    h("span", {}, hint),
+                    data.gain?.[key] > 0 && h("small", { class: "ach-toast__gain" }, `+ ${data.gain[key].toLocaleString("fr-FR")} points pour la boutique`),
+                    bar
+                )
             );
         };
         const show = (keys, data) => {
-            if (!box) {
-                box = h("div", { class: "ach-toast", role: "status", "aria-live": "polite" }, h("small", { class: "ach-toast__head" }, "Achievement débloqué !"));
-                document.body.append(box);
-            }
-            const mine = box;
+            const box = balloon("won");
             keys.forEach((key, index) => {
                 const item = line(key, data);
-                mine.append(item);
-                // after 5 s the medals fade one by one
-                setTimeout(() => {
-                    item.classList.add("is-leaving");
-                    setTimeout(() => {
-                        item.remove();
-                        if (mine === box && !mine.querySelector(".ach-toast__line")) clear();
-                    }, 600);
-                }, FADE_AFTER + index * FADE_GAP);
+                box.append(item);
+                fadeOut("won", box, item, index);
             });
-            sound();
+            sound("won");
         };
-        return { show, clear };
+        // medals taken back: in red, with a lower sound
+        const lost = (keys) => {
+            const box = balloon("lost");
+            keys.forEach((key, index) => {
+                const entry = SOLO.find((item) => item.key === key);
+                const item = h(
+                    "div",
+                    { class: "ach-toast__line" },
+                    h("img", { src: medalUrl(key), alt: "", width: 48, height: 48, draggable: "false" }),
+                    h("div", { class: "ach-toast__text" }, h("b", {}, titleOf(key)), h("span", {}, entry?.lost || LOST[key] || "Elle n'est plus d'actualité."))
+                );
+                box.append(item);
+                fadeOut("lost", box, item, index);
+            });
+            sound("lost");
+        };
+        return { show, lost, clear };
     })();
 
     // the evolving medals of one call: only the best level of each family
@@ -312,7 +364,14 @@
             else if (!best.has(parsed.family.family) || best.get(parsed.family.family) < parsed.level) best.set(parsed.family.family, parsed.level);
         }
         const all = [...singles, ...[...best].map(([family, level]) => `${family}_${level}`)];
-        if (all.length) toast.show(all, data);
+        // several levels at once: the rewards of all of them are shown on the best one
+        const gain = { ...data.gain };
+        for (const key of keys) {
+            const parsed = parse(key);
+            const top = parsed && `${parsed.family.family}_${best.get(parsed.family.family)}`;
+            if (top && top !== key) gain[top] = (gain[top] || 0) + (data.gain?.[key] || 0);
+        }
+        if (all.length) toast.show(all, { ...data, gain });
     };
 
     // ---------- The app ----------
@@ -391,7 +450,8 @@
                                   h("small", { class: "ach__stat" }, next ? `${(progress ?? 0).toLocaleString("fr-FR")} / ${next.toLocaleString("fr-FR")}` : "Niveau maximum !"),
                               ]
                             : null,
-                        stat(key)
+                        stat(key),
+                        state.rewards?.[key] ? h("small", { class: "ach__reward" }, `+ ${state.rewards[key].toLocaleString("fr-FR")} pts`) : null
                     ),
                     picked >= 0 && h("span", { class: "ach__badge", "aria-hidden": "true" }, String(picked + 1))
                 )
@@ -417,7 +477,7 @@
                     "div",
                     { class: "ach__head" },
                     h("h2", {}, "Achievements"),
-                    h("p", { class: "ach__count" }, `${owned} / ${total} médailles`)
+                    h("p", { class: "ach__count" }, `${owned} / ${total} médailles`, state.points != null && ` · ${state.points.toLocaleString("fr-FR")} pts gagnés`)
                 ),
                 h(
                     "div",

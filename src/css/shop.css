@@ -321,3 +321,19 @@
 @media (prefers-reduced-motion: reduce) {
     .shop__tile { transition: none; }
 }
+
+/* the points: the total on the right, the spent points a little bigger than the detail by category */
+.shop__total {
+    margin-left: auto;
+    text-align: right;
+}
+.cg__count.shop__total small.shop__spent {
+    margin-top: .1rem;
+    font-size: .8rem;
+    font-weight: 700;
+}
+@media (min-width: 48rem) {
+    .cg__count.shop__total small.shop__spent {
+        font-size: 1.1rem;
+    }
+}

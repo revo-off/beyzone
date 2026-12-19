@@ -2,12 +2,20 @@
    names in the rankings, and the "Achievements" app. Mobile first. */
 
 /* ---------- Balloon (bottom right, above the clock) ---------- */
-.ach-toast {
+.ach-stack {
     position: fixed;
     right: .4rem;
     bottom: calc(var(--taskbar-height, 2rem) + .5rem);
     z-index: 43; /* above the windows, under the broken screen */
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
     width: min(21rem, calc(100vw - .8rem));
+    pointer-events: none;
+}
+.ach-toast {
+    position: relative;
+    width: 100%;
     padding: .4rem .5rem .3rem;
     background: #ffffe1;
     border: 1px solid #000;
@@ -18,7 +26,7 @@
     letter-spacing: 0;
     animation: ach-in .35s cubic-bezier(.2, 1.4, .4, 1);
 }
-.ach-toast::after { /* the tail, towards the clock */
+.ach-toast:last-child::after { /* the tail, towards the clock */
     content: "";
     position: absolute;
     right: 1.4rem;
@@ -33,6 +41,17 @@
     font-size: .7rem;
     font-weight: bold;
     text-transform: uppercase;
+}
+.ach-toast--lost {
+    background: #ffe4e1;
+    border-color: #8f0f1c;
+}
+.ach-toast--lost .ach-toast__head,
+.ach-toast--lost .ach-toast__text b {
+    color: #c4161c;
+}
+.ach-toast--lost .ach-toast__line img {
+    filter: grayscale(.8) brightness(.8);
 }
 .ach-toast__line {
     display: flex;
@@ -313,3 +332,11 @@
     .ach-toast { animation: none; }
     .ach-toast__line { transition: none; }
 }
+
+/* the reward in shop points */
+.ach-toast__gain,
+.ach__reward {
+    color: #8a5a00;
+    font-weight: bold;
+}
+.ach__reward { font-size: .7rem; }

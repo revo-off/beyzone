@@ -23,6 +23,7 @@
         if (!client) throw new Error("Supabase n'est pas configuré");
         const { data, error } = await client.rpc(name, args);
         if (error) throw new Error(error.message);
+        if (name === "shop_buy") document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (achievements.js: the whole shop bought?)
         return data;
     };
     const REFUSED = {
@@ -275,9 +276,10 @@
             scroll.replaceChildren(
                 h("div", { class: "cg__head cg__head--sticky" },
                     h("h2", {}, "Boutique"),
-                    h("span", { class: "cg__count", title: "Points à dépenser" },
+                    h("span", { class: "cg__count shop__total", title: "Points à dépenser" },
                         points(state.balance),
-                        h("small", {}, `${fmt(state.score)} cartes · ${fmt(state.kart)} Maiakart · ${fmt(state.squive)} Maia-squive · ${fmt(state.spent)} dépensés`))),
+                        h("small", {}, `${fmt(state.score)} Maiapacks · ${fmt(state.kart)} Maiakart · ${fmt(state.squive)} Maia-squive · ${fmt(state.ach || 0)} Achievements`),
+                        h("small", { class: "shop__spent" }, `${fmt(state.spent)} dépensés`))),
                 h("div", { class: "shop__tabs", role: "tablist" },
                     TABS.map(([id, label]) =>
                         h("button", {

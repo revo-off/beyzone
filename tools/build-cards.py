@@ -346,6 +346,7 @@ create or replace function public.shop_balance(content jsonb, points int) return
 language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
+                  + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -405,6 +406,7 @@ begin
         'score', points,
         'kart', coalesce((content -> 'kart' ->> 'total')::int, 0),
         'squive', coalesce((content -> 'squive' ->> 'total')::int, 0),
+        'ach', coalesce((content -> 'ach' ->> 'points')::int, 0),
         'spent', coalesce((content -> 'shop' ->> 'spent')::int, 0),
         'icons', coalesce(content -> 'shop' -> 'icons', '[]'::jsonb),
         'banners', coalesce(content -> 'shop' -> 'banners', '[]'::jsonb),

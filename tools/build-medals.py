@@ -20,6 +20,7 @@ TIERS = [
     ((136, 14, 36), (230, 50, 70), (255, 150, 160), (200, 30, 50), (250, 200, 50)),     # ruby
     ((70, 130, 170), (214, 240, 255), (255, 255, 255), (80, 170, 230), (255, 255, 255)),  # diamond
     ((40, 30, 70), (70, 54, 120), (250, 214, 90), (30, 24, 56), (250, 200, 50)),        # obsidian and gold
+    ((214, 150, 20), (28, 20, 46), (255, 244, 170), (120, 30, 190), (250, 200, 50)),    # the ultimate one: gold rim, black face
 ]
 STEPS = {6: [0, 2, 3, 5, 7, 9], 7: [0, 1, 2, 4, 6, 8, 9], 10: list(range(10))}
 
@@ -158,6 +159,17 @@ def emblem_copy(d):
 def emblem_helmet(d):
     d.pieslice([1, 3, 14, 16], 180, 360, fill=(190, 196, 212)); rect(d, 1, 9, 14, 10, (140, 146, 166)); rect(d, 3, 10, 5, 14, (190, 196, 212)); rect(d, 10, 10, 12, 14, (190, 196, 212)); rect(d, 6, 8, 9, 13, (30, 30, 40))
     d.polygon([(4, 3), (11, 3), (13, 0), (2, 0)], fill=(220, 50, 60)); rect(d, 7, 3, 8, 8, (140, 146, 166)); rect(d, 3, 5, 5, 6, (240, 244, 255))
+def emblem_hundred(d):
+    glyph = {"1": ["010", "110", "010", "010", "111"], "0": ["111", "101", "101", "101", "111"], "%": ["101", "001", "010", "100", "101"]}
+    for i, ch in enumerate("100%"):
+        for r, row in enumerate(glyph[ch]):
+            for c, v in enumerate(row):
+                if v == "1": d.point((1 + i * 4 + c, 5 + r), fill=(255, 226, 90) if i < 3 else (255, 110, 120))
+    for x in range(1, 15): d.point((x, 3), fill=(255, 226, 90)); d.point((x, 12), fill=(255, 226, 90))
+def emblem_chest(d):
+    rect(d, 1, 6, 14, 14, (150, 90, 40)); d.pieslice([1, 1, 14, 12], 180, 360, fill=(190, 120, 56)); rect(d, 1, 6, 14, 7, (90, 56, 28))
+    rect(d, 1, 6, 2, 14, (250, 196, 40)); rect(d, 13, 6, 14, 14, (250, 196, 40)); rect(d, 7, 5, 8, 12, (250, 196, 40)); rect(d, 6, 8, 9, 10, (255, 238, 140)); d.point((7, 9), fill=INK)
+    for p in [(5, 3), (10, 2), (12, 4)]: d.point(p, fill=(255, 238, 140))
 def emblem_hacker(d):
     d.pieslice([0, 0, 15, 15], 180, 360, fill=(40, 40, 52)); rect(d, 0, 7, 15, 14, (40, 40, 52)); d.ellipse([3, 5, 12, 14], fill=(14, 14, 20))
     rect(d, 4, 8, 6, 9, (60, 255, 110)); rect(d, 9, 8, 11, 9, (60, 255, 110)); rect(d, 6, 12, 9, 12, (60, 255, 110)); d.point((2, 3), fill=(110, 110, 130)); d.point((3, 2), fill=(110, 110, 130))
@@ -168,12 +180,12 @@ EMBLEMS = {
     "explosif": emblem_firework, "conduite": emblem_wheel, "packs": emblem_pack, "megas": emblem_mega, "rows": emblem_chevrons,
     "crash": emblem_crash, "boutiste": emblem_trophy, "fan_maia": emblem_clown, "fan_duddy": emblem_cat, "fan_lunaris": emblem_cyber,
     "fan_bellegarde": emblem_cowboy, "noel": emblem_ball, "depuis": emblem_calendar, "premier_jour": emblem_sunrise,
-    "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker,
+    "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker, "cent": emblem_hundred, "tresor": emblem_chest,
 }
 # the medals that do not evolve: step of their colours
 SINGLE = {"depart": 0, "nouveau": 1, "glace": 4, "tout_casse": 7, "artiste": 6, "explosif": 7, "conduite": 2, "boutiste": 9, "fan_maia": 2,
           "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "editeur_gif": 4, "copieur": 1,
-          "jval": 0, "hacker": 3}
+          "jval": 0, "hacker": 3, "cent": 10, "tresor": 2}
 FAMILIES = {"packs": 6, "megas": 6, "rows": 7, "crash": 10}
 
 
