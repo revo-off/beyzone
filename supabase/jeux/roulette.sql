@@ -1,5 +1,5 @@
 -- Maiaroulette: a European roulette (37 pockets: 0 green, 18 red, 18 black) played with the points.
--- Run once in the Supabase SQL Editor, AFTER cards.sql (and achievements.sql).
+-- Run once in the Supabase SQL Editor, AFTER cards.sql and achievements.sql (ach_grant is used below).
 -- Everything is kept in profiles.data -> 'roulette':
 --   net     points won - points lost (can be negative): added to the balance of the shop
 --   spins   number of spins
@@ -15,6 +15,7 @@ language sql immutable set search_path = '' as $$
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
                   + coalesce((content -> 'roulette' ->> 'net')::int, 0) -- points won (or lost) at Maiaroulette
+                  + coalesce((content -> 'jack' ->> 'net')::int, 0) -- points won (or lost) at Maiajack (see jeux/jack.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -59,6 +60,8 @@ declare
     color text := case when pocket = 0 then 'green' when pocket = any(reds) then 'red' else 'black' end;
     gain int;
     net int;
+    all_in boolean;
+    wallet int;
 begin
     if player is null then
         raise exception 'sign in first';
@@ -95,6 +98,17 @@ begin
 
     if stake > public.shop_balance(content, points) then
         raise exception 'not enough points';
+    end if;
+
+    -- "Tout sur le rouge / noir / vert": the whole balance (at least 1 000 points) on a single bet that wins
+    wallet := public.shop_balance(content, points);
+    all_in := jsonb_array_length(bets) = 1 and stake = wallet and stake >= 1000 and payout > 0;
+    if all_in and bets -> 0 ->> 'type' = 'red' then
+        content := public.ach_grant(content, 'all_rouge');
+    elsif all_in and bets -> 0 ->> 'type' = 'black' then
+        content := public.ach_grant(content, 'all_noir');
+    elsif all_in and bets -> 0 ->> 'type' = 'number' and (bets -> 0 ->> 'n')::int = 0 then
+        content := public.ach_grant(content, 'all_vert');
     end if;
 
     gain := (payout - stake)::int;

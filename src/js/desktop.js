@@ -32,6 +32,9 @@
     const ROULETTE_ICON = "data:image/svg+xml," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#5b3a1a" stroke="#d4af37" stroke-width="2"/><circle cx="24" cy="24" r="15" fill="none" stroke="#c8102e" stroke-width="8" stroke-dasharray="6.28 6.28"/><circle cx="24" cy="24" r="15" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-dasharray="6.28 6.28" stroke-dashoffset="-6.28"/><circle cx="24" cy="24" r="9" fill="#7a4f24" stroke="#d4af37" stroke-width="1.5"/><circle cx="24" cy="24" r="3" fill="#f4e08a"/><circle cx="24" cy="6" r="2.4" fill="#fff"/></svg>'
     );
+    const JACK_ICON = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="9" width="23" height="32" rx="3" fill="#fff" stroke="#555" stroke-width="1.5" transform="rotate(-12 15 25)"/><rect x="20" y="7" width="23" height="32" rx="3" fill="#fff" stroke="#555" stroke-width="1.5" transform="rotate(8 31 23)"/><text x="31" y="29" font-size="16" font-weight="700" fill="#c8102e" text-anchor="middle" font-family="Arial" transform="rotate(8 31 23)">A♥</text></svg>'
+    );
     const LEFT_APPS = [
         {
             icon: appIcon("maiacard.ico"),
@@ -57,12 +60,19 @@
                 { icon: appIcon("classement.ico"), name: "Classement Maia-squive" },
             ],
         },
-        { icon: ROULETTE_ICON, name: "Maiaroulette" },
+        {
+            icon: ROULETTE_ICON,
+            name: "Maiasino",
+            children: [
+                { icon: ROULETTE_ICON, name: "Maiaroulette" },
+                { icon: JACK_ICON, name: "Maiajack" },
+            ],
+        },
         { icon: appIcon("shop.ico"), name: "Boutique" },
         { icon: appIcon("star.png"), name: "Achievements" },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Maiaroulette", "Boutique", "Achievements"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Maiaroulette", "Maiajack", "Boutique", "Achievements"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),

@@ -92,6 +92,8 @@
         let alive = true;
         let state = null; // { balance, net, spins, best }
         let chip = CHIPS[2];
+        let custom = false; // the free chip is selected
+        let free = 0; // its value
         let bets = new Map(); // "red" | "black" | "n12" -> points
         let history = []; // the bets placed, in order (for "Annuler")
         let spinning = false;
@@ -170,14 +172,31 @@
         const total = () => [...bets.values()].reduce((a, b) => a + b, 0);
         const available = () => (state ? state.balance - total() : 0);
 
+        // the free chip: the player types the number of points of the chip
+        const freeInput = h("input", {
+            type: "number", inputmode: "numeric", min: "1", step: "1", placeholder: "pts",
+            class: "rl__free-input", "aria-label": "Nombre de points du jeton libre",
+            oninput: () => {
+                const value = Math.floor(Number(freeInput.value));
+                free = Number.isFinite(value) && value > 0 ? value : 0;
+            },
+        });
         const drawChips = () => {
             chipsNode.replaceChildren(
                 ...CHIPS.map((value) =>
                     h("button", {
-                        type: "button", role: "radio", "aria-checked": String(value === chip),
-                        class: `rl__chip${value === chip ? " is-on" : ""}`, onclick: () => { chip = value; drawChips(); },
-                    }, fmt(value)))
+                        type: "button", role: "radio", "aria-checked": String(!custom && value === chip),
+                        class: `rl__chip${!custom && value === chip ? " is-on" : ""}`,
+                        onclick: () => { custom = false; chip = value; drawChips(); },
+                    }, fmt(value))),
+                h("button", {
+                    type: "button", role: "radio", "aria-checked": String(custom),
+                    class: `rl__chip rl__chip--free${custom ? " is-on" : ""}`,
+                    onclick: () => { custom = true; drawChips(); freeInput.focus({ preventScroll: true }); },
+                }, "Libre"),
+                custom && freeInput
             );
+            for (const node of chipsNode.children) node.disabled = spinning;
         };
         const drawBalance = (balance = state?.balance) => {
             balanceNode.textContent = balance == null ? "…" : `${fmt(balance)} pts`;
@@ -208,7 +227,9 @@
         // --- Betting ---
         function place(key) {
             if (spinning || !state) return;
-            const amount = Math.min(chip, available());
+            const wanted = custom ? free : chip;
+            if (wanted < 1) return say("Entre le nombre de points du jeton libre.");
+            const amount = Math.min(wanted, available());
             if (amount < 1) return say("Pas assez de points pour miser plus.");
             if (!bets.has(key) && bets.size >= MAX_BETS) return;
             say();
@@ -289,6 +310,7 @@
                             : data.gain === 0
                                 ? h("em", {}, "Mise récupérée.")
                                 : h("em", { class: "is-lose" }, `Perdu : −${fmt(-data.gain)} pts`)));
+                document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (an achievement may have been won: achievements.js)
                 drawBets();
             }, SPIN_MS + 100);
         }

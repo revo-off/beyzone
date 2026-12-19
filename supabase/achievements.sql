@@ -5,6 +5,7 @@
 --              (packs_1 .. packs_6, megas_1 .. megas_6, rows_1 .. rows_7, crash_1 .. crash_10)
 --   counters   { rows: rows crossed in Maia-squive, crash: crashes (Maiakart) and deaths (Maia-squive) }
 --   paid       { achievement: true } the ones whose reward was given; points: the total, added to the shop points
+--   pending    { achievement: day } won in a game, waiting for the next ach_sync (see ach_grant)
 --   selected   up to 3 medals shown next to the name of the player in the rankings
 -- Some achievements are worked out here (packs and Mega packs opened, collections, account date, counters);
 -- the others are reported by the browser (ach_sync) with a list of keys that is checked below.
@@ -31,7 +32,8 @@ language sql immutable set search_path = '' as $$
                'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000, 'megaclown', 1000,
                'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 5000, 'hacker', 5000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
-               'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000)
+               'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000,
+               'all_rouge', 10000, 'all_noir', 10000, 'all_vert', 100000, 'vingt_et_un', 5000)
            || (select jsonb_object_agg(t.family || '_' || i, t.points[i])
                from (values
                    ('packs', array[1000, 2500, 6000, 16000, 40000, 100000]),
@@ -39,6 +41,18 @@ language sql immutable set search_path = '' as $$
                    ('rows', array[1000, 2000, 4500, 10000, 22000, 46000, 100000]),
                    ('crash', array[1000, 1700, 2800, 4600, 7700, 13000, 22000, 36000, 60000, 100000])
                ) as t(family, points), generate_subscripts(t.points, 1) as i);
+$$;
+
+-- Used by the games (jeux/roulette.sql, jeux/jack.sql): notes that an achievement was won. It is
+-- turned into a medal (and its reward paid) by the next ach_sync of the browser. Returns the new content.
+create or replace function public.ach_grant(content jsonb, key text) returns jsonb
+language sql immutable set search_path = '' as $$
+    select case
+        when content -> 'ach' -> 'done' ? key or content -> 'ach' -> 'pending' ? key then content
+        else jsonb_set(content, '{ach}', coalesce(content -> 'ach', '{}'::jsonb) || jsonb_build_object(
+            'pending', coalesce(content -> 'ach' -> 'pending', '{}'::jsonb)
+                       || jsonb_build_object(key, to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD'))))
+    end;
 $$;
 
 -- Works out the achievements of the signed-in player. report: the achievements the browser says were
@@ -84,6 +98,12 @@ begin
     ach := coalesce(content -> 'ach', '{}'::jsonb);
     done := coalesce(ach -> 'done', '{}'::jsonb);
     before := done;
+    -- the ones granted by the games themselves (ach_grant: Maiaroulette, Maiajack): data.ach.pending
+    for key in select k.key from jsonb_object_keys(coalesce(ach -> 'pending', '{}'::jsonb)) as k(key) loop
+        if not done ? key then
+            done := done || jsonb_build_object(key, ach -> 'pending' ->> key);
+        end if;
+    end loop;
     counters := coalesce(ach -> 'counters', '{}'::jsonb);
     selected := coalesce(ach -> 'selected', '[]'::jsonb);
     paid := coalesce(ach -> 'paid', '{}'::jsonb);
@@ -311,6 +331,7 @@ $$;
 
 revoke all on function public.ach_levels(text) from public, anon, authenticated;
 revoke all on function public.ach_rewards() from public, anon, authenticated;
+revoke all on function public.ach_grant(jsonb, text) from public, anon, authenticated;
 revoke all on function public.ach_run(text[], text, int) from public, anon, authenticated;
 revoke all on function public.ach_sync(text[]) from public, anon;
 revoke all on function public.ach_add(text, int) from public, anon;

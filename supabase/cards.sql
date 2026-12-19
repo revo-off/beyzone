@@ -324,6 +324,7 @@ language sql immutable set search_path = '' as $$
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
                   + coalesce((content -> 'roulette' ->> 'net')::int, 0) -- points won (or lost) at Maiaroulette (see jeux/roulette.sql)
+                  + coalesce((content -> 'jack' ->> 'net')::int, 0) -- points won (or lost) at Maiajack (see jeux/jack.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -384,6 +385,7 @@ begin
         'kart', coalesce((content -> 'kart' ->> 'total')::int, 0),
         'squive', coalesce((content -> 'squive' ->> 'total')::int, 0),
         'ach', coalesce((content -> 'ach' ->> 'points')::int, 0),
+        'casino', coalesce((content -> 'roulette' ->> 'net')::int, 0) + coalesce((content -> 'jack' ->> 'net')::int, 0), -- Maiasino (roulette + jack, can be negative)
         'spent', coalesce((content -> 'shop' ->> 'spent')::int, 0),
         'icons', coalesce(content -> 'shop' -> 'icons', '[]'::jsonb),
         'banners', coalesce(content -> 'shop' -> 'banners', '[]'::jsonb),

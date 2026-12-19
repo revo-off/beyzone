@@ -46,6 +46,10 @@
         { key: "copieur", title: "Copiteur", hint: "Tu as copié ou téléchargé un GIF de la banque de gif." },
         { key: "jval", title: "Jval de Troie", hint: "Tu as fermé l'alerte « Vous avez été piraté ! »." },
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },
+        { key: "all_rouge", title: "Tout sur le rouge", hint: "Tu as gagné à Maiaroulette en misant toute ta fortune (1 000 points au moins) sur le rouge." },
+        { key: "all_noir", title: "Tout sur le noir", hint: "Tu as gagné à Maiaroulette en misant toute ta fortune (1 000 points au moins) sur le noir." },
+        { key: "all_vert", title: "Tout sur le vert", hint: "Tu as gagné à Maiaroulette en misant toute ta fortune (1 000 points au moins) sur le vert." },
+        { key: "vingt_et_un", title: "21", hint: "Tu as gagné une main de Maiajack avec 21." },
         { key: "megaclown", title: "Mega clown", hint: "Tu as ouvert une carte commune dans un Mega pack... quelle déception !" },
         { key: "tresor", title: "Treasure Hunter", hint: "Tu as acheté toute la boutique (il se perd quand un nouvel objet y arrive).", lost: "Un nouvel objet est arrivé dans la boutique." },
         {
