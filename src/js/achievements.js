@@ -166,10 +166,80 @@
             "span",
             { class: "ach-medals" },
             list.slice(0, MAX_SHOWN).map(({ k, d }) =>
-                h("img", { class: "ach-medals__medal", src: medalUrl(k), alt: titleOf(k, d), title: titleOf(k, d), width: 24, height: 24, draggable: "false" })
+                h("img", {
+                    class: "ach-medals__medal",
+                    src: medalUrl(k),
+                    alt: titleOf(k, d),
+                    tabindex: "0",
+                    "data-key": k,
+                    "data-day": d || "",
+                    "data-owner": username,
+                    width: 38,
+                    height: 38,
+                    draggable: "false",
+                })
             )
         );
     };
+
+    // ---------- The card of a medal (hover, focus, or a tap) ----------
+    // The way to win a medal is only told to its owner: the others see the name and the day.
+    let card = null;
+    let cardFor = null;
+    const hideCard = () => {
+        card?.remove();
+        card = null;
+        cardFor = null;
+    };
+    const hintOf = (key, day) => {
+        const parsed = parse(key);
+        if (parsed) return parsed.family.hint(parsed.family.levels[parsed.level - 1]);
+        if (key === "depuis") return `Ton compte a été créé le ${dayText(day)}.`;
+        return SOLO.find((entry) => entry.key === key)?.hint;
+    };
+    const showCard = (medal) => {
+        if (cardFor === medal) return;
+        hideCard();
+        const { key, day, owner } = medal.dataset;
+        const mine = owner === me;
+        card = h(
+            "div",
+            { class: "ach-card", role: "tooltip" },
+            h("img", { src: medalUrl(key), alt: "", width: 64, height: 64, draggable: "false" }),
+            h(
+                "div",
+                { class: "ach-card__text" },
+                h("b", {}, titleOf(key, day)),
+                h("span", {}, mine ? hintOf(key, day) : `Médaille de ${owner}`),
+                day && key !== "depuis" && h("small", {}, `Obtenue le ${dayText(day)}`)
+            )
+        );
+        document.body.append(card);
+        cardFor = medal;
+        // above the medal, kept on screen
+        const box = medal.getBoundingClientRect();
+        const wide = card.offsetWidth;
+        const left = Math.min(Math.max(6, box.left + box.width / 2 - wide / 2), innerWidth - wide - 6);
+        const top = box.top - card.offsetHeight - 8;
+        card.style.left = `${left}px`;
+        card.style.top = `${top < 6 ? box.bottom + 8 : top}px`;
+    };
+    const medalAt = (event) => event.target.closest?.(".ach-medals__medal");
+    document.addEventListener("pointerover", (event) => {
+        const medal = medalAt(event);
+        if (medal && event.pointerType !== "touch") showCard(medal);
+    });
+    document.addEventListener("pointerout", (event) => {
+        if (medalAt(event) && event.pointerType !== "touch") hideCard();
+    });
+    document.addEventListener("focusin", (event) => medalAt(event) && showCard(medalAt(event)));
+    document.addEventListener("focusout", (event) => medalAt(event) && hideCard());
+    // a finger: a tap opens the card, a tap elsewhere closes it
+    document.addEventListener("click", (event) => {
+        const medal = medalAt(event);
+        if (medal && cardFor !== medal) showCard(medal);
+        else if (!medal) hideCard();
+    });
 
     // ---------- The balloon (bottom right, above the clock) ----------
     const toast = (() => {

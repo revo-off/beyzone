@@ -94,10 +94,55 @@
     margin-left: .45rem;
 }
 .ach-medals__medal {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 2.4rem;
+    height: 2.4rem;
     image-rendering: pixelated;
-    cursor: help;
+    cursor: pointer;
+    transition: transform .12s;
+}
+.ach-medals__medal:hover,
+.ach-medals__medal:focus-visible {
+    transform: scale(1.2);
+}
+
+/* The card of a medal, over the page */
+.ach-card {
+    position: fixed;
+    z-index: 43;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    max-width: min(18rem, calc(100vw - 1rem));
+    padding: .5rem .7rem;
+    background: #ffffe1;
+    border: 1px solid #000;
+    border-radius: .5rem;
+    box-shadow: 2px 3px 6px rgba(0, 0, 0, .45);
+    color: #000;
+    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    letter-spacing: 0;
+    pointer-events: none;
+    animation: ach-in .2s ease-out;
+}
+.ach-card img {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    image-rendering: pixelated;
+}
+.ach-card__text {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    font-size: .8rem;
+    line-height: 1.25;
+}
+.ach-card__text b {
+    font-size: .95rem;
+}
+.ach-card__text small {
+    color: #666;
 }
 
 /* ---------- The app ---------- */
