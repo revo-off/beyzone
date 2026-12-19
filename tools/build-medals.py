@@ -170,6 +170,10 @@ def emblem_chest(d):
     rect(d, 1, 6, 14, 14, (150, 90, 40)); d.pieslice([1, 1, 14, 12], 180, 360, fill=(190, 120, 56)); rect(d, 1, 6, 14, 7, (90, 56, 28))
     rect(d, 1, 6, 2, 14, (250, 196, 40)); rect(d, 13, 6, 14, 14, (250, 196, 40)); rect(d, 7, 5, 8, 12, (250, 196, 40)); rect(d, 6, 8, 9, 10, (255, 238, 140)); d.point((7, 9), fill=INK)
     for p in [(5, 3), (10, 2), (12, 4)]: d.point(p, fill=(255, 238, 140))
+def emblem_gem(d):
+    d.polygon([(8, 1), (14, 6), (8, 15), (2, 6)], fill=(120, 220, 250)); d.polygon([(8, 1), (14, 6), (2, 6)], fill=(210, 248, 255)); d.polygon([(8, 6), (14, 6), (8, 15)], fill=(60, 160, 230))
+    d.line([(5, 6), (8, 1), (11, 6)], fill=(255, 255, 255)); d.line([(8, 6), (8, 14)], fill=(150, 235, 255))
+    for p in [(1, 2), (14, 1), (14, 13), (1, 12)]: d.point(p, fill=(255, 255, 255))
 def emblem_hacker(d):
     d.pieslice([0, 0, 15, 15], 180, 360, fill=(40, 40, 52)); rect(d, 0, 7, 15, 14, (40, 40, 52)); d.ellipse([3, 5, 12, 14], fill=(14, 14, 20))
     rect(d, 4, 8, 6, 9, (60, 255, 110)); rect(d, 9, 8, 11, 9, (60, 255, 110)); rect(d, 6, 12, 9, 12, (60, 255, 110)); d.point((2, 3), fill=(110, 110, 130)); d.point((3, 2), fill=(110, 110, 130))
@@ -180,12 +184,12 @@ EMBLEMS = {
     "explosif": emblem_firework, "conduite": emblem_wheel, "packs": emblem_pack, "megas": emblem_mega, "rows": emblem_chevrons,
     "crash": emblem_crash, "boutiste": emblem_trophy, "fan_maia": emblem_clown, "fan_duddy": emblem_cat, "fan_lunaris": emblem_cyber,
     "fan_bellegarde": emblem_cowboy, "noel": emblem_ball, "depuis": emblem_calendar, "premier_jour": emblem_sunrise,
-    "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker, "cent": emblem_hundred, "tresor": emblem_chest,
+    "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker, "cent": emblem_hundred, "shiny": emblem_gem, "tresor": emblem_chest,
 }
 # the medals that do not evolve: step of their colours
 SINGLE = {"depart": 0, "nouveau": 1, "glace": 4, "tout_casse": 7, "artiste": 6, "explosif": 7, "conduite": 2, "boutiste": 9, "fan_maia": 2,
           "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "editeur_gif": 4, "copieur": 1,
-          "jval": 0, "hacker": 3, "cent": 10, "tresor": 2}
+          "jval": 0, "hacker": 3, "cent": 10, "tresor": 2, "shiny": 8}
 FAMILIES = {"packs": 6, "megas": 6, "rows": 7, "crash": 10}
 
 

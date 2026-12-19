@@ -23,7 +23,7 @@ $$;
 -- The reward of each achievement, in shop points (paid once, the first time it is obtained, and kept
 -- even if the medal is taken back; see data.ach.points, added to the shop balance by shop_balance()):
 -- 1 000 or 5 000 for the simple ones, 10 000 for each Fan, 100 000 for 100%, Treasure Hunter and
--- Jusqu'au-boutiste (and Artiste peintre, by choice), and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
+-- Jusqu'au-boutiste (and Artiste peintre, by choice), 1 000 000 for the secret shiny one, and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
 create or replace function public.ach_rewards() returns jsonb
 language sql immutable set search_path = '' as $$
     select jsonb_build_object(
@@ -31,7 +31,7 @@ language sql immutable set search_path = '' as $$
                'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000,
                'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 5000, 'hacker', 5000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
-               'boutiste', 100000, 'tresor', 100000, 'cent', 100000)
+               'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000)
            || (select jsonb_object_agg(t.family || '_' || i, t.points[i])
                from (values
                    ('packs', array[1000, 2500, 6000, 16000, 40000, 100000]),
@@ -134,14 +134,15 @@ begin
         end loop;
     end loop;
 
-    -- the collections: "fan_<name>" when one is complete, "boutiste" when all of them are
+    -- the collections (without their shiny cards): "fan_<name>" when one is complete, "boutiste" when all of them are
     -- (taken back when a card or a collection is added)
     owned := public.cards_net(content);
     for col in select c.value ->> 'name' as name, c.value -> 'cards' as cards
                from jsonb_array_elements(cfg -> 'collections') as c(value) loop
         select (count(*) > 0 and bool_and(coalesce((owned ->> card.id)::int, 0) > 0))
           into complete
-        from jsonb_each(col.cards) as r(rarity, list), jsonb_array_elements_text(r.list) as card(id);
+        from jsonb_each(col.cards) as r(rarity, list), jsonb_array_elements_text(r.list) as card(id)
+        where r.rarity <> 'shiny'; -- (the secret shiny cards are not needed: they have a medal of their own)
         if coalesce(complete, false) then
             seen := true;
             key := 'fan_' || lower(col.name);
@@ -159,6 +160,19 @@ begin
         end if;
     else
         done := done - 'boutiste';
+    end if;
+
+    -- "shiny" (secret, not needed for the 100%): every shiny card owned. Taken back when a new one appears.
+    select (count(*) > 0 and bool_and(coalesce((owned ->> card.id)::int, 0) > 0)) into complete
+    from jsonb_array_elements(cfg -> 'collections') as c(value),
+         jsonb_each(c.value -> 'cards') as r(rarity, list), jsonb_array_elements_text(r.list) as card(id)
+    where r.rarity = 'shiny';
+    if coalesce(complete, false) then
+        if not done ? 'shiny' then
+            done := done || jsonb_build_object('shiny', today);
+        end if;
+    else
+        done := done - 'shiny';
     end if;
 
     -- "tresor": the whole shop bought (the icon and the banner of every card that has them, the special

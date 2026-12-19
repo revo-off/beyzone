@@ -47,6 +47,13 @@
         { key: "jval", title: "Jval de Troie", hint: "Tu as fermé l'alerte « Vous avez été piraté ! »." },
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },
         { key: "tresor", title: "Treasure Hunter", hint: "Tu as acheté toute la boutique (il se perd quand un nouvel objet y arrive).", lost: "Un nouvel objet est arrivé dans la boutique." },
+        {
+            key: "shiny",
+            secret: true, // not in the list until it is won: nobody must know that shiny cards exist
+            title: "Brillance suprême",
+            hint: "Tu as trouvé toutes les cartes secrètes (il se perd quand une nouvelle carte secrète apparaît).",
+            lost: "Une nouvelle carte secrète est apparue.",
+        },
         { key: "cent", title: "100%", hint: "Tu as obtenu tous les achievements (il se perd quand un nouvel achievement est ajouté).", lost: "Un nouvel achievement a été ajouté." },
     ];
     const FAMILIES = LIST.filter((entry) => entry.family);
@@ -464,7 +471,7 @@
                 root.replaceChildren(h("p", { class: "ach__message" }, me ? "Chargement…" : "Connecte-toi pour gagner des médailles."));
                 return;
             }
-            const total = SOLO.length + FAMILIES.reduce((sum, entry) => sum + entry.levels.length, 0);
+            const total = SOLO.filter((entry) => !entry.secret || state.done[entry.key]).length + FAMILIES.reduce((sum, entry) => sum + entry.levels.length, 0);
             const owned = Object.keys(state.done).length;
             const slots = Array.from({ length: MAX_SHOWN }, (_, index) => {
                 const key = state.selected?.[index];
@@ -486,7 +493,7 @@
                     h("p", {}, "Médailles affichées à côté de ton nom dans les classements (3 au maximum). Clique sur une médaille obtenue pour l'afficher ou la retirer.")
                 ),
                 message && h("p", { class: "ach__message", role: "status" }, message),
-                h("ul", { class: "ach__list" }, LIST.map(tile))
+                h("ul", { class: "ach__list" }, LIST.filter((entry) => !entry.secret || state.done[entry.key]).map(tile))
             );
         };
 
