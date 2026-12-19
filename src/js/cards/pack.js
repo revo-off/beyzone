@@ -143,6 +143,7 @@
             if (!client) throw new Error("Supabase n'est pas configuré");
             const { data, error } = await client.rpc(name);
             if (error) throw new Error(error.message);
+            if (name !== "pack_status") document.dispatchEvent(new CustomEvent("xp:ach-sync")); // (achievements.js: packs opened)
             return data;
         };
         const fail = (error, retry) => {

@@ -39,6 +39,7 @@
                 hidden: true,
                 onclick: async () => {
                     const done = await copy(links[file]);
+                    if (done) document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "copieur" } })); // (achievements.js)
                     link.textContent = done ? "Lien copié !" : "Copie impossible";
                     setTimeout(() => (link.textContent = "Copier le lien"), 1500);
                 },
@@ -49,7 +50,12 @@
                 { class: "gb__item" },
                 h("img", { src: url, alt: file.replace(/\.gif$/i, ""), loading: "lazy" }),
                 h("span", { class: "gb__name" }, file.replace(/\.gif$/i, "")),
-                h("a", { class: "xp-win-btn gb__download", href: url, download: file }, "Télécharger"),
+                h("a", {
+                    class: "xp-win-btn gb__download",
+                    href: url,
+                    download: file,
+                    onclick: () => document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "copieur" } })), // (achievements.js)
+                }, "Télécharger"),
                 link
             );
         });

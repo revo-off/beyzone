@@ -54,9 +54,10 @@
             ],
         },
         { icon: appIcon("shop.ico"), name: "Boutique" },
+        { icon: appIcon("star.png"), name: "Achievements" },
     ];
     // Entries for signed-in players only (the others are open to everyone)
-    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Boutique"];
+    const MEMBERS_ONLY = ["Paquet du jour", "Course Maiakart", "Jeu Maia-squive", "Boutique", "Achievements"];
     const RIGHT_APPS = [
         {
             icon: appIcon("gif.ico"),
@@ -455,7 +456,10 @@
             startButton.setAttribute("aria-expanded", String(open));
         };
 
-        startButton.addEventListener("click", () => setMenuOpen(!menuOpen));
+        startButton.addEventListener("click", () => {
+            setMenuOpen(!menuOpen);
+            document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "depart" } })); // (achievements.js)
+        });
 
         // Click on the empty desktop, in the app window or on the taskbar
         // (but not Start) closes the menu

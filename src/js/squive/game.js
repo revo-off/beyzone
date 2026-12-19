@@ -1206,6 +1206,8 @@
                     sfx.say();
                 }
                 const hops = bestRow;
+                document.dispatchEvent(new CustomEvent("xp:ach-add", { detail: { counter: "rows", amount: hops } })); // (achievements.js)
+                document.dispatchEvent(new CustomEvent("xp:ach-add", { detail: { counter: "crash", amount: 1 } }));
                 const factor = multiplierFor(hops);
                 const finalScore = hops * factor; // the score is multiplied on the death
                 const time = Math.round(performance.now() - startedAt);

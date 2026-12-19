@@ -72,7 +72,10 @@
         return node;
     };
 
+    let watcher = null;
+    const ach = (key) => document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key } })); // (achievements.js)
     const clear = () => {
+        watcher?.disconnect(); // (the show is over: what is removed now does not count)
         stopSounds();
         clearTimeout(timer);
         timer = null;
@@ -171,6 +174,7 @@
         }
     });
     const endStroke = () => {
+        if (drawing) document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "artiste" } })); // (achievements.js)
         drawing = false;
         lastPoint = null;
     };
@@ -552,8 +556,26 @@
         layer.append(drawCanvas);
         fitCanvas();
 
+        // Achievements: the alert window closed, then all the windows removed (a window or a sticker
+        // that is not removed by the end of the show: still there)
+        let shown = false;
+        watcher?.disconnect();
+        watcher = new MutationObserver((records) => {
+            for (const record of records) {
+                for (const node of record.removedNodes) {
+                    if (node.classList?.contains("xp-win--glitch")) ach("jval");
+                }
+            }
+            if (shown && layer && ![...layer.children].some((child) => child !== drawCanvas)) {
+                ach("hacker");
+                watcher.disconnect();
+            }
+        });
+        watcher.observe(layer, { childList: true });
+
         let index = 0;
         const next = () => {
+            if (index === STEPS.length - 1) shown = true;
             STEPS[index++]();
             if (index > 1) maybeSound(); // the first error message stays silent
             // Starts slow, then speeds up

@@ -467,6 +467,8 @@
         }
         step++;
         layer.dataset.level = String(step);
+        document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: step >= STEPS ? "tout_casse" : "glace" } })); // (achievements.js)
+        if (step >= STEPS) document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "glace" } }));
         // the first impacts are where the user clicks, then they spread out
         const cx = step <= 6 ? x : Math.min(size.w - 10, Math.max(10, x + rand(-0.18, 0.18) * size.w));
         const cy = step <= 6 ? y : Math.min(size.h - 10, Math.max(10, y + rand(-0.18, 0.18) * size.h));

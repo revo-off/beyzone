@@ -49,6 +49,7 @@
                         h("span", { class: "cg__who" },
                             h("span", { class: "cg__line" },
                                 h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
+                                window.BeyzoneAch?.medals(player.username), // (the medals chosen: achievements.js)
                                 // a race finished without touching any vehicle
                                 player.perfects > 0 && h("span", { class: "cg__perfect", title: plural(player.perfects, "course parfaite") }, "Perfect !")),
                             h("small", { class: "cg__sub" },
@@ -79,6 +80,7 @@
             const [{ data, error }] = await Promise.all([
                 client ? client.rpc("kart_ranking") : { error: { message: "Supabase n'est pas configuré" } },
                 cards.load().catch(() => null),
+                window.BeyzoneAch?.loadMedals(),
             ]);
             if (!alive) return;
             if (error) {

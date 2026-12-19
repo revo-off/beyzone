@@ -62,6 +62,7 @@
                     h("span", { class: "cg__who" },
                         h("span", { class: "cg__line" },
                             h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
+                            window.BeyzoneAch?.medals(player.username), // (the medals chosen: achievements.js)
                             // secret cards found: cyan sticker, like the "Perfect !" of Maiakart
                             player.secrets > 0 && h("span", { class: "cg__perfect cg__perfect--secret" }, shinyText(player.secrets))),
                         progress(player.found, total()),
@@ -180,7 +181,7 @@
             try {
                 const client = window.BEYZONE_DB;
                 if (!client) throw new Error("Supabase n'est pas configuré");
-                const [config, response] = await Promise.all([cards.load(), client.rpc("collections")]);
+                const [config, response] = await Promise.all([cards.load(), client.rpc("collections"), window.BeyzoneAch?.loadMedals()]);
                 if (response.error) throw new Error(response.error.message);
                 list = config;
                 rows = response.data;

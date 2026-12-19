@@ -42,7 +42,8 @@
                         cards.avatar(player.icon),
                         h("span", { class: "cg__who" },
                             h("span", { class: "cg__line" },
-                                h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)"))),
+                                h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
+                                window.BeyzoneAch?.medals(player.username)), // (the medals chosen: achievements.js)
                             h("small", { class: "cg__sub" },
                                 `${plural(player.best_hops, "rangée")} · ${plural(player.games, "partie")}`)),
                         h("span", { class: "cg__count cg__time" }, `${player.best_score.toLocaleString("fr-FR")} pts`)
@@ -63,6 +64,7 @@
             const [{ data, error }] = await Promise.all([
                 client ? client.rpc("squive_ranking") : { error: { message: "Supabase n'est pas configuré" } },
                 cards.load().catch(() => null),
+                window.BeyzoneAch?.loadMedals(),
             ]);
             if (!alive) return;
             if (error) {

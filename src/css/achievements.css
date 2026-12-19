@@ -1,0 +1,270 @@
+/* Achievements (js/achievements.js): the balloon of the medals won, the medals next to the
+   names in the rankings, and the "Achievements" app. Mobile first. */
+
+/* ---------- Balloon (bottom right, above the clock) ---------- */
+.ach-toast {
+    position: fixed;
+    right: .4rem;
+    bottom: calc(var(--taskbar-height, 2rem) + .5rem);
+    z-index: 43; /* above the windows, under the broken screen */
+    width: min(21rem, calc(100vw - .8rem));
+    padding: .4rem .5rem .3rem;
+    background: #ffffe1;
+    border: 1px solid #000;
+    border-radius: .5rem;
+    box-shadow: 2px 3px 6px rgba(0, 0, 0, .45);
+    color: #000;
+    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    letter-spacing: 0;
+    animation: ach-in .35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.ach-toast::after { /* the tail, towards the clock */
+    content: "";
+    position: absolute;
+    right: 1.4rem;
+    top: 100%;
+    border: .45rem solid transparent;
+    border-top-color: #000;
+}
+.ach-toast__head {
+    display: block;
+    margin-bottom: .2rem;
+    color: #7a5b00;
+    font-size: .7rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+.ach-toast__line {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .3rem 0;
+    border-top: 1px solid rgba(0, 0, 0, .2);
+    transition: opacity .6s, transform .6s;
+}
+.ach-toast__line.is-leaving {
+    opacity: 0;
+    transform: translateY(-.5rem);
+}
+.ach-toast__line img {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    image-rendering: pixelated;
+}
+.ach-toast__text {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    min-width: 0;
+    font-size: .8rem;
+    line-height: 1.25;
+}
+.ach-toast__text b {
+    font-size: .9rem;
+}
+.ach-toast__bar {
+    height: .55rem;
+    margin-top: .25rem;
+    background: #fff;
+    border: 1px solid #555;
+    border-radius: .2rem;
+    overflow: hidden;
+}
+.ach-toast__bar i,
+.ach__bar i {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, #2f9e2f 0 .45rem, #8be08b .45rem .55rem);
+}
+.ach-toast__count {
+    font-size: .7rem;
+    color: #444;
+}
+@keyframes ach-in {
+    from { opacity: 0; transform: translateY(1rem) scale(.9); }
+}
+
+/* ---------- Medals next to the names ---------- */
+.ach-medals {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .15rem;
+    margin-left: .45rem;
+}
+.ach-medals__medal {
+    width: 1.5rem;
+    height: 1.5rem;
+    image-rendering: pixelated;
+    cursor: help;
+}
+
+/* ---------- The app ---------- */
+.ach {
+    padding: .6rem;
+    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    letter-spacing: 0;
+    color: #111;
+}
+.ach__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+}
+.ach__head h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+.ach__count {
+    margin: 0;
+    font-weight: bold;
+    color: #2a5db0;
+}
+.ach__profile {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    margin: .6rem 0;
+    padding: .5rem;
+    background: #fff;
+    border: 1px solid #7f9db9;
+    border-radius: .3rem;
+}
+.ach__profile p {
+    margin: 0;
+    font-size: .75rem;
+    line-height: 1.3;
+    color: #444;
+}
+.ach__slots {
+    flex: none;
+    display: flex;
+    gap: .3rem;
+}
+.ach__slot {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    padding: 0;
+    background: #e6ecf5;
+    border: 2px dashed #9db0cf;
+    border-radius: .4rem;
+}
+.ach__slot.is-full {
+    background: #fff8d6;
+    border: 2px solid #e0a800;
+    cursor: pointer;
+}
+.ach__slot img {
+    width: 2.4rem;
+    height: 2.4rem;
+    image-rendering: pixelated;
+}
+.ach__message {
+    margin: .4rem 0;
+    padding: .4rem .6rem;
+    background: #fff3cd;
+    border: 1px solid #d9b44a;
+    border-radius: .3rem;
+    font-size: .8rem;
+}
+.ach__list {
+    display: grid;
+    gap: .45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+@media (min-width: 40rem) {
+    .ach__list { grid-template-columns: 1fr 1fr; }
+}
+.ach__tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    width: 100%;
+    height: 100%;
+    padding: .5rem .6rem;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: #f1f4fa;
+    border: 2px solid #c4cfe3;
+    border-radius: .5rem;
+    cursor: default;
+}
+.ach__tile.is-got {
+    background: #fffdf0;
+    border-color: #e6c75a;
+    cursor: pointer;
+}
+.ach__tile.is-got:hover {
+    background: #fff8d0;
+}
+.ach__tile.is-picked {
+    border-color: #2a8f3a;
+    box-shadow: 0 0 0 2px #9be3a6;
+}
+.ach__tile img {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    image-rendering: pixelated;
+}
+/* not won yet: the medal is there, dull */
+.ach__tile:not(.is-got) img {
+    filter: grayscale(1) brightness(.6) contrast(.9);
+    opacity: .75;
+}
+.ach__body {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+}
+.ach__title {
+    font-size: .9rem;
+}
+.ach__hint {
+    font-size: .75rem;
+    line-height: 1.25;
+    color: #444;
+}
+.ach__hint--secret {
+    font-style: italic;
+    color: #7a869b;
+}
+.ach__bar {
+    height: .5rem;
+    background: #fff;
+    border: 1px solid #777;
+    border-radius: .2rem;
+    overflow: hidden;
+}
+.ach__stat {
+    font-size: .7rem;
+    color: #5b6a85;
+}
+.ach__badge {
+    position: absolute;
+    top: -.4rem;
+    right: -.3rem;
+    display: grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    background: #2a8f3a;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    color: #fff;
+    font-size: .7rem;
+    font-weight: bold;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ach-toast { animation: none; }
+    .ach-toast__line { transition: none; }
+}

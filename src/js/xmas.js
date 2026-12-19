@@ -223,6 +223,7 @@ window.BeyzoneXmas = (() => {
         if (value === on) return;
         on = value;
         remember(on);
+        if (on && animated) document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "noel" } })); // (achievements.js)
         document.documentElement.classList.toggle("is-xmas", on);
         fade(() => { wall.classList.toggle("is-on", on); lights.classList.toggle("is-on", on); }, animated);
         if (on) {

@@ -530,6 +530,7 @@
             text.textContent = won ? `FINISH ${lap.textContent}` : "TIME UP";
             score.textContent = pad(finalScore, 8);
             save(finalScore, ms, won);
+            if (won && hits === 0) document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "conduite" } })); // (achievements.js)
             coin.textContent = "Rejouer";
             coin.hidden = false;
             if (won) {
@@ -624,6 +625,7 @@
                             const lost = Math.min(due, Math.max(0, Math.floor(scoreVal - penalty)));
                             penalty += lost;
                             hits++;
+                            document.dispatchEvent(new CustomEvent("xp:ach-add", { detail: { counter: "crash", amount: 1 } })); // (achievements.js)
                             audio.say("hit");
                             hitFlash.textContent = `-${lost}`;
                             hitFlash.style.color = hitColour(due);

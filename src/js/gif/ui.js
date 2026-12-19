@@ -141,9 +141,17 @@
                 button("Nouveau", onNew),
                 // phones: share sheet (save to photos, Discord…)
                 ...(navigator.canShare?.({ files: [file] })
-                    ? [button("Partager", () => navigator.share({ files: [file] }).catch(() => {}))]
+                    ? [button("Partager", () => {
+                          document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "editeur_gif" } })); // (achievements.js)
+                          navigator.share({ files: [file] }).catch(() => {});
+                      })]
                     : []),
-                h("a", { class: "xp-win-btn xp-win-btn--default gm__download", href: resultUrl, download: name }, "Télécharger")
+                h("a", {
+                    class: "xp-win-btn xp-win-btn--default gm__download",
+                    href: resultUrl,
+                    download: name,
+                    onclick: () => document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "editeur_gif" } })), // (achievements.js)
+                }, "Télécharger")
             );
         };
 
