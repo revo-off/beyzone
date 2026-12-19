@@ -494,7 +494,7 @@
         feature({
             title: "Spectacle",
             variant: "cat",
-            text: "Yomi la saltimbanque !",
+            text: "Yomi le saltimbanque !",
             media: picture(CAT, 480, 562),
             width: "15rem",
         }),
@@ -517,6 +517,13 @@
             variant: "question",
             text: "Cezpia... bah Jsaispa ?!",
             media: () => h("div", { class: "xp-bigq", "aria-hidden": "true" }, "?"),
+            width: "16rem",
+        }),
+        feature({
+            title: "Astra",
+            variant: "astra",
+            text: "Astra, elle ne voulait pas être là...",
+            media: () => h("div", { class: "xp-bigcry", "aria-hidden": "true" }, "😭"),
             width: "16rem",
         }),
         feature({

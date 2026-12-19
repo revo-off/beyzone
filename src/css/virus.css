@@ -455,6 +455,11 @@
     from { transform: rotate(-8deg); }
     to   { transform: rotate(8deg); }
 }
+.xp-bigcry {
+    font: 5.5rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+    filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, .35));
+    animation: xp-wobble .9s ease-in-out infinite alternate;
+}
 .xp-bigq {
     font: 900 6rem/1 "Arial Black", Impact, Arial, sans-serif;
     color: #ffd400;
@@ -472,7 +477,8 @@
     .xp-glitch::after,
     .xp-heart,
     .xp-bigheart,
-    .xp-bigq {
+    .xp-bigq,
+    .xp-bigcry {
         animation: none !important;
     }
     .xp-glitch::before,

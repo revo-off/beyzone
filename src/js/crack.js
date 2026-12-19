@@ -78,18 +78,18 @@
         source.start(t0);
         source.stop(t0 + seconds);
     };
-    const thud = (ctx, delay) => {
+    const thud = (ctx, delay, level = 1) => {
         const t0 = ctx.currentTime + delay;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.frequency.setValueAtTime(120, t0);
         osc.frequency.exponentialRampToValueAtTime(35, t0 + 0.35);
-        gain.gain.setValueAtTime(0.7, t0);
+        gain.gain.setValueAtTime(0.7 * level, t0);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4);
         osc.connect(gain).connect(ctx.destination);
         osc.start(t0);
         osc.stop(t0 + 0.45);
-        noise(ctx, { seconds: 0.25, type: "lowpass", from: 900, to: 120, volume: 0.5, delay });
+        noise(ctx, { seconds: 0.25, type: "lowpass", from: 900, to: 120, volume: 0.5 * level, delay });
     };
     const glassSound = (level) => {
         const ctx = context();
@@ -101,8 +101,8 @@
     const shutterSound = () => {
         const ctx = context();
         if (!ctx) return;
-        noise(ctx, { seconds: FALL / 1000, type: "bandpass", from: 500, to: 2400, volume: 0.28, shake: 38 });
-        thud(ctx, FALL / 1000);
+        noise(ctx, { seconds: FALL / 1000, type: "bandpass", from: 500, to: 2400, volume: 0.14, shake: 38 }); // (half of the first level)
+        thud(ctx, FALL / 1000, 0.5);
     };
     const riseSound = () => {
         const ctx = context();
