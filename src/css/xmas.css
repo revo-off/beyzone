@@ -13,6 +13,20 @@
     opacity: 1;
 }
 
+/* Twinkling lights of the garlands, over the wallpaper */
+.xp-xmas__lights {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+}
+.xp-xmas__lights.is-on {
+    opacity: 1;
+}
+
 /* The white of the fade between the two wallpapers */
 .xp-xmas__flash {
     position: fixed;
@@ -131,4 +145,18 @@
     .xp-xmas__cap {
         transition: none;
     }
+}
+
+/* The Santa hat of the Maiakart driver (the clown of Maia-squive has a 3D one, see js/squive/game.js) */
+.kk__hat {
+    display: none;
+    left: 28%;
+    top: -9%;
+    width: 44%;
+    height: 30%;
+    pointer-events: none;
+    background: no-repeat center bottom / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M12 52 C14 22 40 6 70 8 C80 8 88 12 92 20 C86 18 80 20 78 26 C74 40 82 48 88 54 Z' fill='%23d8202c' stroke='%237a0c18' stroke-width='2'/%3E%3Cpath d='M18 40 C30 18 55 12 78 14 C60 18 36 28 26 52 Z' fill='%23ff5a5a' opacity='.55'/%3E%3Ccircle cx='90' cy='20' r='8.5' fill='%23fff' stroke='%23d9d9d9' stroke-width='1.5'/%3E%3Crect x='4' y='48' width='92' height='18' rx='9' fill='%23fff' stroke='%23d9d9d9' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+html.is-xmas .kk__hat {
+    display: block;
 }

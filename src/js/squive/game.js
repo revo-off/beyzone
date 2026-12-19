@@ -100,6 +100,7 @@
             const Context = window.AudioContext || window.webkitAudioContext;
             this.ctx = Context ? new Context() : null;
             this.levels = { music: 1, effects: 1 }; // set by the sound buttons (0..1)
+            window.BeyzoneXmas?.setGame(true); // (the Christmas song and the snow of the desktop stop while a game is open)
             // the music and the voices are plain audio files
             this.music = new Audio(SOUNDS + MUSIC[0]);
             this.music.loop = true;
@@ -124,8 +125,6 @@
         }
         // the music starts with the first game (a tap: the browser lets the sound start)
         playMusic() {
-            // in Christmas mode the Christmas song replaces the music (see js/xmas.js)
-            if (window.BeyzoneXmas?.active()) return;
             if (this.music.paused) this.music.play().catch(() => {});
         }
         // a voice at random (never twice in a row), over the other sounds
@@ -141,7 +140,6 @@
         // the sound buttons: the level (0..1) of the music, of the effects (sounds and voices)
         setMusic(level) {
             this.levels.music = level;
-            window.BeyzoneXmas?.setScale(level); // (the Christmas song, if it is on, follows the slider)
             this.music.volume = MUSIC[1] * level;
         }
         setEffects(level) {
@@ -187,7 +185,7 @@
         }
         close() {
             this.closed = true;
-            window.BeyzoneXmas?.setScale(1);
+            window.BeyzoneXmas?.setGame(false);
             this.music.pause();
             this.voice?.pause();
             removeEventListener("pointerdown", this.unlock);
@@ -223,6 +221,9 @@
             });
         });
 
+        // Christmas mode (see js/xmas.js): a Santa hat on the clown and snow on the ground
+        const xmas = () => !!window.BeyzoneXmas?.active();
+
         function Player() {
             const player = new THREE.Group();
             // the body, a white shirt with a blue collar
@@ -243,6 +244,21 @@
             wig.castShadow = true;
             wig.receiveShadow = true;
             player.add(wig);
+            if (xmas()) {
+                // a Santa hat on the wig: a red cone leaning back, a white band and a white bobble
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(8.5, 17, 12), lambert(0xd8202c));
+                cone.geometry.rotateX(Math.PI / 2);
+                cone.geometry.translate(0, 0, 8.5);
+                const band = new THREE.Mesh(new THREE.TorusGeometry(8.6, 2.4, 6, 16), lambert(0xffffff));
+                const bobble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 8, 6), lambert(0xffffff));
+                bobble.position.set(0, 0, 17);
+                const hat = new THREE.Group();
+                hat.add(cone, band, bobble);
+                hat.position.set(0, -1, 31);
+                hat.rotation.x = -0.28; // leaning back
+                [cone, band, bobble].forEach((part) => (part.castShadow = true));
+                player.add(hat);
+            }
 
             const container = new THREE.Group();
             container.add(player);
@@ -342,11 +358,12 @@
             grass.position.y = rowIndex * tileSize;
             const section = (color) =>
                 new THREE.Mesh(new THREE.BoxGeometry(tilesPerRow * tileSize, tileSize, 3), new THREE.MeshLambertMaterial({ color }));
-            const middle = section(0xbaf455);
+            const snow = xmas();
+            const middle = section(snow ? 0xf4f8ff : 0xbaf455);
             middle.receiveShadow = true;
-            const left = section(0x99c846);
+            const left = section(snow ? 0xdce6f2 : 0x99c846);
             left.position.x = -tilesPerRow * tileSize;
-            const right = section(0x99c846);
+            const right = section(snow ? 0xdce6f2 : 0x99c846);
             right.position.x = tilesPerRow * tileSize;
             grass.add(middle, left, right);
             return grass;
@@ -373,6 +390,7 @@
             tree.add(box(15, 15, 20, 0x4d2926, 0, 0, 10, false));
             const crown = box(30, 30, height, 0x7aa21d, 0, 0, height / 2 + 20);
             tree.add(crown);
+            if (xmas()) tree.add(box(32, 32, 4, 0xffffff, 0, 0, height + 22, false)); // snow on the crown
             return tree;
         }
 
