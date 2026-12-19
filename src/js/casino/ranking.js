@@ -1,4 +1,4 @@
-// "Classement Maiasino": players ranked by the points won at Maiaroulette and Maiajack, open
+// "Classement Maiasino": players ranked by the points won minus the points lost at Maiaroulette and Maiajack, open
 // to everyone. Reads casino_ranking() (see supabase/jeux/maiasino.sql). Same look as the Collection
 // page (css/cards.css): the icon and the banner worn from the shop are shown.
 (() => {
@@ -8,6 +8,7 @@
     const { h, button } = cards;
 
     const fmt = (n) => n.toLocaleString("fr-FR");
+    const net = (player) => player.won - player.lost; // the score: the points won minus the points lost
     const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
     function mount(container) {
@@ -28,7 +29,7 @@
             let rank = 0;
             const rows = players.map((player, i) => {
                 // the same score shares the rank
-                if (!players[i - 1] || players[i - 1].won !== player.won) rank = i + 1;
+                if (!players[i - 1] || net(players[i - 1]) !== net(player)) rank = i + 1;
                 const mine = player.username === cards.me();
                 return h(
                     "li",
@@ -46,10 +47,12 @@
                                 h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
                                 window.BeyzoneAch?.medals(player.username)), // (the medals chosen: achievements.js)
                             h("small", { class: "cg__sub" },
-                                `−${fmt(player.lost)} perdus · Blackjack ${player.jack_wins}V/${player.jack_losses}D · ${plural(player.blackjacks, "blackjack")} de 21`),
+                                `Blackjack ${player.jack_wins}V/${player.jack_losses}D${player.blackjacks > 0 ? ` · ${plural(player.blackjacks, "blackjack")} de 21` : ""}`),
                             h("small", { class: "cg__sub" },
                                 `Roulette ${player.roulette_wins}V/${player.roulette_losses}D · ${`${fmt(player.greens)} ${player.greens > 1 ? "cases vertes" : "case verte"}`}`)),
-                        h("span", { class: "cg__count cg__time" }, `+${fmt(player.won)} pts`)
+                        h("span", { class: "cg__count cg__time" },
+                            `${net(player) < 0 ? "−" : ""}${fmt(Math.abs(net(player)))} pts`,
+                            h("small", {}, `+${fmt(player.won)} · −${fmt(player.lost)}`))
                     )
                 );
             });

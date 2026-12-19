@@ -1,5 +1,5 @@
--- Ranking of Maiasino (Maiaroulette + Maiajack): players ranked by the points they won (the sum of
--- what each winning spin or hand gave, the losses are not taken off: they are shown apart).
+-- Ranking of Maiasino (Maiaroulette + Maiajack): players ranked by their score = the points they won
+-- (the sum of what each winning spin or hand gave) minus the points they lost.
 -- Run once in the Supabase SQL Editor, AFTER roulette.sql and jack.sql. Only the games played since
 -- these counters exist are counted.
 drop function if exists public.casino_ranking();
@@ -20,7 +20,7 @@ language sql stable security definer set search_path = '' as $$
            p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
     from public.profiles p
     where coalesce((p.data -> 'roulette' ->> 'spins')::int, 0) + coalesce((p.data -> 'jack' ->> 'hands')::int, 0) > 0
-    order by 2 desc, 3, p.username
+    order by (coalesce((p.data -> 'roulette' ->> 'won')::int, 0) + coalesce((p.data -> 'jack' ->> 'won')::int, 0) - coalesce((p.data -> 'roulette' ->> 'lost')::int, 0) - coalesce((p.data -> 'jack' ->> 'lost')::int, 0)) desc, (coalesce((p.data -> 'roulette' ->> 'won')::int, 0) + coalesce((p.data -> 'jack' ->> 'won')::int, 0)) desc, p.username
     limit 100;
 $$;
 revoke all on function public.casino_ranking() from public;
