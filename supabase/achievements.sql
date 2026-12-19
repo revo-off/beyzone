@@ -23,11 +23,11 @@ $$;
 -- The reward of each achievement, in shop points (paid once, the first time it is obtained, and kept
 -- even if the medal is taken back; see data.ach.points, added to the shop balance by shop_balance()):
 -- 1 000 or 5 000 for the simple ones, 10 000 for each Fan, 100 000 for 100%, Treasure Hunter and
--- Jusqu'au-boutiste, and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
+-- Jusqu'au-boutiste (and Artiste peintre, by choice), and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
 create or replace function public.ach_rewards() returns jsonb
 language sql immutable set search_path = '' as $$
     select jsonb_build_object(
-               'depart', 1000, 'nouveau', 1000, 'glace', 1000, 'artiste', 1000, 'explosif', 1000, 'depuis', 1000,
+               'depart', 1000, 'nouveau', 1000, 'glace', 1000, 'artiste', 100000, 'explosif', 1000, 'depuis', 1000,
                'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000,
                'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 5000, 'hacker', 5000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
@@ -188,10 +188,10 @@ begin
         done := done - 'tresor';
     end if;
 
-    -- "cent" (100%): every other achievement obtained. Taken back when a new achievement is added.
+    -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it). Taken back when a new achievement is added.
     every := true;
     foreach key in array array['depart', 'nouveau', 'glace', 'tout_casse', 'artiste', 'explosif', 'conduite', 'boutiste',
-                               'noel', 'depuis', 'premier_jour', 'editeur_gif', 'copieur', 'jval', 'hacker', 'tresor']
+                               'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'tresor']
                          || array(select 'fan_' || lower(c.value ->> 'name')
                                   from jsonb_array_elements(cfg -> 'collections') as c(value)
                                   where exists (select 1 from jsonb_each(c.value -> 'cards') as r(rarity, list)
