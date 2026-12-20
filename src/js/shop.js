@@ -278,8 +278,8 @@
                     h("h2", {}, "Boutique"),
                     h("span", { class: "cg__count shop__total", title: "Points à dépenser" },
                         points(state.balance),
-                        h("small", { class: "shop__spent" }, `${fmt(state.spent)} dépensés`),
-                        h("small", {}, `${fmt(state.score)} Maiapacks · ${fmt(state.kart)} Maiakart · ${fmt(state.squive)} Maia-squive · ${fmt(state.ach || 0)} Achievements · ${fmt(state.casino || 0)} Maiasino · ${fmt(state.balance + state.spent)} gagnés en tout`))),
+                        h("small", {}, `${fmt(state.score)} Maiapacks · ${fmt(state.kart)} Maiakart · ${fmt(state.squive)} Maia-squive · ${fmt(state.ach || 0)} Achievements`),
+                        h("small", { class: "shop__spent" }, `${fmt(state.spent)} dépensés`))),
                 h("div", { class: "shop__tabs", role: "tablist" },
                     TABS.map(([id, label]) =>
                         h("button", {
