@@ -56,6 +56,7 @@ declare
     selected jsonb;
     today text := to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD');
     created text;
+    shown text; -- the day shown for "Depuis": the account date, but never before the launch of Beyzone
     family text;
     levels int[];
     value int;
@@ -110,9 +111,8 @@ begin
     end if;
     select to_char(u.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD') into created from auth.users u where u.id = player;
     created := coalesce(created, today);
-    if not done ? 'depuis' then
-        done := done || jsonb_build_object('depuis', created);
-    end if;
+    shown := greatest(created, '2026-12-21'); -- (an account older than the launch shows the launch day)
+    done := done || jsonb_build_object('depuis', shown); -- (also corrects the day kept by the older accounts)
     if created in ('2026-12-21', '2026-12-22') and not done ? 'premier_jour' then
         done := done || jsonb_build_object('premier_jour', created);
     end if;
@@ -249,7 +249,7 @@ begin
         'done', done,
         'selected', selected,
         'progress', progress,
-        'since', created,
+        'since', shown,
         'points', points,
         'rewards', rewards,
         'gain', gain,
