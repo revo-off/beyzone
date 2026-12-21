@@ -30,6 +30,7 @@
         "not enough points": "Pas assez de points.",
         "already owned": "Tu l'as déjà.",
         "not owned": "Tu ne l'as pas encore.",
+        "not available now": "Cet objet n'est en vente qu'en décembre.",
     };
     const explain = (error) =>
         Object.entries(REFUSED).find(([key]) => error.message.includes(key))?.[1] ||
@@ -186,7 +187,11 @@
             const sections = [];
             if (kind === "icon") {
                 // the special icons, outside of the rarities
-                const specials = (list.shop?.specials || []).map((special) => ({
+                // (a seasonal icon is sold in December only; the players who own it still see it)
+                const december = new Date().getMonth() === 11;
+                const specials = (list.shop?.specials || [])
+                    .filter((special) => !special.xmasOnly || december || state.icons.includes(special.id))
+                    .map((special) => ({
                     id: special.id,
                     title: special.title,
                     color: "#ff7a1a",

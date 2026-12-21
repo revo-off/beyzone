@@ -191,7 +191,8 @@ begin
                        and not coalesce((content -> 'shop' -> 'banners') ? card.id, false))))
        and not exists (
             select 1 from jsonb_array_elements(coalesce(cfg -> 'shop' -> 'specials', '[]'::jsonb)) as sp(value)
-            where not coalesce((content -> 'shop' -> 'icons') ? (sp.value ->> 'id'), false))
+            where not coalesce((sp.value ->> 'xmasOnly')::boolean, false) -- (a seasonal icon is not always on sale: not needed)
+              and not coalesce((content -> 'shop' -> 'icons') ? (sp.value ->> 'id'), false))
        and not exists (
             select 1 from jsonb_array_elements_text(coalesce(cfg -> 'shop' -> 'wallpapers', '[]'::jsonb)) as w(value)
             where not coalesce((content -> 'shop' -> 'wallpapers') ? w.value, false))

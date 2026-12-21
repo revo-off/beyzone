@@ -232,6 +232,7 @@ begin
         'bonus', public.starter_left(cfg, content), -- welcome packs still to open
         'cards', case when today then content -> 'pack' -> 'cards' end,
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
+        'megaLast', content -> 'mega' ->> 'last', -- the card of the last Mega pack, if it is the last pack opened
         'score', points,
         'owned', public.cards_net(content),
         'secondsLeft', ceil(extract(epoch from
@@ -264,6 +265,10 @@ begin
        or (waiting > 0 and (content -> 'pack' ->> 'claimed')::boolean) then
         perform public.credit_pack(player);
         select p.data into content from public.profiles p where p.id = player;
+        -- a new pack: the last card of a Mega pack is not the last opened any more
+        if content ? 'mega' then
+            content := jsonb_set(content, '{mega}', (content -> 'mega') - 'last');
+        end if;
         select jsonb_agg(public.draw_card(cfg)) into drawn
         from generate_series(1, (cfg ->> 'cardsPerPack')::int);
         update public.profiles
@@ -319,7 +324,8 @@ begin
     owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
     content := jsonb_set(content, '{cards}', owned);
     content := jsonb_set(content, '{mega}',
-        coalesce(content -> 'mega', '{}'::jsonb) || jsonb_build_object('opened', (state ->> 'opened')::int + 1));
+        coalesce(content -> 'mega', '{}'::jsonb)
+        || jsonb_build_object('opened', (state ->> 'opened')::int + 1, 'last', card)); -- (card: shown on the page of the daily pack)
     update public.profiles
     set data = content, score = score + public.card_points(cfg, card)
     where id = player;
@@ -462,6 +468,11 @@ begin
         from jsonb_array_elements(coalesce(cfg -> 'shop' -> 'specials', '[]'::jsonb)) as s(value)
         where s.value ->> 'id' = item;
         if special is not null and kind = 'icon' then
+            -- a seasonal icon ("xmasOnly"): sold in December only (French time, like the Christmas mode)
+            if coalesce((special ->> 'xmasOnly')::boolean, false)
+               and extract(month from now() at time zone 'Europe/Paris') <> 12 then
+                raise exception 'not available now';
+            end if;
             price := (special ->> 'price')::int;
         else
             rarity := public.card_rarity(cfg, item);

@@ -663,7 +663,7 @@
         };
 
         // The cards side by side. fresh: they were just opened; mega: the Mega pack
-        const summary = (state, fresh = false, mega = false) => {
+        const summary = (state, fresh = false, mega = false, last = false) => {
             say();
             stopIdle();
             cards.stopRare();
@@ -693,6 +693,7 @@
                 h("p", { class: `cg__gain${fresh ? " is-new" : ""}` },
                     mega
                         ? `Méga Maia-pack : +${total} points ! Score : ${state.score}`
+                        : last ? `Dernière carte ouverte (Méga Maia-pack) : +${total} points. Score : ${state.score}`
                         : fresh ? `+${total} points ! Score : ${state.score}` : `Paquet du jour : +${total} points. Score : ${state.score}`),
                 mega
                     ? button("Continuer", () => { stopParty(); refresh(); }, { class: "xp-win-btn--default" })
@@ -720,6 +721,9 @@
             busy = false;
             setGauge(state);
             if (!state.cards) closedPack();
+            // nothing left to open and the last pack opened is a Mega pack: its card is the one shown
+            else if (state.claimed && state.megaLast && !(state.bonus > 0) && list.byId.has(state.megaLast))
+                summary({ ...state, cards: [state.megaLast] }, false, false, true);
             else if (state.claimed) summary(state);
             else pile(state);
         };
