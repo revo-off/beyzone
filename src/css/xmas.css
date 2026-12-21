@@ -295,3 +295,8 @@ html.is-xmas .gb__item,
 html.is-xmas .gm__tools,
 html.is-xmas .shop__tab { border-color: var(--xmas-line); }
 html.is-xmas .shop__tab.is-on { border-color: var(--xmas-wine-dark); }
+
+/* The background of the Maia-packs (daily pack and Mega pack) */
+html.is-xmas .cg--pack {
+    background: radial-gradient(circle at 50% 35%, #a8374a, #3d0a14 70%, #1f050a);
+}
