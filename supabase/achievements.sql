@@ -113,8 +113,9 @@ begin
     created := coalesce(created, today);
     shown := greatest(created, '2026-12-21'); -- (an account older than the launch shows the launch day)
     done := done || jsonb_build_object('depuis', shown); -- (also corrects the day kept by the older accounts)
-    if created in ('2026-12-21', '2026-12-22') and not done ? 'premier_jour' then
-        done := done || jsonb_build_object('premier_jour', created);
+    -- (an account created before the launch counts too if its owner signs in on the 21st or the 22nd)
+    if (created in ('2026-12-21', '2026-12-22') or today in ('2026-12-21', '2026-12-22')) and not done ? 'premier_jour' then
+        done := done || jsonb_build_object('premier_jour', greatest(created, today));
     end if;
 
     -- the evolving ones
