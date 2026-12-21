@@ -196,3 +196,80 @@ html:has(.windows__bg:not(.is-done)) .xp-xmas__cap {
 html.is-xmas .kk__hat {
     display: block;
 }
+
+/* ---------- The blue of the interface turns burgundy red (Christmas mode) ----------
+   Only the colours change: the start menu, the taskbar, the title bars and borders of the windows,
+   the blue titles, tabs and selections of the apps. */
+html.is-xmas {
+    --xmas-wine: #7a1626;
+    --xmas-wine-dark: #5a0f1b;
+    --xmas-wine-mid: #8f1c30;
+    --xmas-wine-light: #b8465a;
+}
+
+/* Start menu */
+html.is-xmas .xp-menu { background: var(--xmas-wine); }
+html.is-xmas .xp-menu__header { background: linear-gradient(to bottom, var(--xmas-wine), #a8374a); }
+html.is-xmas .xp-menu__body { border-color: var(--xmas-wine-dark); }
+html.is-xmas .xp-section--right { background: #f6e0e2; border-left-color: #e3bcc2; }
+html.is-xmas .xp-section--right hr {
+    background-image: linear-gradient(to right, #ecc9ce, #d4a0a8 20%, #d4a0a8 80%, #ecc9ce);
+    box-shadow: 0 1px #fbeced;
+}
+html.is-xmas .xp-section--right .xp-btn { color: var(--xmas-wine-dark); }
+html.is-xmas .xp-section--right .xp-btn:hover,
+html.is-xmas .xp-sub.is-open > .xp-btn,
+html.is-xmas .xp-sub:hover > .xp-btn { background: var(--xmas-wine-mid); color: #fff; }
+html.is-xmas .xp-menu__footer { background: linear-gradient(to bottom, #b04458, #8a1a2d); }
+html.is-xmas .xp-footer-btn:hover { background: linear-gradient(to bottom, #8f1c30, #a82a40); }
+
+/* Taskbar and clock */
+html.is-xmas .xp-taskbar { background: linear-gradient(to bottom, #a22a3e, #7e1727); }
+html.is-xmas .xp-tray {
+    background: linear-gradient(to right, #c9485c, #9a2336);
+    border-left-color: var(--xmas-wine-dark);
+    border-top-color: var(--xmas-wine-dark);
+    box-shadow: inset 2px 0 2px #e87a8c;
+}
+
+/* Windows and dialogs */
+html.is-xmas .xp-dialog { border-color: var(--xmas-wine-mid); }
+html.is-xmas .xp-dialog__title {
+    background: linear-gradient(to bottom, #d95a6e, #a8253c 8%, #9a1d34 40%, #b02a42 88%, #b02a42 93%, #a8253c 95%, #7a1626 96%, #7a1626);
+    text-shadow: 1px 1px #4a0a15;
+}
+html.is-xmas .xp-dialog__field input:focus { outline-color: var(--xmas-wine-mid); }
+html.is-xmas .xp-win-btn { border-color: var(--xmas-wine-dark); }
+html.is-xmas .xp-win-btn--default {
+    box-shadow: inset -1px 1px #fbdde1, inset 1px 2px #e3a0ab, inset -2px 2px #f1c2c9, inset 1px -1px #d98794, inset 2px -2px #d98794;
+}
+
+/* The apps: titles, selections, tabs */
+html.is-xmas .cg__head h2,
+html.is-xmas .cg__title,
+html.is-xmas .cg__scroll h3,
+html.is-xmas .pf__section h3 { color: var(--xmas-wine-dark); }
+html.is-xmas .cg__player.is-me,
+html.is-xmas .gm__steps li.is-current,
+html.is-xmas .gm__card[aria-pressed="true"],
+html.is-xmas .shop__tab.is-on,
+html.is-xmas .shop__worn { background: var(--xmas-wine-mid); }
+html.is-xmas .gm__card[aria-pressed="true"],
+html.is-xmas .gm__result img { border-color: var(--xmas-wine-mid); }
+html.is-xmas .gm__color[aria-pressed="true"] { outline-color: var(--xmas-wine-mid); }
+html.is-xmas .shop__tile.is-worn { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--xmas-wine-mid); }
+html.is-xmas .shop__sell { border-color: var(--xmas-wine-mid); }
+html.is-xmas .ach__count { color: var(--xmas-wine-mid); }
+html.is-xmas .ach__profile { border-color: #c79aa3; }
+html.is-xmas .ach__slot { background: #f5e6e8; border-color: #cfa5ad; }
+html.is-xmas .ach__tile { background: #faf0f1; border-color: #e0c3c8; }
+
+/* Profile window */
+html.is-xmas .pf { border-color: var(--xmas-wine-mid); }
+html.is-xmas .pf__head { background: linear-gradient(var(--xmas-wine-light), var(--xmas-wine)); }
+html.is-xmas .pf__head.has-banner {
+    background: linear-gradient(rgba(122, 22, 38, .55), rgba(122, 22, 38, .85)), var(--banner) center / cover;
+}
+html.is-xmas .cg__avatar.pf__open:hover,
+html.is-xmas .cg__avatar.pf__open:focus-visible,
+html.is-xmas .xp-menu__header.is-player .xp-avatar:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--xmas-wine-mid); }
