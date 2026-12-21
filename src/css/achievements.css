@@ -22,7 +22,7 @@
     border-radius: .5rem;
     box-shadow: 2px 3px 6px rgba(0, 0, 0, .45);
     color: #000;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    font-family: "Tahoma", sans-serif;
     letter-spacing: 0;
     animation: ach-in .35s cubic-bezier(.2, 1.4, .4, 1);
 }
@@ -138,7 +138,7 @@
     border-radius: .5rem;
     box-shadow: 2px 3px 6px rgba(0, 0, 0, .45);
     color: #000;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    font-family: "Tahoma", sans-serif;
     letter-spacing: 0;
     pointer-events: none;
     animation: ach-in .2s ease-out;
@@ -167,7 +167,7 @@
 /* ---------- The app ---------- */
 .ach {
     padding: .6rem;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    font-family: "Tahoma", sans-serif;
     letter-spacing: 0;
     color: #111;
 }

@@ -18,6 +18,14 @@
 
 html {
     height: 100%;
+    /* the base font of Windows XP, for all the text (the dialogs and the windows opened outside of #root too) */
+    font-family: "Tahoma", sans-serif;
+}
+button,
+input,
+select,
+textarea {
+    font-family: "Tahoma", sans-serif; /* (the form fields do not take the font of the page by themselves) */
 }
 
 body {
@@ -131,7 +139,7 @@ body {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-family: "MS Sans Serif", sans-serif;
+    font-family: "Tahoma", sans-serif;
     font-size: .875rem;
     line-height: 1.43;
     font-weight: 700;

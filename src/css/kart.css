@@ -320,7 +320,7 @@
 }
 /* arrows: this font has no such glyph */
 .kk__steer .kk__key {
-    font-family: system-ui, sans-serif;
+    font-family: "Tahoma", sans-serif;
     font-size: 2rem;
 }
 .kk__key--gas { border-color: #35d05a; }
