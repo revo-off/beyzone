@@ -232,13 +232,23 @@
     // [position on the road, lane] of the other vehicles at the start: drawn again for each race
     // (7 vehicles, one in each slice of the road ahead, a lane at random, none on top of the player)
     const CAR_COUNT = 7;
+    const PAIR_CHANCE = 1 / 5; // the chance of two vehicles abreast (at the start, and when one comes back)
+    const otherLane = (lane) => {
+        const others = Object.values(LANE).filter((value) => value !== lane);
+        return others[Math.floor(Math.random() * others.length)];
+    };
     const randomStartCars = () => {
         const slice = (N - 4) / CAR_COUNT;
         const lanes = Object.values(LANE);
-        return Array.from({ length: CAR_COUNT }, (_, i) => [
+        const places = Array.from({ length: CAR_COUNT }, (_, i) => [
             Math.floor(4 + i * slice + Math.random() * (slice - 3)),
             lanes[Math.floor(Math.random() * lanes.length)],
         ]);
+        // one time in PAIR_CHANCE a vehicle drives side by side with the one before it
+        for (let i = 1; i < places.length; i++) {
+            if (Math.random() < PAIR_CHANCE) places[i] = [places[i - 1][0], otherLane(places[i - 1][1])];
+        }
+        return places;
     };
     // Points lost for each vehicle touched: the faster, the more
     const HIT_MIN = 500; // at 100 km/h or less
@@ -619,6 +629,16 @@
                 if ((car.pos | 0) === endPos) {
                     car.pos = speed < 30 ? startPos : endPos - 2;
                     car.lane = randomProperty(LANE);
+                    // one time in five it comes back beside the vehicle that came back last (far ahead, at the
+                    // horizon): two abreast, in two different lanes
+                    if (speed >= 30 && Math.random() < PAIR_CHANCE) {
+                        const gap = (other) => Math.abs(((other.pos - (endPos - 2) + N * 1.5) % N) - N / 2); // (distance on the ring)
+                        const mate = cars.filter((other) => other !== car && gap(other) <= 6).sort((a, b) => gap(a) - gap(b))[0];
+                        if (mate) {
+                            car.pos = mate.pos;
+                            car.lane = otherLane(mate.lane);
+                        }
+                    }
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
                 if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
