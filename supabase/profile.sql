@@ -10,7 +10,7 @@ language sql stable security definer set search_path = '' as $$
         'icon', p.data -> 'shop' ->> 'icon',
         'banner', p.data -> 'shop' ->> 'banner',
         -- the day shown for the account, never before the launch of Beyzone (same rule as the achievement "Depuis")
-        'created', greatest(coalesce(to_char(u.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD'), '2026-12-21'), '2026-12-21'),
+        'created', greatest(coalesce(to_char(u.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD'), '2026-12-22'), '2026-12-22'),
         'score', p.score,
         'packs', public.packs_opened(coalesce(p.data, '{}'::jsonb)),
         'megas', coalesce((p.data -> 'mega' ->> 'opened')::int, 0),
