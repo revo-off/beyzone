@@ -229,8 +229,17 @@
     const hitSpeed = 20;
     const LANE = { A: -2.3, B: -0.5, C: 1.2 };
     const mapLength = 15000;
-    // [position on the road, lane] of the other vehicles at the start
-    const START_CARS = [[0, LANE.C], [10, LANE.B], [20, LANE.C], [35, LANE.C], [50, LANE.A], [60, LANE.B], [70, LANE.A]];
+    // [position on the road, lane] of the other vehicles at the start: drawn again for each race
+    // (7 vehicles, one in each slice of the road ahead, a lane at random, none on top of the player)
+    const CAR_COUNT = 7;
+    const randomStartCars = () => {
+        const slice = (N - 4) / CAR_COUNT;
+        const lanes = Object.values(LANE);
+        return Array.from({ length: CAR_COUNT }, (_, i) => [
+            Math.floor(4 + i * slice + Math.random() * (slice - 3)),
+            lanes[Math.floor(Math.random() * lanes.length)],
+        ]);
+    };
     // Points lost for each vehicle touched: the faster, the more
     const HIT_MIN = 500; // at 100 km/h or less
     const HIT_MAX = 2000; // at full speed
@@ -697,10 +706,11 @@
                 line.curve = line.y = 0;
                 line.special = null;
             }
-            // the other vehicles go back to their places
+            // the other vehicles are placed again, differently from the previous race
+            const places = randomStartCars();
             cars.forEach((car, i) => {
-                car.pos = START_CARS[i][0];
-                car.lane = START_CARS[i][1];
+                car.pos = places[i][0];
+                car.lane = places[i][1];
                 car.cool = 0;
             });
             hero.style.transform = "none";
@@ -721,7 +731,7 @@
             if (key !== "theme") audio.load(ASSETS.AUDIO[key], key, () => {});
         }
 
-        START_CARS.forEach(
+        randomStartCars().forEach(
             ([position, lane]) => {
                 const element = h("div", { class: "kk__car" });
                 road.append(element);
