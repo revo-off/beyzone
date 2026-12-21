@@ -520,5 +520,19 @@
     }
 
     window.BEYZONE_APPS = { ...window.BEYZONE_APPS, Achievements: mount };
-    window.BeyzoneAch = { medals, loadMedals, titleOf };
+    // The medals of a player for his profile window (done: { key: day }): name and day, never how to win
+    // them. The evolving ones: only the highest level obtained.
+    const earned = (done) => {
+        const list = [];
+        for (const entry of LIST) {
+            if (entry.family) {
+                const level = entry.levels.reduce((best, _, i) => (done[`${entry.family}_${i + 1}`] ? i + 1 : best), 0);
+                if (level) list.push({ key: `${entry.family}_${level}`, title: `${entry.title} niv${level}`, day: done[`${entry.family}_${level}`] });
+            } else if (done[entry.key]) {
+                list.push({ key: entry.key, title: titleOf(entry.key, done[entry.key]), day: done[entry.key] });
+            }
+        }
+        return list;
+    };
+    window.BeyzoneAch = { medals, loadMedals, titleOf, earned, medalUrl };
 })();

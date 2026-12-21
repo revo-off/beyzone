@@ -58,7 +58,7 @@
                         },
                     },
                     h("span", { class: "cg__rank" }, String(rank)),
-                    cards.avatar(player.icon),
+                    window.BeyzoneProfile.avatar(player.icon, player.username),
                     h("span", { class: "cg__who" },
                         h("span", { class: "cg__line" },
                             h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
