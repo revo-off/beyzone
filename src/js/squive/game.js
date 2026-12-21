@@ -861,10 +861,13 @@
                 });
                 return { type, direction, speed, vehicles };
             };
-            // a river: logs of 2 or 3 tiles (in "vehicles", like the cars: they move the same way)
-            const generateRiver = () => {
-                const direction = randomElement([true, false]);
-                const speed = randomElement([40, 55, 70]);
+            // a river: logs of 2 or 3 tiles (in "vehicles", like the cars: they move the same way).
+            // Next to another river, the logs go the other way and at another speed: two rivers
+            // side by side with the same movement would keep the logs lined up (or the gaps), which
+            // can make the crossing impossible.
+            const generateRiver = (previous = null) => {
+                const direction = previous ? !previous.direction : randomElement([true, false]);
+                const speed = randomElement([40, 55, 70].filter((value) => value !== previous?.speed));
                 const offset = THREE.MathUtils.randInt(0, 2);
                 const vehicles = Array.from({ length: 3 }, (_, k) => ({
                     initialTileIndex: minTileIndex + offset + k * 7,
@@ -872,23 +875,26 @@
                 }));
                 return { type: "water", direction, speed, vehicles };
             };
+            let previousRow = null; // the row generated just before (for the rivers side by side)
             const generateRow = (rowIndex) => {
                 // a golden line every 50 rows (up to x100), a Mega pack every 100 rows
                 const line = rowIndex % GOLD_EVERY === 0 && rowIndex <= MAX_ROWS_FOR_LINE;
                 const hasPack = rowIndex % PACK_EVERY === 0;
                 if (line || hasPack) {
-                    return {
+                    return (previousRow = {
                         type: "gold",
                         multiplier: line ? multiplierFor(rowIndex) : null,
                         pack: hasPack ? { tileIndex: THREE.MathUtils.randInt(-5, 5), taken: false } : null,
-                    };
+                    });
                 }
                 // (no river at the very start: nothing to stand on yet)
                 const type = randomElement(rowIndex < 4 ? ["car", "truck", "forest"] : ["car", "truck", "forest", "water"]);
-                if (type === "car") return generateLane("car", 3, 1);
-                if (type === "truck") return generateLane("truck", 2, 2);
-                if (type === "water") return generateRiver();
-                return generateForest(rowIndex);
+                const row =
+                    type === "car" ? generateLane("car", 3, 1)
+                    : type === "truck" ? generateLane("truck", 2, 2)
+                    : type === "water" ? generateRiver(previousRow?.type === "water" ? previousRow : null)
+                    : generateForest(rowIndex);
+                return (previousRow = row);
             };
 
             const packRefs = new Set(); // the Mega packs on the map (they turn)
