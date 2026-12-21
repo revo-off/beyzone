@@ -506,7 +506,16 @@
         });
 
         // Signed in or out (see auth.js): header name, session button and locks follow
+        let player = null; // the signed-in player: a tap on the picture or the name opens his profile (profile.js)
+        const header = menu.querySelector(".xp-menu__header");
+        header.addEventListener("click", (event) => {
+            if (!player || !event.target.closest(".xp-avatar, .xp-username")) return;
+            window.BeyzoneProfile?.open(player);
+            setMenuOpen(false);
+        });
         document.addEventListener("xp:session", ({ detail: { username } }) => {
+            player = username || null;
+            header.classList.toggle("is-player", Boolean(username));
             setLocked(!username);
             menu.querySelector(".xp-username").textContent = username || GUEST_NAME;
             menu.querySelector('[data-action="login"], [data-action="logout"]').replaceWith(

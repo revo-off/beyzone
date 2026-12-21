@@ -156,3 +156,13 @@
     .pf__medals { grid-template-columns: repeat(4, 1fr); }
     .pf__stats li { font-size: 1rem; }
 }
+
+/* the Start menu: the picture and the name of a signed-in player open his profile */
+.xp-menu__header.is-player .xp-avatar,
+.xp-menu__header.is-player .xp-username {
+    cursor: pointer;
+}
+.xp-menu__header.is-player .xp-avatar:hover,
+.xp-menu__header.is-player .xp-avatar:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f5bff;
+}
