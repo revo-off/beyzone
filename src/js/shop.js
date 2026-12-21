@@ -187,10 +187,11 @@
             const sections = [];
             if (kind === "icon") {
                 // the special icons, outside of the rarities
-                // (a seasonal icon is sold in December only; the players who own it still see it)
-                const december = new Date().getMonth() === 11;
+                // (a seasonal icon is sold while the Christmas mode is on, and the server sells it in December only;
+                // the players who own it still see it)
+                const christmas = Boolean(window.BeyzoneXmas?.active());
                 const specials = (list.shop?.specials || [])
-                    .filter((special) => !special.xmasOnly || december || state.icons.includes(special.id))
+                    .filter((special) => !special.xmasOnly || christmas || state.icons.includes(special.id))
                     .map((special) => ({
                     id: special.id,
                     title: special.title,
@@ -321,12 +322,14 @@
         };
 
         const unwatch = cards.watch(() => state && draw());
+        const unwatchXmas = window.BeyzoneXmas?.onChange(() => state && draw()); // (the Christmas mode is switched: the seasonal icon comes or goes)
         load();
 
         return () => {
             alive = false;
             clearTimeout(pendingTimer);
             unwatch();
+            unwatchXmas?.();
             root.remove();
         };
     }
