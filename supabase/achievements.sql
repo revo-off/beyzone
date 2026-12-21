@@ -23,13 +23,13 @@ $$;
 -- The reward of each achievement, in shop points (paid once, the first time it is obtained, and kept
 -- even if the medal is taken back; see data.ach.points, added to the shop balance by shop_balance()):
 -- 1 000 or 5 000 for the simple ones, 10 000 for each Fan, 100 000 for 100%, Treasure Hunter and
--- Jusqu'au-boutiste (and Artiste peintre, by choice), 1 000 000 for the secret shiny one, and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
+-- Jusqu'au-boutiste (and Artiste peintre and Membre du premier jour, by choice), 1 000 000 for the secret shiny one, and for the evolving ones a rise from 1 000 (level 1) to 100 000 (last level).
 create or replace function public.ach_rewards() returns jsonb
 language sql immutable set search_path = '' as $$
     select jsonb_build_object(
                'depart', 1000, 'nouveau', 1000, 'glace', 1000, 'artiste', 100000, 'explosif', 1000, 'depuis', 1000,
                'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000, 'megaclown', 1000,
-               'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 5000, 'hacker', 5000,
+               'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 100000, 'hacker', 5000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
                'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000)
            || (select jsonb_object_agg(t.family || '_' || i, t.points[i])
@@ -113,9 +113,10 @@ begin
     created := coalesce(created, today);
     shown := greatest(created, '2026-12-22'); -- (an account older than the launch shows the launch day)
     done := done || jsonb_build_object('depuis', shown); -- (also corrects the day kept by the older accounts)
-    -- (an account created before the launch counts too if its owner signs in on the launch day, the 22nd)
-    if (created = '2026-12-22' or today = '2026-12-22') and not done ? 'premier_jour' then
-        done := done || jsonb_build_object('premier_jour', greatest(created, today));
+    -- the accounts created on the launch days (the 22nd and the 23rd) or before, and anyone who signs in those days
+    if (created <= '2026-12-23' or today in ('2026-12-22', '2026-12-23')) and not done ? 'premier_jour' then
+        done := done || jsonb_build_object('premier_jour',
+            case when today in ('2026-12-22', '2026-12-23') then today else shown end);
     end if;
 
     -- the evolving ones
