@@ -273,3 +273,25 @@ html.is-xmas .pf__head.has-banner {
 html.is-xmas .cg__avatar.pf__open:hover,
 html.is-xmas .cg__avatar.pf__open:focus-visible,
 html.is-xmas .xp-menu__header.is-player .xp-avatar:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--xmas-wine-mid); }
+
+/* ---------- The thin blue borders too ---------- */
+html.is-xmas {
+    --xmas-edge: #6d1220; /* the dark edge of the frames */
+    --xmas-line: #b08a92; /* the grey-blue lines of the fields and the lists */
+}
+html.is-xmas .xp-win { border-color: var(--xmas-wine-mid); } /* the windows of the Paint and of the virus */
+html.is-xmas .xp-menu,
+html.is-xmas .xp-menu__body { border-color: var(--xmas-edge); }
+html.is-xmas .xp-icon-placeholder { border-color: var(--xmas-line); }
+html.is-xmas .xp-sub__list,
+html.is-xmas .xp-dialog__field input,
+html.is-xmas .cg__players,
+html.is-xmas .cg__collection,
+html.is-xmas .gm__input,
+html.is-xmas .gm__sticker,
+html.is-xmas .gm__choice,
+html.is-xmas .gm__steps,
+html.is-xmas .gb__item,
+html.is-xmas .gm__tools,
+html.is-xmas .shop__tab { border-color: var(--xmas-line); }
+html.is-xmas .shop__tab.is-on { border-color: var(--xmas-wine-dark); }
