@@ -35,19 +35,11 @@
     background: rgba(0, 0, 0, .55);
 }
 .pf__close {
+    /* the same red cross as the title bars of the other windows (see .xp-dialog__close), at the top right */
     position: absolute;
-    top: .4rem;
-    right: .4rem;
+    top: .5rem;
+    right: .5rem;
     z-index: 2;
-    width: 2.4rem;
-    height: 2.4rem;
-    border: 1px solid #fff;
-    border-radius: .3rem;
-    background: #d9461f;
-    color: #fff;
-    font: inherit;
-    font-size: 1.5rem;
-    line-height: 1;
     cursor: pointer;
 }
 .pf__loading {
@@ -60,7 +52,7 @@
     display: flex;
     align-items: center;
     gap: .8rem;
-    padding: .8rem 3.2rem .8rem .8rem;
+    padding: .8rem 2.6rem .8rem .8rem;
     color: #fff;
     background: linear-gradient(#245edb, #0a3cc4);
 }

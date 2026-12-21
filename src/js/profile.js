@@ -121,7 +121,7 @@
     async function open(username) {
         const mine = ++token;
         const box = ensure();
-        const closeButton = h("button", { type: "button", class: "pf__close", "aria-label": "Fermer", onclick: close }, "×");
+        const closeButton = h("button", { type: "button", class: "xp-dialog__close pf__close", "aria-label": "Fermer", onclick: close });
         box.replaceChildren(closeButton, h("p", { class: "pf__loading", role: "status" }, "Chargement…"));
         if (!box.open) box.showModal();
 

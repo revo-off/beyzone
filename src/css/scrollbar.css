@@ -1,0 +1,73 @@
+/* A Windows XP (Luna) scroll bar for the whole page: the light track, the blue thumb with its grip, the
+   square arrow buttons. Browsers based on Chromium and Safari draw it in full; Firefox cannot draw the arrows,
+   it gets the colours only. In Christmas mode the blue turns burgundy (the second part of this file).
+   Mobile first: on a touch screen the bar is slimmer and has no arrows (a finger scrolls, and the width is precious). */
+::-webkit-scrollbar {
+    width: 17px;
+    height: 17px;
+}
+::-webkit-scrollbar-button:single-button {
+    display: block;
+    width: 17px;
+    height: 17px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 17px 17px, 100% 100%;
+    border: 1px solid #7b98e0;
+    border-radius: 3px;
+    box-sizing: border-box;
+}
+::-webkit-scrollbar-button:single-button:start:increment,
+::-webkit-scrollbar-button:single-button:end:decrement {
+    display: none; /* (no double buttons) */
+}
+::-webkit-scrollbar-thumb {
+    min-height: 2rem;
+    min-width: 2rem;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: 1px solid #7b98e0;
+    border-radius: 3px;
+    box-sizing: border-box;
+}
+::-webkit-scrollbar-thumb:vertical { background-size: 14px 14px, 100% 100%; }
+::-webkit-scrollbar-thumb:horizontal { background-size: 14px 14px, 100% 100%; }
+@media (pointer: coarse) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    ::-webkit-scrollbar-button:single-button {
+        display: none !important;
+    }
+    ::-webkit-scrollbar-thumb {
+        min-height: 2.5rem;
+        min-width: 2.5rem;
+        background-size: 0 0, 100% 100% !important; /* (no grip) */
+    }
+}
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: auto;
+        scrollbar-color: #a9c0f8 #f1f0ea;
+    }
+}
+
+::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M4%2010l4-4%204%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to right, #d3defc, #a9c0f8); }
+::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M4%206l4%204%204-4%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to right, #d3defc, #a9c0f8); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M10%204l-4%204%204%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to bottom, #d3defc, #a9c0f8); }
+::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M6%204l4%204-4%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to bottom, #d3defc, #a9c0f8); }
+::-webkit-scrollbar-button:single-button:vertical:decrement:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M4%2010l4-4%204%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to right, #e4ecff, #bdd0fb); }
+::-webkit-scrollbar-button:single-button:vertical:increment:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M4%206l4%204%204-4%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to right, #e4ecff, #bdd0fb); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M10%204l-4%204%204%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to bottom, #e4ecff, #bdd0fb); }
+::-webkit-scrollbar-button:single-button:horizontal:increment:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M6%204l4%204-4%204%22%20fill=%22none%22%20stroke=%22%234d6185%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E"), linear-gradient(to bottom, #e4ecff, #bdd0fb); }
+::-webkit-scrollbar-thumb:vertical { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2014%2014%22%3E%3Cg%20stroke-width=%221%22%20fill=%22none%22%3E%3Cpath%20d=%22M3%204h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%205h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M3%207h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%208h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M3%2010h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%2011h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(to right, #d3defc, #b5c8fa 45%, #94b0f3); }
+::-webkit-scrollbar-thumb:horizontal { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2014%2014%22%3E%3Cg%20stroke-width=%221%22%20fill=%22none%22%3E%3Cpath%20d=%22M4%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M5%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M7%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M8%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M10%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M11%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(to bottom, #d3defc, #b5c8fa 45%, #94b0f3); }
+::-webkit-scrollbar-thumb:vertical:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2014%2014%22%3E%3Cg%20stroke-width=%221%22%20fill=%22none%22%3E%3Cpath%20d=%22M3%204h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%205h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M3%207h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%208h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M3%2010h8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M3%2011h8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(to right, #e4ecff, #c9d9fd 45%, #a9c0f8); }
+::-webkit-scrollbar-thumb:horizontal:hover { background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2014%2014%22%3E%3Cg%20stroke-width=%221%22%20fill=%22none%22%3E%3Cpath%20d=%22M4%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M5%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M7%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M8%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3Cpath%20d=%22M10%203v8%22%20stroke=%22%236f8bd0%22/%3E%3Cpath%20d=%22M11%203v8%22%20stroke=%22%23fff%22%20stroke-opacity=%22.8%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(to bottom, #e4ecff, #c9d9fd 45%, #a9c0f8); }
+::-webkit-scrollbar-track:vertical { background: linear-gradient(to right, #e6e5dc, #f6f5ef 50%, #fdfdfb); }
+::-webkit-scrollbar-track:horizontal { background: linear-gradient(to bottom, #e6e5dc, #f6f5ef 50%, #fdfdfb); }
+::-webkit-scrollbar-thumb { border-color: #7b98e0; }
+::-webkit-scrollbar-button:single-button { border-color: #7b98e0; }
+::-webkit-scrollbar-corner { background: #ece9d8; }
