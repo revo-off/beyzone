@@ -229,32 +229,36 @@
     const hitSpeed = 20;
     const LANE = { A: -2.3, B: -0.5, C: 1.2 };
     const mapLength = 15000;
-    // [position on the road, lane] of the other vehicles at the start: drawn again for each race
-    // (7 vehicles, one in each slice of the road ahead, a lane at random, none on top of the player)
+    // [position on the road, lane] of the other vehicles at the start: drawn again for each race.
+    // CAR_COUNT vehicles, one group (a vehicle alone, or two abreast) in each slice of the road, a lane at random.
+    // The first row is FIRST_ROW lines ahead of the player (never on top of him or behind him), and two rows
+    // of vehicles are always at least ROW_GAP lines apart: a pair has room around it.
     const CAR_COUNT = 7;
     const PAIR_CHANCE = 1 / 4; // the chance of two vehicles abreast (at the start, and each time one comes back)
-    // the vehicles on the same row of the road as `place` (not counting `except`)
-    const ringGap = (a, b) => Math.abs(((a - b + N * 1.5) % N) - N / 2);
+    const FIRST_ROW = 12; // lines between the player and the nearest vehicle at the start
+    const ROW_GAP = 6; // lines between two rows of vehicles, at least
+    const ringGap = (a, b) => Math.abs(((a - b + N * 1.5) % N) - N / 2); // (distance on the ring of the road)
     const otherLane = (lane) => {
         const others = Object.values(LANE).filter((value) => value !== lane);
         return others[Math.floor(Math.random() * others.length)];
     };
     const randomStartCars = () => {
-        const slice = (N - 4) / CAR_COUNT;
         const lanes = Object.values(LANE);
-        const places = Array.from({ length: CAR_COUNT }, (_, i) => [
-            Math.floor(4 + i * slice + Math.random() * (slice - 3)),
-            lanes[Math.floor(Math.random() * lanes.length)],
-        ]);
-        // one time in PAIR_CHANCE a vehicle drives side by side with the one before it
-        // (never more than two abreast: a vehicle that is already a twin is not paired again)
-        let twin = false;
-        for (let i = 1; i < places.length; i++) {
-            if (!twin && Math.random() < PAIR_CHANCE) {
-                places[i] = [places[i - 1][0], otherLane(places[i - 1][1])];
-                twin = true;
-            } else twin = false;
+        // the groups: 1 or 2 vehicles (never more than two abreast)
+        const groups = [];
+        for (let left = CAR_COUNT; left > 0; ) {
+            const size = left >= 2 && Math.random() < PAIR_CHANCE ? 2 : 1;
+            groups.push(size);
+            left -= size;
         }
+        const slice = (N - 4 - FIRST_ROW) / groups.length; // (at least ROW_GAP + 1 for 7 groups)
+        const places = [];
+        groups.forEach((size, g) => {
+            const row = Math.floor(FIRST_ROW + g * slice + Math.random() * Math.max(0, slice - ROW_GAP));
+            const first = lanes[Math.floor(Math.random() * lanes.length)];
+            places.push([row, first]);
+            if (size === 2) places.push([row, otherLane(first)]);
+        });
         return places;
     };
     // Points lost for each vehicle touched: the faster, the more
@@ -396,7 +400,6 @@
         let penalty = 0; // points lost by touching vehicles
         let hits = 0;
         let flashTimer = 0;
-        const abreast = (place, except) => cars.filter((other) => other !== except && ringGap(other.pos, place) < 1.5);
         let pairWith = null; // the vehicle that has just come back and whose twin is the next one to come back
         let inGame, start, playerX, speed, scoreVal, pos, cloudOffset, sectionProg, mapIndex, countDown;
         const lines = [];
@@ -636,34 +639,35 @@
             for (const car of cars) {
                 car.pos = (car.pos + enemySpeed * step) % N;
                 if ((car.pos | 0) === endPos) {
-                    if (speed < 30) {
-                        car.pos = startPos; // (slow: it comes back right behind the player, alone)
-                        car.lane = randomProperty(LANE);
-                        pairWith = null;
+                    // A vehicle comes back far ahead of the player, never on him or behind him, and never
+                    // closer than ROW_GAP lines to another row of vehicles. Each time, one chance in PAIR_CHANCE
+                    // that the NEXT one comes back beside it (two abreast, two different lanes): the twin takes the
+                    // row the first one has reached by then (if no other vehicle is close to it). Never more than
+                    // two abreast, and a twin does not draw again.
+                    const twin = pairWith && pairWith !== car ? pairWith : null;
+                    pairWith = null;
+                    const free = (place, ...ignored) =>
+                        cars.every((other) => other === car || ignored.includes(other) || ringGap(other.pos, place) >= ROW_GAP);
+                    let place = null;
+                    let lane = randomProperty(LANE);
+                    if (twin && speed >= 30 && free(twin.pos, twin)) {
+                        place = twin.pos;
+                        lane = otherLane(twin.lane);
+                    } else if (speed >= 30) {
+                        // the horizon, or a little nearer if a vehicle is there
+                        place = endPos - 2;
+                        for (let tries = 0; tries < 8 && !free(place); tries++) place -= 2;
+                        if (Math.random() < PAIR_CHANCE) pairWith = car;
                     } else {
-                        // Each time a vehicle comes back, one chance in PAIR_CHANCE that the NEXT one comes back
-                        // beside it (two abreast, in two different lanes): the twin takes the row the first one has
-                        // reached by then. Never more than two abreast: a place already taken is left (the vehicle
-                        // is set a little farther), and a twin does not draw again.
-                        const twin = pairWith && pairWith !== car ? pairWith : null;
-                        pairWith = null;
-                        let place = endPos - 2;
-                        let lane = randomProperty(LANE);
-                        if (twin) {
-                            const mates = abreast(twin.pos, car);
-                            if (mates.length === 1) {
-                                place = twin.pos;
-                                lane = otherLane(twin.lane);
-                            }
+                        // slow (or stopped): a place far ahead, at random, on a free row
+                        for (let tries = 0; tries < 12 && place === null; tries++) {
+                            const candidate = (startPos + FIRST_ROW + 8 + Math.random() * (N - FIRST_ROW - 14)) % N;
+                            if (free(candidate)) place = candidate;
                         }
-                        if (place === endPos - 2) {
-                            // alone: not on a row where one already is (a few tries, each one 2 rows farther)
-                            for (let tries = 0; tries < 6 && abreast(place, car).length; tries++) place -= 2;
-                            if (Math.random() < PAIR_CHANCE) pairWith = car;
-                        }
-                        car.pos = place;
-                        car.lane = lane;
+                        place ??= endPos - 2;
                     }
+                    car.pos = ((place % N) + N) % N;
+                    car.lane = lane;
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
                 if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
