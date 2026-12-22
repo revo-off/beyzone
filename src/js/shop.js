@@ -65,7 +65,8 @@
         let alive = true;
         let list = null;
         let state = null;
-        let tab = "icon"; // "icon", "banner", "wallpaper" or "mega"
+        let tab = window.BeyzoneShopTab || "icon"; // "icon", "banner", "wallpaper" or "mega" (the Paquet du jour can open it on "mega")
+        window.BeyzoneShopTab = null;
         let pending = null; // "kind:item" waiting for its confirmation
         let pendingTimer = 0;
 

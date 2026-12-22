@@ -516,6 +516,14 @@
         };
         setLocked(true);
 
+        // An app asks for another one (e.g. the Paquet du jour sends to the shop of the Mega packs)
+        document.addEventListener("xp:open-app", ({ detail }) => {
+            const app = appsByName.get(detail?.name);
+            if (!app) return;
+            setMenuOpen(false);
+            appWindow.open(app);
+        });
+
         // The icon worn from the shop (see shop.js) replaces the pawn of the Start menu
         document.addEventListener("xp:avatar", ({ detail }) => {
             const picture = menu.querySelector(".xp-avatar img");

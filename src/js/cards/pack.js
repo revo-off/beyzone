@@ -160,6 +160,19 @@
         const fmt = (n) => n.toLocaleString("fr-FR");
         let gauge = null; // { mega, score } of the last state
         let busy = false; // a pack is being opened: the Mega button waits
+        let balance = null; // the points the player can spend (shop_state): from the price of a Mega pack, the shop is offered
+        let megaPrice = 100000;
+        const refreshBalance = async () => {
+            try {
+                const shop = await call("shop_state");
+                if (!alive) return;
+                balance = shop.balance;
+                megaPrice = shop.megaPrice ?? megaPrice;
+                drawFoot();
+            } catch {
+                /* (no button: the rest works without) */
+            }
+        };
         let bonus = 0; // welcome packs still to open (an account that never opened a pack has 3)
         const drawFoot = () => {
             if (!gauge || !list?.mega) return foot.replaceChildren();
@@ -171,6 +184,16 @@
                         `Méga Maia-pack doré à ouvrir${mega.available > 1 ? ` (×${mega.available})` : ""}`,
                         () => megaPack(),
                         { class: "cg__mega" }
+                    ),
+                // no Mega pack to open, but enough points to buy one: the shop of the Mega packs
+                !(mega.available > 0) && !busy && balance != null && balance >= megaPrice &&
+                    button(
+                        `Acheter un Méga Maia-pack (${fmt(balance)} pts)`,
+                        () => {
+                            window.BeyzoneShopTab = "mega"; // (read by the shop when it opens)
+                            document.dispatchEvent(new CustomEvent("xp:open-app", { detail: { name: "Boutique" } })); // (desktop.js)
+                        },
+                        { class: "cg__mega cg__mega--shop" }
                     ),
                 h("div", { class: "cg__gauge" },
                     h("div", { class: "cg__gauge-text" },
@@ -190,6 +213,7 @@
             if (state?.mega) gauge = { mega: state.mega, score: state.score };
             if (state && state.bonus != null) bonus = state.bonus;
             drawFoot();
+            if (state?.mega) refreshBalance();
         };
 
         // ---------- Next pack ----------
