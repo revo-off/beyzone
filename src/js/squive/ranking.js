@@ -16,7 +16,8 @@
 
         const message = h("p", { class: "cg__message", role: "status", hidden: true });
         const scroll = h("div", { class: "cg__scroll" });
-        const root = h("div", { class: "cg cg--collection" }, message, scroll);
+        const donHost = h("div", { class: "cg__don-host" }); // (the Don Maia box: outside of the list, so it never scrolls away)
+        const root = h("div", { class: "cg cg--collection" }, message, donHost, scroll);
         container.append(root);
 
         const say = (text = "") => {
@@ -51,9 +52,9 @@
                 );
             };
             const rows = players.map((player, i) => rowOf(player, ranks[i]));
+            donHost.replaceChildren(window.BeyzoneRank.box(donName, players, ranks, rowOf));
             scroll.replaceChildren(
                 h("div", { class: "cg__head" }, h("h2", {}, "Classement Maia-squive"), button("Actualiser", () => load())),
-                window.BeyzoneRank.box(donName, players, ranks, rowOf),
                 h("ol", { class: "cg__players" }, rows)
             );
             say(players.length ? "" : "Aucune partie pour le moment.");

@@ -145,6 +145,10 @@ def emblem_calendar(d):
 def emblem_sunrise(d):
     d.pieslice([3, 5, 12, 14], 180, 360, fill=(255, 190, 40)); rect(d, 0, 10, 15, 11, (60, 90, 200)); rect(d, 0, 12, 15, 14, (40, 60, 150))
     for x, y in [(7, 2), (2, 4), (13, 4), (0, 8), (15, 8)]: d.line([(7 if x == 7 else 8, 5 if x == 7 else 7), (x, y)], fill=(255, 230, 110))
+def emblem_flame(d):
+    d.polygon([(8, 0), (10, 3), (12, 6), (14, 9), (13, 12), (10, 15), (6, 15), (3, 12), (2, 9), (4, 6), (5, 8), (6, 4)], fill=(240, 70, 30))
+    d.polygon([(8, 5), (10, 8), (11, 11), (9, 14), (6, 14), (5, 11), (6, 8), (7, 9)], fill=(255, 160, 40))
+    d.polygon([(8, 9), (9, 11), (8, 14), (6, 14), (6, 11)], fill=(255, 235, 120))
 def emblem_gif(d):
     glyph = {"G": ["111", "100", "101", "101", "111"], "I": ["111", "010", "010", "010", "111"], "F": ["111", "100", "110", "100", "100"]}
     rect(d, 0, 3, 15, 13, (60, 64, 120))
@@ -188,12 +192,12 @@ EMBLEMS = {
     "depart": emblem_flag, "nouveau": emblem_smile, "glace": emblem_ice, "tout_casse": emblem_screen, "artiste": emblem_palette,
     "explosif": emblem_firework, "conduite": emblem_wheel, "packs": emblem_pack, "megas": emblem_mega, "rows": emblem_chevrons,
     "crash": emblem_crash, "boutiste": emblem_trophy, "fan_maia": emblem_clown, "fan_duddy": emblem_cat, "fan_lunaris": emblem_cyber,
-    "fan_bellegarde": emblem_cowboy, "noel": emblem_ball, "depuis": emblem_calendar, "premier_jour": emblem_sunrise,
+    "fan_bellegarde": emblem_cowboy, "noel": emblem_ball, "depuis": emblem_calendar, "premier_jour": emblem_sunrise, "revolution": emblem_flame,
     "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker, "cent": emblem_hundred, "shiny": emblem_gem, "megaclown": emblem_nose, "tresor": emblem_chest,
 }
 # the medals that do not evolve: step of their colours
 SINGLE = {"depart": 0, "nouveau": 1, "glace": 4, "tout_casse": 7, "artiste": 6, "explosif": 7, "conduite": 2, "boutiste": 9, "fan_maia": 2,
-          "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "editeur_gif": 4, "copieur": 1,
+          "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "revolution": 7, "editeur_gif": 4, "copieur": 1,
           "jval": 0, "hacker": 3, "cent": 10, "tresor": 2, "shiny": 8, "megaclown": 3}
 FAMILIES = {"packs": 6, "megas": 6, "rows": 7, "crash": 10}
 
