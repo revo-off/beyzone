@@ -93,3 +93,11 @@
 .xp-all-programs-btn[aria-expanded="true"] .xp-all-programs {
     transform: rotate(90deg);
 }
+
+/* the window is outside of #root: the cursors of cursors.css do not reach it */
+.st {
+    cursor: var(--cursor-default);
+}
+.st :is(button, label, input[type="checkbox"], input[type="range"], .st__wheel) {
+    cursor: var(--cursor-pointer);
+}
