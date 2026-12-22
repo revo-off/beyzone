@@ -178,6 +178,49 @@
             this.voice = source;
         }
 
+        // The boost of a graze: a rising tone and a whoosh; the higher the combo, the higher the pitch
+        boost(combo) {
+            if (!this.ctx || this.closed || !this.destination) return;
+            const ctx = this.ctx;
+            const now = ctx.currentTime;
+            const up = 1 + Math.min(combo - 1, 8) * 0.07;
+            const tone = ctx.createOscillator();
+            const toneGain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+            tone.type = "sawtooth";
+            tone.frequency.setValueAtTime(180 * up, now);
+            tone.frequency.exponentialRampToValueAtTime(950 * up, now + 0.22);
+            filter.type = "lowpass";
+            filter.frequency.value = 2600;
+            toneGain.gain.setValueAtTime(0.0001, now);
+            toneGain.gain.exponentialRampToValueAtTime(0.16, now + 0.04);
+            toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+            tone.connect(filter);
+            filter.connect(toneGain);
+            toneGain.connect(this.destination);
+            tone.start(now);
+            tone.stop(now + 0.45);
+            const length = Math.floor(ctx.sampleRate * 0.5);
+            const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+            const wind = ctx.createBufferSource();
+            const windFilter = ctx.createBiquadFilter();
+            const windGain = ctx.createGain();
+            wind.buffer = buffer;
+            windFilter.type = "bandpass";
+            windFilter.Q.value = 0.9;
+            windFilter.frequency.setValueAtTime(500, now);
+            windFilter.frequency.exponentialRampToValueAtTime(3800 * up, now + 0.3);
+            windGain.gain.setValueAtTime(0.0001, now);
+            windGain.gain.exponentialRampToValueAtTime(0.5, now + 0.08);
+            windGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+            wind.connect(windFilter);
+            windFilter.connect(windGain);
+            windGain.connect(this.destination);
+            wind.start(now);
+        }
+
         // the voice stops (a new race)
         hush() {
             try {
@@ -268,6 +311,14 @@
     const hitPenalty = (kmh) => Math.round(HIT_MIN + (HIT_MAX - HIT_MIN) * clamp((kmh - HIT_SLOW) / (maxSpeed - HIT_SLOW), 0, 1));
     // the amount goes from green (lightest) to purple (heaviest)
     const hitColour = (points) => `hsl(${Math.round(130 + 155 * ((points - HIT_MIN) / (HIT_MAX - HIT_MIN)))} 85% 45%)`;
+    // Boost: passing very close to the side of a vehicle (without touching it) gives a short boost; successive grazes make a combo
+    const BOOST_SPEED = 225; // km/h reached at once when already at the top speed
+    const BOOST_ADD = 25; // below the top speed: this is added to the speed, up to the top speed (190 km/h: +10, 200 km/h)
+    const BOOST_TIME = 0.2; // s held at that speed
+    const BOOST_GLIDE = 21; // km/h lost per second afterwards, down to the top speed (about 1.2 s)
+    const GRAZE = 0.3; // how far beyond the touch a pass still counts as a graze (a vehicle touched is at 1)
+    const GRAZE_PAUSE = 1.5; // s before the same vehicle can give another boost
+    const COMBO_WINDOW = 3; // s to graze again to keep the combo
     const HIT_PAUSE = 1.5; // s: a vehicle touched stays touched for this long
     const FRAME = 1000 / 25; // ms, the original runs at 25 images a second
 
@@ -321,6 +372,8 @@
         const score = h("b", {}, "00000000");
         const lap = h("b", {}, `0'00"000`);
         const hitFlash = h("div", { class: "kk__hit", hidden: true });
+        const boostText = h("div", { class: "kk__boost", hidden: true });
+        const speedFx = h("div", { class: "kk__speed", "aria-hidden": "true" }); // the lines of speed on the edges of the screen
         const tacho = h("div", { class: "kk__tacho" }, "0");
         const hud = h(
             "div",
@@ -349,7 +402,7 @@
         }, window.BeyzoneVolume.icon("restart"));
         const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
 
-        const view = h("div", { class: "kk__view" }, road, hud, tacho, hitFlash, home, tools);
+        const view = h("div", { class: "kk__view" }, road, speedFx, hud, tacho, hitFlash, boostText, home, tools);
 
         // Pad: held buttons set the same flags as the arrow keys
         const KEYS = {};
@@ -400,6 +453,12 @@
         let penalty = 0; // points lost by touching vehicles
         let hits = 0;
         let flashTimer = 0;
+        let boostTimer = 0;
+        let boostLeft = 0; // s of the boost still held
+        let boostTo = 0; // km/h held during the boost
+        let boostFx = 0; // 1 at a boost, back to 0 in about a second: the lines of speed
+        let combo = 0; // grazes in a row
+        let comboLeft = 0; // s left to graze again
         let pairWith = null; // the vehicle that has just come back and whose twin is the next one to come back
         let inGame, start, playerX, speed, scoreVal, pos, cloudOffset, sectionProg, mapIndex, countDown;
         const lines = [];
@@ -574,15 +633,23 @@
         };
 
         function update(step) {
+            const before = (pos / segL) | 0; // the line the player was on: the ones crossed since are tested (the boost goes over 1 line per image)
             pos += speed;
             while (pos >= N * segL) pos -= N * segL;
             while (pos < 0) pos += N * segL;
 
             const startPos = (pos / segL) | 0;
             const endPos = (startPos + N - 1) % N;
+            const span = (startPos - before + N) % N;
+            const passed = (car) => {
+                const gap = ((car.pos | 0) - before + N) % N;
+                return span === 0 ? gap === 0 : gap > 0 && gap <= span;
+            };
 
             scoreVal += speed * step;
             countDown -= step;
+            comboLeft -= step;
+            if (comboLeft <= 0) combo = 0;
 
             // left / right
             playerX -= (lines[startPos].curve / 5000) * step * speed;
@@ -596,11 +663,20 @@
             playerX = clamp(playerX, -3, 3);
 
             // speed
-            if (inGame && KEYS.ArrowUp) speed = accelerate(speed, accel, step);
-            else if (KEYS.ArrowDown) speed = accelerate(speed, breaking, step);
-            else speed = accelerate(speed, decel, step);
-            if (Math.abs(playerX) > 0.55 && speed >= maxOffSpeed) speed = accelerate(speed, offDecel, step);
-            speed = clamp(speed, 0, maxSpeed);
+            boostFx = Math.max(0, boostFx - step / 1.2);
+            if (boostLeft > 0) {
+                boostLeft -= step;
+                speed = boostTo;
+            } else if (speed > maxSpeed) {
+                speed = Math.max(maxSpeed, speed - BOOST_GLIDE * step); // back down to the top speed, progressively
+            } else {
+                if (inGame && KEYS.ArrowUp) speed = accelerate(speed, accel, step);
+                else if (KEYS.ArrowDown) speed = accelerate(speed, breaking, step);
+                else speed = accelerate(speed, decel, step);
+                if (Math.abs(playerX) > 0.55 && speed >= maxOffSpeed) speed = accelerate(speed, offDecel, step);
+                speed = clamp(speed, 0, maxSpeed);
+            }
+            speedFx.style.opacity = inGame ? boostFx.toFixed(2) : "0";
 
             // course
             const current = map[mapIndex];
@@ -670,9 +746,13 @@
                     car.lane = lane;
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
-                if ((car.pos | 0) === startPos && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
+                car.graze = Math.max(0, (car.graze || 0) - step);
+                if (passed(car) && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
                     const impactSpeed = speed; // the penalty depends on the speed of the shock
                     speed = Math.min(hitSpeed, speed);
+                    boostLeft = 0;
+                    boostFx = 0;
+                    combo = 0; // (a shock breaks the combo)
                     if (inGame) {
                         audio.play("honk");
                         // one penalty per vehicle touched, not one per image
@@ -693,6 +773,24 @@
                         }
                         car.cool = HIT_PAUSE;
                     }
+                } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5 + GRAZE)) {
+                    // a graze: very close to the side of a vehicle, without touching it
+                    car.graze = GRAZE_PAUSE;
+                    combo = comboLeft > 0 ? combo + 1 : 1;
+                    comboLeft = COMBO_WINDOW;
+                    boostLeft = BOOST_TIME;
+                    boostTo = speed >= maxSpeed ? BOOST_SPEED : Math.min(speed + BOOST_ADD, maxSpeed); // never above the top speed, except from it
+                    boostFx = 1;
+                    speed = boostTo;
+                    audio.boost(combo);
+                    boostText.textContent = combo > 1 ? `BOOST x${combo}` : "BOOST !";
+                    boostText.style.setProperty("--boost", `hsl(${Math.max(20, 190 - (combo - 1) * 28)} 100% 55%)`); // cyan, then yellow, orange, red
+                    boostText.style.animation = "none";
+                    void boostText.offsetWidth; // (restarts the animation)
+                    boostText.style.animation = "";
+                    boostText.hidden = false;
+                    clearTimeout(boostTimer);
+                    boostTimer = setTimeout(() => (boostText.hidden = true), 800);
                 }
             }
 
@@ -744,6 +842,11 @@
             scoreVal = 0;
             penalty = 0;
             hits = 0;
+            boostLeft = 0;
+            boostFx = 0;
+            combo = 0;
+            comboLeft = 0;
+            boostText.hidden = true;
             saved.hidden = true;
             pos = 0;
             cloudOffset = 0;
@@ -820,6 +923,7 @@
             alive = false;
             cancelAnimationFrame(frameId);
             clearTimeout(flashTimer);
+            clearTimeout(boostTimer);
             observer.disconnect();
             removeEventListener("keydown", keyUpdate);
             removeEventListener("keyup", keyUpdate);

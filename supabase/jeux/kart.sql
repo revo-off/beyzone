@@ -69,7 +69,7 @@ begin
     if finished and time_ms < min_finish then
         raise exception 'invalid result: finished in % ms, under the minimum of % ms', time_ms, min_finish;
     end if;
-    if score > time_ms / 1000.0 * 200 + 500 then -- the speed limit is 200
+    if score > time_ms / 1000.0 * 225 + 500 then -- the speed limit is 200, 225 during a boost (a graze)
         raise exception 'invalid result: score % too high for % ms', score, time_ms;
     end if;
 
