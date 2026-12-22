@@ -474,7 +474,7 @@
         let inGame, start, playerX, speed, scoreVal, pos, cloudOffset, sectionProg, mapIndex, countDown;
         const lines = [];
         const cars = [];
-        const map = genMap();
+        let map = genMap(); // drawn again at each race (see reset)
 
         class Line {
             constructor() {
@@ -850,6 +850,7 @@
         }
 
         function reset() {
+            map = genMap(); // a new circuit: curves, hills and length are drawn again
             inGame = false;
             start = timestamp();
             countDown = map[map.length - 2].to / 130 + 10;
