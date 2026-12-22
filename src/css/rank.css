@@ -1,0 +1,72 @@
+/* The rankings: gold / silver / bronze for the first three, and the "Don Maia" box (js/rank.js). Mobile first. */
+
+/* ---- the first three ---- */
+.cg__player.is-gold,
+.cg__player.is-silver,
+.cg__player.is-bronze {
+    border: 3px solid var(--tier);
+    box-shadow: 0 0 .55rem var(--tier-glow), inset 0 0 .6rem var(--tier-glow);
+}
+.cg__player.is-gold { --tier: #e3b20f; --tier-glow: rgba(255, 205, 40, .65); --tier-text: #6b4a00; }
+.cg__player.is-silver { --tier: #aeb6c2; --tier-glow: rgba(190, 200, 215, .7); --tier-text: #3d4552; }
+.cg__player.is-bronze { --tier: #b8692a; --tier-glow: rgba(205, 127, 50, .6); --tier-text: #4d2608; }
+.cg__player.is-gold .cg__rank,
+.cg__player.is-silver .cg__rank,
+.cg__player.is-bronze .cg__rank {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid var(--tier);
+    color: var(--tier-text);
+    background: radial-gradient(circle at 35% 30%, #fff, var(--tier) 75%);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+}
+.cg__player.is-gold .cg__name { color: #8a6200; }
+.cg__player.is-silver .cg__name { color: #4a5362; }
+.cg__player.is-bronze .cg__name { color: #7a4414; }
+.cg__player.is-me.is-gold .cg__name,
+.cg__player.is-me.is-silver .cg__name,
+.cg__player.is-me.is-bronze .cg__name { color: inherit; }
+
+/* ---- the Don Maia box: gold, fixed at the top while the ranking scrolls ---- */
+.cg__don {
+    position: sticky;
+    top: .25rem;
+    z-index: 3;
+    margin-bottom: .6rem;
+    padding: .25rem .35rem .4rem;
+    border: 3px solid #e3b20f;
+    border-radius: .5rem;
+    background:
+        linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%) 0 0 / 250% 100% no-repeat,
+        linear-gradient(#fff2a6, #ffd21f 55%, #e0a300);
+    box-shadow: 0 0 .9rem rgba(255, 205, 40, .85), 0 3px 6px rgba(0, 0, 0, .35);
+    animation: don-shine 4.5s ease-in-out infinite;
+}
+.cg__don-title {
+    margin: 0 0 .25rem;
+    font-size: 1.05rem;
+    letter-spacing: .08em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #5a3b00;
+    text-shadow: 0 1px 0 #fff3b0, 0 0 .5rem rgba(255, 255, 255, .8);
+}
+.cg__don .cg__players {
+    border-color: #b98a00;
+}
+@keyframes don-shine {
+    from { background-position: 150% 0, 0 0; }
+    to { background-position: -50% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cg__don { animation: none; }
+}
+@media (min-width: 48rem) {
+    .cg__don-title { font-size: 1.3rem; }
+    .cg__player.is-gold .cg__rank,
+    .cg__player.is-silver .cg__rank,
+    .cg__player.is-bronze .cg__rank { width: 2.6rem; height: 2.6rem; }
+}

@@ -12,6 +12,7 @@
     function mount(container) {
         let alive = true;
         let players = null;
+        let donName = null; // the Don Maia (box at the top)
 
         const message = h("p", { class: "cg__message", role: "status", hidden: true });
         const scroll = h("div", { class: "cg__scroll" });
@@ -24,10 +25,9 @@
         };
 
         const draw = () => {
-            let rank = 0;
-            const rows = players.map((player, i) => {
-                // the same score shares the rank
-                if (!players[i - 1] || players[i - 1].best_score !== player.best_score) rank = i + 1;
+            // the same score shares the rank
+            const ranks = window.BeyzoneRank.ranks(players, (a, b) => a.best_score === b.best_score);
+            const rowOf = (player, rank) => {
                 const mine = player.username === cards.me();
                 return h(
                     "li",
@@ -35,7 +35,7 @@
                     h(
                         "div",
                         {
-                            class: `cg__player${mine ? " is-me" : ""}${player.banner ? " has-banner" : ""}`,
+                            class: `cg__player${mine ? " is-me" : ""}${player.banner ? " has-banner" : ""} ${window.BeyzoneRank.tier(rank)}`.trim(),
                             style: cards.bannerStyle(player.banner),
                         },
                         h("span", { class: "cg__rank" }, String(rank)),
@@ -49,9 +49,11 @@
                         h("span", { class: "cg__count cg__time" }, `${player.best_score.toLocaleString("fr-FR")} pts`)
                     )
                 );
-            });
+            };
+            const rows = players.map((player, i) => rowOf(player, ranks[i]));
             scroll.replaceChildren(
                 h("div", { class: "cg__head" }, h("h2", {}, "Classement Maia-squive"), button("Actualiser", () => load())),
+                window.BeyzoneRank.box(donName, players, ranks, rowOf),
                 h("ol", { class: "cg__players" }, rows)
             );
             say(players.length ? "" : "Aucune partie pour le moment.");
@@ -65,6 +67,7 @@
                 client ? client.rpc("squive_ranking") : { error: { message: "Supabase n'est pas configuré" } },
                 cards.load().catch(() => null),
                 window.BeyzoneAch?.loadMedals(),
+                window.BeyzoneRank.don().then((name) => (donName = name)),
             ]);
             if (!alive) return;
             if (error) {

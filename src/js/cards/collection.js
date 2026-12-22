@@ -11,6 +11,7 @@
         let list = null;
         let players = null;
         let opened = null; // username shown in detail
+        let donName = null; // the Don Maia (box at the top)
 
         const message = h("p", { class: "cg__message", role: "status", hidden: true });
         const scroll = h("div", { class: "cg__scroll" });
@@ -42,15 +43,14 @@
         let rankingScroll = 0;
         const ranking = () => {
             opened = null;
-            let rank = 0;
-            const rows = players.map((player, i) => {
-                if (i === 0 || !sameScore(player, players[i - 1])) rank = i + 1;
+            const ranks = window.BeyzoneRank.ranks(players, (a, b) => sameScore(a, b));
+            const rowOf = (player, rank) => {
                 const mine = player.username === cards.me();
                 return h("li", {}, h(
                     "button",
                     {
                         type: "button",
-                        class: `cg__player${mine ? " is-me" : ""}${player.banner ? " has-banner" : ""}`,
+                        class: `cg__player${mine ? " is-me" : ""}${player.banner ? " has-banner" : ""} ${window.BeyzoneRank.tier(rank)}`.trim(),
                         style: cards.bannerStyle(player.banner),
                         onclick: () => {
                             rankingScroll = scroll.scrollTop;
@@ -75,9 +75,11 @@
                         points(player.score),
                         h("small", {}, `${player.complete} / ${available().length} complètes`))
                 ));
-            });
+            };
+            const rows = players.map((player, i) => rowOf(player, ranks[i]));
             scroll.replaceChildren(
                 h("div", { class: "cg__head" }, h("h2", {}, "Classement des joueurs"), button("Actualiser", () => load())),
+                window.BeyzoneRank.box(donName, players, ranks, rowOf),
                 h("ol", { class: "cg__players" }, rows)
             );
             scroll.scrollTop = rankingScroll;
@@ -181,7 +183,7 @@
             try {
                 const client = window.BEYZONE_DB;
                 if (!client) throw new Error("Supabase n'est pas configuré");
-                const [config, response] = await Promise.all([cards.load(), client.rpc("collections"), window.BeyzoneAch?.loadMedals()]);
+                const [config, response] = await Promise.all([cards.load(), client.rpc("collections"), window.BeyzoneAch?.loadMedals(), window.BeyzoneRank.don().then((name) => (donName = name))]);
                 if (response.error) throw new Error(response.error.message);
                 list = config;
                 rows = response.data;
