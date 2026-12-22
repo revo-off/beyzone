@@ -205,10 +205,10 @@ begin
         done := done - 'tresor';
     end if;
 
-    -- "cent" (100%): every other achievement obtained (except "premier_jour" and "revolution": only the accounts of the first days can have it, and the packs / Mega packs levels: too long to reach). Taken back when a new achievement is added.
+    -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it, and the packs / Mega packs levels: too long to reach). Taken back when a new achievement is added.
     every := true;
     foreach key in array array['depart', 'nouveau', 'glace', 'tout_casse', 'artiste', 'explosif', 'conduite', 'boutiste',
-                               'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'megaclown', 'tresor']
+                               'noel', 'depuis', 'editeur_gif', 'copieur', 'jval', 'hacker', 'megaclown', 'revolution', 'tresor']
                          || array(select 'fan_' || lower(c.value ->> 'name')
                                   from jsonb_array_elements(cfg -> 'collections') as c(value)
                                   where exists (select 1 from jsonb_each(c.value -> 'cards') as r(rarity, list)
