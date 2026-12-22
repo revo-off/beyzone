@@ -10,7 +10,7 @@
     display: flex;
     flex-direction: column;
     gap: .6rem;
-    width: min(21rem, calc(100vw - .8rem));
+    width: min(26rem, calc(100vw - .8rem));
     pointer-events: none;
 }
 .ach-toast {
@@ -38,7 +38,7 @@
     display: block;
     margin-bottom: .2rem;
     color: #7a5b00;
-    font-size: .7rem;
+    font-size: .85rem;
     font-weight: bold;
     text-transform: uppercase;
 }
@@ -67,8 +67,8 @@
 }
 .ach-toast__line img {
     flex: none;
-    width: 3rem;
-    height: 3rem;
+    width: 3.8rem;
+    height: 3.8rem;
     image-rendering: pixelated;
 }
 .ach-toast__text {
@@ -76,11 +76,11 @@
     flex-direction: column;
     gap: .1rem;
     min-width: 0;
-    font-size: .8rem;
+    font-size: 1rem;
     line-height: 1.25;
 }
 .ach-toast__text b {
-    font-size: .9rem;
+    font-size: 1.15rem;
 }
 .ach-toast__bar {
     height: .55rem;
@@ -97,7 +97,7 @@
     background: repeating-linear-gradient(90deg, #2f9e2f 0 .45rem, #8be08b .45rem .55rem);
 }
 .ach-toast__count {
-    font-size: .7rem;
+    font-size: .88rem;
     color: #444;
 }
 @keyframes ach-in {
@@ -131,7 +131,7 @@
     display: flex;
     align-items: center;
     gap: .7rem;
-    max-width: min(18rem, calc(100vw - 1rem));
+    max-width: min(22rem, calc(100vw - 1rem));
     padding: .5rem .7rem;
     background: #ffffe1;
     border: 1px solid #000;
@@ -145,8 +145,8 @@
 }
 .ach-card img {
     flex: none;
-    width: 4rem;
-    height: 4rem;
+    width: 4.6rem;
+    height: 4.6rem;
     image-rendering: pixelated;
 }
 .ach-card__text {
@@ -154,11 +154,11 @@
     flex-direction: column;
     gap: .15rem;
     min-width: 0;
-    font-size: .8rem;
+    font-size: 1rem;
     line-height: 1.25;
 }
 .ach-card__text b {
-    font-size: .95rem;
+    font-size: 1.15rem;
 }
 .ach-card__text small {
     color: #666;
@@ -339,4 +339,5 @@
     color: #8a5a00;
     font-weight: bold;
 }
+.ach-toast__gain { font-size: .95rem; }
 .ach__reward { font-size: .7rem; }
