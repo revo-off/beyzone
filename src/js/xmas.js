@@ -180,8 +180,16 @@ window.BeyzoneXmas = (() => {
     const song = new Audio(new URL(SONG, document.baseURI).href);
     song.loop = true;
     song.preload = "auto";
+    const desktopLevel = () => { // the music level chosen in the settings (shared with the sliders of the games)
+        try {
+            const value = Number(JSON.parse(localStorage.getItem("beyzone.volume"))?.music ?? 1);
+            return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+        } catch {
+            return 1;
+        }
+    };
     const level = () => {
-        song.volume = Math.min(1, SONG_VOLUME * scale);
+        song.volume = Math.min(1, SONG_VOLUME * (gameOpen ? scale : desktopLevel()));
     };
     let waiting = false;
     const play = () => {
@@ -315,6 +323,7 @@ window.BeyzoneXmas = (() => {
             }
             play();
         },
+        refreshMusic: () => level(),
         setScale: (value) => {
             scale = value;
             level();

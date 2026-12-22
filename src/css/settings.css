@@ -1,0 +1,94 @@
+/* The settings window of the Start menu (js/settings.js). Mobile first. */
+.st {
+    width: min(22rem, calc(100vw - 1rem));
+}
+.st__body {
+    gap: 1rem;
+}
+.st__section h3 {
+    margin: 0 0 .5rem;
+    font-size: 1.05rem;
+}
+.st__color {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.st__wheel {
+    position: relative;
+    flex: none;
+    width: min(12rem, 52vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, hsl(0 85% 50%), hsl(60 85% 50%), hsl(120 85% 50%), hsl(180 85% 50%), hsl(240 85% 50%), hsl(300 85% 50%), hsl(360 85% 50%));
+    -webkit-mask: radial-gradient(circle, transparent 38%, #000 39%);
+    mask: radial-gradient(circle, transparent 38%, #000 39%);
+    touch-action: none; /* (the finger turns the wheel, the page does not scroll) */
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .25);
+}
+.st__thumb {
+    position: absolute;
+    width: 1.7rem;
+    height: 1.7rem;
+    margin: -.85rem 0 0 -.85rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #000, 0 2px 4px rgba(0, 0, 0, .5);
+    pointer-events: none;
+}
+.st__wheel:focus-visible {
+    outline: 2px dotted #000;
+    outline-offset: 4px;
+}
+.st__side {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .6rem;
+}
+.st__swatch {
+    display: block;
+    height: 2.4rem;
+    border: 2px solid #000;
+    border-radius: .3rem;
+}
+.st__music {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+}
+.st__music input {
+    flex: 1;
+    min-width: 0;
+    height: 2rem;
+}
+.st__percent {
+    flex: none;
+    min-width: 3.2rem;
+    text-align: right;
+}
+.st__mute {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .4rem;
+    min-height: 2rem;
+}
+.st__mute input {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+/* the Settings button of the Start menu, unfolded by "Tous les programmes" */
+.xp-settings-row {
+    display: none;
+}
+.xp-settings-row.is-open {
+    display: block;
+}
+.xp-settings-row .xp-btn {
+    width: 100%;
+}
+.xp-all-programs-btn[aria-expanded="true"] .xp-all-programs {
+    transform: rotate(90deg);
+}

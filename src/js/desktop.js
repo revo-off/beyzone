@@ -196,8 +196,13 @@
                         { class: "xp-section__bottom" },
                         h("hr"),
                         h(
+                            "div",
+                            { class: "xp-settings-row" },
+                            h("button", { class: "xp-btn xp-btn--center", type: "button", "data-action": "settings" }, "Paramètres")
+                        ),
+                        h(
                             "button",
-                            { class: "xp-btn xp-btn--center", type: "button" },
+                            { class: "xp-btn xp-btn--center xp-all-programs-btn", type: "button", "aria-expanded": "false" },
                             "Tous les programmes",
                             img(IMAGES.All_Programs, "", 30, "auto", "xp-all-programs")
                         )
@@ -448,8 +453,21 @@
         const appWindow = appDialog();
         const desktop = h("div", { class: "xp-desktop" }, appWindow.dialog, menu, taskbar);
 
+        const settingsRow = menu.querySelector(".xp-settings-row");
+        const allPrograms = menu.querySelector(".xp-all-programs-btn");
+        const setSettingsOpen = (open) => {
+            settingsRow.classList.toggle("is-open", open);
+            allPrograms.setAttribute("aria-expanded", String(open));
+        };
+        allPrograms.addEventListener("click", () => setSettingsOpen(!settingsRow.classList.contains("is-open")));
+        settingsRow.querySelector("button").addEventListener("click", () => {
+            setMenuOpen(false);
+            window.BeyzoneSettings?.open();
+        });
+
         const setMenuOpen = (open) => {
             menuOpen = open;
+            if (!open) setSettingsOpen(false);
             menu.classList.toggle("is-closed", !open);
             if (!open) menu.querySelectorAll(".xp-sub.is-open").forEach((sub) => setSubOpen(sub, false));
             startButton.classList.toggle("is-open", open);
