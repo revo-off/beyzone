@@ -277,6 +277,9 @@
     // a vehicle on the line of the player is CAR.width * scale * roadW * halfWidth / 265 wide (see drawSprite), and a step of
     // playerX moves the road by scale * roadW * halfWidth: so one unit of playerX is 265 / CAR.width widths of vehicle, on any screen.
     const LATERAL = 265 / ASSETS.IMAGE.CAR.width;
+    // Half the width of the hitbox of the kart, in widths of vehicle (0.5 = as wide as a vehicle). Small: the kart is drawn as wide
+    // as its hitbox, so the road ahead can be seen above it
+    const PLAYER_HALF = 0.2;
     // The picture of the kart (1024 px) is drawn so that its rear wheels, which are its widest part (HERO_BOX), are exactly the
     // limits of the hitbox, whatever the size of the screen
     const HERO_BOX = { size: 1024, left: 0, right: 1012 };
@@ -529,8 +532,8 @@
             road.style.width = `${width}px`;
             road.style.height = `${height}px`;
             road.style.transform = `scale(${scale})`;
-            // the kart is as wide as its hitbox: the width of a vehicle on the line of the player (on the screen, in the units of the road)
-            const hitWidth = (ASSETS.IMAGE.CAR.width * (camD / LINE_DEPTH) * roadW * halfWidth) / 265;
+            // the kart is as wide as its hitbox: PLAYER_HALF * 2 widths of vehicle on the line of the player (on the screen, in the units of the road)
+            const hitWidth = (PLAYER_HALF * 2 * ASSETS.IMAGE.CAR.width * (camD / LINE_DEPTH) * roadW * halfWidth) / 265;
             const heroSize = (hitWidth * HERO_BOX.size) / (HERO_BOX.right - HERO_BOX.left);
             hero.style.width = `${heroSize}px`;
             hero.style.height = `${heroSize}px`;
@@ -760,7 +763,7 @@
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
                 car.graze = Math.max(0, (car.graze || 0) - step);
-                if (passed(car) && isCollide(playerX * LATERAL + LANE.B, 0.5, car.lane, 0.5)) {
+                if (passed(car) && isCollide(playerX * LATERAL + LANE.B, PLAYER_HALF, car.lane, 0.5)) {
                     const impactSpeed = speed; // the penalty depends on the speed of the shock
                     speed = Math.min(hitSpeed, speed);
                     boostLeft = 0;
@@ -786,7 +789,7 @@
                         }
                         car.cool = HIT_PAUSE;
                     }
-                } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * LATERAL + LANE.B, 0.5, car.lane, 0.5 + GRAZE)) {
+                } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * LATERAL + LANE.B, PLAYER_HALF, car.lane, 0.5 + GRAZE)) {
                     // a graze: very close to the side of a vehicle, without touching it
                     car.graze = GRAZE_PAUSE;
                     combo = comboLeft > 0 ? combo + 1 : 1;
