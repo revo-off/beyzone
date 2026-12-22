@@ -186,7 +186,7 @@ html:has(.windows__bg:not(.is-done)) .xp-xmas__cap {
 /* The Santa hat of the Maiakart driver (the picture ressources/kart/noel.png, cropped: noel-hat.png) (the clown of Maia-squive has a 3D one, see js/squive/game.js) */
 .kk__hat {
     display: none;
-    left: 22%;
+    left: 27%;
     top: -10%;
     width: 56%;
     height: 38%;
