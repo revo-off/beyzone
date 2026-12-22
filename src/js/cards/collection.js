@@ -68,7 +68,7 @@
                             player.secrets > 0 && h("span", { class: "cg__perfect cg__perfect--secret" }, shinyText(player.secrets))),
                         progress(player.found, total()),
                         h("small", { class: "cg__sub" },
-                            `${player.found} / ${total()} cartes`,
+                            `${player.found} / ${total()} cartes${player.secrets ? ` + ${player.secrets} shiny` : ""}`, // (the shiny ones count in the rank: shown beside the number)
                             ` · ${openedText(player.opened)}`,
                             ` · ${packsText(player.packs)}`,
                             ` · ${megasText(player.megas)}`)),
