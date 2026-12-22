@@ -42,7 +42,7 @@
         { key: "noel", title: "C'est Noël !!!", hint: "Tu as tiré sur la tirette de Noël." },
         { key: "depuis", title: "Depuis", hint: "Tu as créé ton compte." },
         { key: "premier_jour", title: "Membre du premier jour", hint: "Tu as rejoint la Mafiabey le jour de sa création !" },
-        { key: "editeur_gif", title: "Editeur de gif", hint: "Tu as téléchargé ou partagé un GIF fait avec Gif Maker ou Gif Effect." },
+        { key: "editeur_gif", title: "Editeur de gif", hint: "Tu as téléchargé un GIF fait avec Gif Maker ou Gif Effect." },
         { key: "copieur", title: "Copiteur", hint: "Tu as copié ou téléchargé un GIF de la banque de gif." },
         { key: "jval", title: "Jval de Troie", hint: "Tu as fermé l'alerte « Vous avez été piraté ! »." },
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },

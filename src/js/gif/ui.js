@@ -131,7 +131,6 @@
 
             if (resultUrl) URL.revokeObjectURL(resultUrl);
             resultUrl = URL.createObjectURL(blob);
-            const file = new File([blob], name, { type: "image/gif" });
 
             holder.replaceChildren(
                 h("img", { src: resultUrl, alt: "Ton GIF", width, height }),
@@ -139,13 +138,6 @@
             );
             actions.append(
                 button("Nouveau", onNew),
-                // phones: share sheet (save to photos, Discord…)
-                ...(navigator.canShare?.({ files: [file] })
-                    ? [button("Partager", () => {
-                          document.dispatchEvent(new CustomEvent("xp:ach", { detail: { key: "editeur_gif" } })); // (achievements.js)
-                          navigator.share({ files: [file] }).catch(() => {});
-                      })]
-                    : []),
                 h("a", {
                     class: "xp-win-btn xp-win-btn--default gm__download",
                     href: resultUrl,
