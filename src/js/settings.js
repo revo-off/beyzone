@@ -76,6 +76,12 @@
         };
         return css
             .replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/gi, asRgb)
+            .replace(/(?<=[\s:,(])#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b(?![\w-])/gi, (m, hex) => { // (hex colours stay as written inside the variables --x)
+                const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+                const n = parseInt(full.slice(0, 6), 16);
+                const out = turned(n >> 16, (n >> 8) & 255, n & 255, hue, christmas);
+                return out ? "#" + out.map((v) => v.toString(16).padStart(2, "0")).join("") + full.slice(6) : m;
+            })
             .replace(/%23([0-9a-f]{6})\b/gi, (m, hex) => {
                 const n = parseInt(hex, 16);
                 const out = turned(n >> 16, (n >> 8) & 255, n & 255, hue, christmas);

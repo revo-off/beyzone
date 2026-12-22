@@ -165,9 +165,10 @@
             });
             scroll.replaceChildren(
                 h("div", { class: "cg__head cg__head--sticky" },
-                    button("← Retour", ranking),
-                    cards.avatar(player.icon, "cg__avatar--head"),
-                    h("h2", {}, player.username),
+                    h("div", { class: "cg__head-left" },
+                        button("← Retour", ranking),
+                        cards.avatar(player.icon, "cg__avatar--head"),
+                        h("h2", {}, player.username)),
                     h("span", { class: "cg__count" },
                         points(player.score),
                         h("small", {}, `${player.complete} / ${available().length} complètes`),

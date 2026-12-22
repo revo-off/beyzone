@@ -81,3 +81,24 @@
     .cg__player.is-silver .cg__rank,
     .cg__player.is-bronze .cg__rank { width: 2.6rem; height: 2.6rem; }
 }
+
+/* Collection of a player: back button, big avatar and name together on the left, the stats on the right */
+.cg__head-left {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-width: 0;
+}
+.cg__head-left .cg__avatar--head {
+    width: 3.4rem;
+    height: 3.4rem;
+}
+.cg__head-left h2 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (min-width: 48rem) {
+    .cg__head-left .cg__avatar--head { width: 4.2rem; height: 4.2rem; }
+}

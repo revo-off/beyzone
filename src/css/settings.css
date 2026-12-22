@@ -1,5 +1,6 @@
 /* The settings window of the Start menu (js/settings.js). Mobile first. */
 .st {
+    padding: 0; /* (outside of #root: the default padding of a dialog must not push the title bar in) */
     width: min(22rem, calc(100vw - 1rem));
 }
 .st__body {
