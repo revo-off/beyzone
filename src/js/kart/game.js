@@ -258,6 +258,7 @@
     const MAX_SCALE = 1.1;
     const roadW = 4000;
     const segL = 200;
+    const LINE_DEPTH = 270; // distance of the first line of the road from the camera (the line where the vehicles are met)
     const camD = 0.2;
     const H = 1500;
     const N = 70;
@@ -272,6 +273,13 @@
     const hitSpeed = 20;
     const LANE = { A: -2.3, B: -0.5, C: 1.2 };
     const mapLength = 15000;
+    // The hitbox of the kart is one vehicle wide (isCollide: 0.5 each side) and the lanes are counted in widths of vehicle:
+    // a vehicle on the line of the player is CAR.width * scale * roadW * halfWidth / 265 wide (see drawSprite), and a step of
+    // playerX moves the road by scale * roadW * halfWidth: so one unit of playerX is 265 / CAR.width widths of vehicle, on any screen.
+    const LATERAL = 265 / ASSETS.IMAGE.CAR.width;
+    // The picture of the kart (1024 px) is drawn so that its rear wheels, which are its widest part (HERO_BOX), are exactly the
+    // limits of the hitbox, whatever the size of the screen
+    const HERO_BOX = { size: 1024, left: 0, right: 1012 };
     // [position on the road, lane] of the other vehicles at the start: drawn again for each race.
     // CAR_COUNT vehicles, one group (a vehicle alone, or two abreast) in each slice of the road, a lane at random.
     // The first row is FIRST_ROW lines ahead of the player (never on top of him or behind him), and two rows
@@ -521,8 +529,13 @@
             road.style.width = `${width}px`;
             road.style.height = `${height}px`;
             road.style.transform = `scale(${scale})`;
-            hero.style.top = `${height - ASSETS.IMAGE.HERO.height - 14}px`;
-            hero.style.left = `${halfWidth - ASSETS.IMAGE.HERO.width / 2}px`;
+            // the kart is as wide as its hitbox: the width of a vehicle on the line of the player (on the screen, in the units of the road)
+            const hitWidth = (ASSETS.IMAGE.CAR.width * (camD / LINE_DEPTH) * roadW * halfWidth) / 265;
+            const heroSize = (hitWidth * HERO_BOX.size) / (HERO_BOX.right - HERO_BOX.left);
+            hero.style.width = `${heroSize}px`;
+            hero.style.height = `${heroSize}px`;
+            hero.style.top = `${height - heroSize - 14}px`;
+            hero.style.left = `${halfWidth - (heroSize * (HERO_BOX.left + HERO_BOX.right)) / 2 / HERO_BOX.size}px`; // (the middle of the wheels in the middle of the screen)
         };
         const observer = new ResizeObserver(resize);
         observer.observe(view);
@@ -747,7 +760,7 @@
                 }
                 car.cool = Math.max(0, (car.cool || 0) - step);
                 car.graze = Math.max(0, (car.graze || 0) - step);
-                if (passed(car) && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5)) {
+                if (passed(car) && isCollide(playerX * LATERAL + LANE.B, 0.5, car.lane, 0.5)) {
                     const impactSpeed = speed; // the penalty depends on the speed of the shock
                     speed = Math.min(hitSpeed, speed);
                     boostLeft = 0;
@@ -773,7 +786,7 @@
                         }
                         car.cool = HIT_PAUSE;
                     }
-                } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * 5 + LANE.B, 0.5, car.lane, 0.5 + GRAZE)) {
+                } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * LATERAL + LANE.B, 0.5, car.lane, 0.5 + GRAZE)) {
                     // a graze: very close to the side of a vehicle, without touching it
                     car.graze = GRAZE_PAUSE;
                     combo = comboLeft > 0 ? combo + 1 : 1;
@@ -876,8 +889,6 @@
         }
 
         // ---------- Init ----------
-        hero.style.width = `${ASSETS.IMAGE.HERO.width}px`;
-        hero.style.height = `${ASSETS.IMAGE.HERO.height}px`;
         hero.style.backgroundImage = `url('${ASSETS.IMAGE.HERO.src}')`;
         cloud.style.backgroundImage = `url('${ASSETS.IMAGE.SKY.src}')`;
         for (const key of Object.keys(ASSETS.AUDIO)) {
@@ -893,7 +904,7 @@
         );
         for (let i = 0; i < N; i++) {
             const line = new Line();
-            line.z = i * segL + 270;
+            line.z = i * segL + LINE_DEPTH;
             for (let j = 0; j < 6 + 2; j++) {
                 const element = h("div", { class: "kk__strip" });
                 road.append(element);
