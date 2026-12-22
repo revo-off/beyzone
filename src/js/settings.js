@@ -119,14 +119,16 @@
             for (const rule of sheet.cssRules) {
                 const source = rule.cssText;
                 const changed = recolor(source, hue, source.includes("is-xmas"));
-                if (changed !== source) {
+                { // (every rule, in the same order: the ones of the other stylesheets keep their place against them)
                     out.push(changed.replace(/url\(\s*"?(?!data:|https?:|\/|#)([^")]+)"?\s*\)/g, (m, path) => `url("${new URL(path, href).href}")`));
                 }
             }
         }
         if (!style) style = h("style", { id: "beyzone-theme" });
         style.textContent = out.join("\n");
-        document.head.append(style); // (always the last one: it wins)
+        // right after the last stylesheet of the UI: it beats them, and the later ones (games, tomatoes, settings…) still beat it
+        const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => SHEETS.test(link.href));
+        (links[links.length - 1] || document.head.lastElementChild).after(style);
     };
 
     // ---------- Music ----------
