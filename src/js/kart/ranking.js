@@ -51,7 +51,7 @@
                                 h("span", { class: "cg__name" }, player.username, mine && h("small", {}, " (toi)")),
                                 window.BeyzoneAch?.medals(player.username), // (the medals chosen: achievements.js)
                                 // a race finished without touching any vehicle
-                                player.perfects > 0 && h("span", { class: "cg__perfect", title: plural(player.perfects, "course parfaite") }, "Perfect !")),
+                                player.perfects > 0 && h("span", { class: "cg__perfect" }, `${player.perfects} Perfect !`)),
                             h("small", { class: "cg__sub" },
                                 plural(player.races, "course"),
                                 player.finishes > 0 && ` · ${plural(player.finishes, "arrivée")}`,
