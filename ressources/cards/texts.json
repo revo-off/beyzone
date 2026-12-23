@@ -47,6 +47,10 @@
     "title": "Mafiabey",
     "text": "Tout ce qui fait Maia... - dessin par revo. <3"
   },
+  "calinouMaia": {
+    "title": "Câlinou de Maia",
+    "text": "Le plein d'amour !"
+  },
   "flashMaia": {
     "title": "Flashbang !",
     "text": "Sur CS ça n'a jamais été trop ça... ATTENTION les yeux !!!"
@@ -70,6 +74,10 @@
   "cupidonMaia": {
     "title": "Cupidon",
     "text": "On dit de lui que ses flèches sont irresistibles !"
+  },
+  "gGlisséMaia": {
+    "title": "Maia Glissade",
+    "text": "Attention sol glissant !"
   },
   "AbsoluteMaia": {
     "title": "Absolute Maia",
@@ -114,6 +122,10 @@
   "thugMaia2": {
     "title": "Thug Maia",
     "text": "Attention elle traine souvent vers Gare du Nord !"
+  },
+  "MaiaxolotlLeGourmand": {
+    "title": "Maiaxolotl Le Gourmand",
+    "text": "Attention il est très glouton !"
   },
   "pioupiouMaia": {
     "title": "Pioupioupiou",
