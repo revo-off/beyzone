@@ -328,6 +328,7 @@
     const BOOST_TIME = 0.2; // s held at that speed
     const BOOST_GLIDE = 21; // km/h lost per second afterwards, down to the top speed (about 1.2 s)
     const GRAZE = 0.3; // how far beyond the touch a pass still counts as a graze (a vehicle touched is at 1)
+    const GRAZE_POINTS = 100; // points won for a vehicle grazed, plus this much more for each combo level (x1: 100, x2: 200, x3: 300…)
     const GRAZE_PAUSE = 1.5; // s before the same vehicle can give another boost
     const COMBO_WINDOW = 3; // s to graze again to keep the combo
     const HIT_PAUSE = 1.5; // s: a vehicle touched stays touched for this long
@@ -462,6 +463,8 @@
         volume.sync();
         let then = timestamp();
         let penalty = 0; // points lost by touching vehicles
+        let grazes = 0; // vehicles grazed
+        let grazePoints = 0; // the points they gave
         let hits = 0;
         let flashTimer = 0;
         let boostTimer = 0;
@@ -613,6 +616,8 @@
                     time_ms: ms,
                     hits,
                     finished: won,
+                    grazes,
+                    graze_points: grazePoints,
                 });
                 if (error) throw new Error(error.message);
                 if (alive) {
@@ -629,7 +634,7 @@
         };
 
         const finish = (won) => {
-            const finalScore = Math.max(0, Math.floor(scoreVal - penalty));
+            const finalScore = Math.max(0, Math.floor(scoreVal - penalty + grazePoints));
             const ms = timestamp() - start;
             root.classList.remove("is-playing");
             road.style.opacity = 0.4;
@@ -717,7 +722,7 @@
                 finish(false);
             } else {
                 time.textContent = pad(countDown, 3);
-                score.textContent = pad(Math.max(0, scoreVal - penalty), 8);
+                score.textContent = pad(Math.max(0, scoreVal - penalty + grazePoints), 8);
                 tacho.textContent = speed | 0;
                 const t = new Date(timestamp() - start);
                 lap.textContent = `${t.getMinutes()}'${pad(t.getSeconds(), 2)}"${pad(t.getMilliseconds(), 3)}`;
@@ -776,7 +781,7 @@
                             const due = hitPenalty(impactSpeed | 0);
                             // a hit cannot take more than the points you have: the score
                             // goes down to 0 and starts rising again at once
-                            const lost = Math.min(due, Math.max(0, Math.floor(scoreVal - penalty)));
+                            const lost = Math.min(due, Math.max(0, Math.floor(scoreVal - penalty + grazePoints)));
                             penalty += lost;
                             hits++;
                             document.dispatchEvent(new CustomEvent("xp:ach-add", { detail: { counter: "crash", amount: 1 } })); // (achievements.js)
@@ -792,6 +797,7 @@
                 } else if (inGame && !car.cool && !car.graze && speed >= 60 && passed(car) && isCollide(playerX * LATERAL + LANE.B, PLAYER_HALF, car.lane, 0.5 + GRAZE)) {
                     // a graze: very close to the side of a vehicle, without touching it
                     car.graze = GRAZE_PAUSE;
+                    grazes++;
                     combo = comboLeft > 0 ? combo + 1 : 1;
                     comboLeft = COMBO_WINDOW;
                     boostLeft = BOOST_TIME;
@@ -799,7 +805,9 @@
                     boostFx = 1;
                     speed = boostTo;
                     audio.boost(combo);
-                    boostText.textContent = combo > 1 ? `BOOST x${combo}` : "BOOST !";
+                    const won = GRAZE_POINTS * combo;
+                    grazePoints += won;
+                    boostText.textContent = `${combo > 1 ? `BOOST x${combo}` : "BOOST !"} +${won}`;
                     boostText.style.setProperty("--boost", `hsl(${Math.max(20, 190 - (combo - 1) * 28)} 100% 55%)`); // cyan, then yellow, orange, red
                     boostText.style.animation = "none";
                     void boostText.offsetWidth; // (restarts the animation)
@@ -858,6 +866,8 @@
             speed = 0;
             scoreVal = 0;
             penalty = 0;
+            grazes = 0;
+            grazePoints = 0;
             hits = 0;
             boostLeft = 0;
             boostFx = 0;

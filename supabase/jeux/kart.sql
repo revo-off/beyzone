@@ -34,8 +34,11 @@ $$;
 
 -- A race ends. score: points after the penalties (up to 500 to 2000 per vehicle touched, by speed);
 -- time_ms: duration of the race; hits: vehicles touched; finished: the line
--- was crossed (otherwise the time ran out). One result per start.
-create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean)
+-- was crossed (otherwise the time ran out); grazes: vehicles passed very close, graze_points: what they gave (100 points, +100 for each level of the combo, see the game).
+-- One result per start.
+drop function if exists public.kart_finish(int, int, int, boolean); -- (the old ones, without grazes)
+drop function if exists public.kart_finish(int, int, int, boolean, int);
+create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean, grazes int default 0, graze_points int default 0)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -69,7 +72,13 @@ begin
     if finished and time_ms < min_finish then
         raise exception 'invalid result: finished in % ms, under the minimum of % ms', time_ms, min_finish;
     end if;
-    if score > time_ms / 1000.0 * 225 + 500 then -- the speed limit is 200, 225 during a boost (a graze)
+    if grazes < 0 or grazes > time_ms / 1000.0 * 2 then -- (a vehicle gives a graze once per 1.5 s at most)
+        raise exception 'invalid result: % grazes in % ms', grazes, time_ms;
+    end if;
+    if graze_points < 0 or graze_points > 100 * grazes * (grazes + 1) / 2 then -- (at most: one single combo, 100 + 200 + 300…)
+        raise exception 'invalid result: % points for % grazes', graze_points, grazes;
+    end if;
+    if score > time_ms / 1000.0 * 225 + 500 + graze_points then -- the speed limit is 200, 225 during a boost (a graze), plus the points of the grazes
         raise exception 'invalid result: score % too high for % ms', score, time_ms;
     end if;
 
@@ -115,8 +124,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function public.kart_start() from public, anon;
-revoke all on function public.kart_finish(int, int, int, boolean) from public, anon;
+revoke all on function public.kart_finish(int, int, int, boolean, int, int) from public, anon;
 revoke all on function public.kart_ranking() from public;
 grant execute on function public.kart_start() to authenticated;
-grant execute on function public.kart_finish(int, int, int, boolean) to authenticated;
+grant execute on function public.kart_finish(int, int, int, boolean, int, int) to authenticated;
 grant execute on function public.kart_ranking() to anon, authenticated;
