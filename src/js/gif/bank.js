@@ -7,6 +7,7 @@
 
     const { h } = window.BeyzoneUI;
     const DIR = "../ressources/gifs/"; // relative to index.html
+    const THUMBS = DIR + "thumbs/";
     const FILES = window.BEYZONE_RESOURCES?.gifs || [];
 
     // copies a text (the clipboard API, or the old way where it is not allowed)
@@ -45,10 +46,22 @@
                 },
             }, "Copier le lien");
             link.dataset.file = file;
+            // a still preview (gifs/thumbs): the GIF plays only while the mouse is over it, or after a tap on a phone
+            const picture = h("img", { src: THUMBS + encodeURIComponent(file.replace(/\.gif$/i, "")) + ".webp", alt: file.replace(/\.gif$/i, ""), loading: "lazy" });
+            const still = picture.src;
+            let playing = false;
+            const play = (on) => {
+                playing = on;
+                picture.src = on ? url : still;
+            };
+            picture.addEventListener("error", () => !playing && picture.src !== url && (picture.src = url), { once: true }); // (no preview yet: the GIF itself)
+            picture.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && play(true));
+            picture.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && play(false));
+            picture.addEventListener("click", () => play(!playing)); // (a tap)
             return h(
                 "li",
                 { class: "gb__item" },
-                h("img", { src: url, alt: file.replace(/\.gif$/i, ""), loading: "lazy" }),
+                picture,
                 h("span", { class: "gb__name" }, file.replace(/\.gif$/i, "")),
                 h("a", {
                     class: "xp-win-btn gb__download",

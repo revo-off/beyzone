@@ -2,7 +2,7 @@
 
 What happens depends on the folder:
   stickers/  loop forever, preview in thumbs/, listed in the Gif Maker
-  gifs/      loop forever, listed for the Paint window of the "virus"
+  gifs/      loop forever, preview in thumbs/ (the bank plays a GIF only on hover), listed for the Paint window of the "virus"
   overlays/  listed in the Gif Effect "Overlay" tab
   editable/  gs<name>.gif: added to catalog.json, green screen tracked.
              <name>.gif (same GIF without green screen): "transparent" option
@@ -109,6 +109,25 @@ def update_catalog():
     return kept
 
 
+def gif_thumbs(only=None):
+    """Still preview of each GIF of gifs/ (gifs/thumbs/<name>.webp): the frame at a third of the GIF (the first is often empty)."""
+    out = RES / "gifs" / "thumbs"
+    out.mkdir(exist_ok=True)
+    for gif in pictures(RES / "gifs"):
+        target = out / f"{gif.stem}.webp"
+        if target.exists() and not (only and gif.name in only):
+            continue
+        with Image.open(gif) as image:
+            image.seek(max(0, getattr(image, "n_frames", 1) // 3))
+            frame = image.convert("RGBA")
+        frame.thumbnail((240, 240))
+        frame.save(target, quality=85)
+    names = {f.stem for f in pictures(RES / "gifs")}
+    for old in out.glob("*.webp"):
+        if old.stem not in names:
+            old.unlink()
+
+
 def main():
     everything = "--all" in sys.argv
     old = {} if everything or not STATE.exists() else json.loads(STATE.read_text(encoding="utf-8"))
@@ -120,10 +139,11 @@ def main():
     removed = set(old_files) - set(files)
     thumbs = RES / "stickers" / "thumbs"
     no_thumb = {f.name for f in pictures(RES / "stickers") if not (thumbs / f"{f.stem}.png").exists()}
+    no_gif_thumb = {f.name for f in pictures(RES / "gifs") if not (RES / "gifs" / "thumbs" / f"{f.stem}.webp").exists()}
     no_track = {i for i in tracks if not (EDITABLE / "tracks" / f"{i}.json").exists()}
     edited = {i for i, mark in tracks.items() if old_entries.get(i) != mark}
 
-    if not (changed or removed or no_thumb or no_track or edited or not LIST.exists()):
+    if not (changed or removed or no_thumb or no_gif_thumb or no_track or edited or not LIST.exists()):
         print("Aucune nouvelle ressource, rien à faire.")
         return
 
@@ -142,6 +162,7 @@ def main():
     if todo:
         print("Miniatures des stickers…")
         run("sticker-thumbs.py", *sorted(todo))
+    gif_thumbs(names("gifs"))
     stems = {f.stem for f in pictures(RES / "stickers")}
     if len(stems) < len(pictures(RES / "stickers")):
         print("  ! deux stickers ont le même nom avec des extensions différentes")
