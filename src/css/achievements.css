@@ -179,7 +179,7 @@
 }
 .ach__head h2 {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.4rem;
 }
 .ach__count {
     margin: 0;
@@ -198,7 +198,7 @@
 }
 .ach__profile p {
     margin: 0;
-    font-size: .75rem;
+    font-size: .95rem;
     line-height: 1.3;
     color: #444;
 }
@@ -233,7 +233,7 @@
     background: #fff3cd;
     border: 1px solid #d9b44a;
     border-radius: .3rem;
-    font-size: .8rem;
+    font-size: 1rem;
 }
 .ach__list {
     display: grid;
@@ -291,10 +291,10 @@
     min-width: 0;
 }
 .ach__title {
-    font-size: .9rem;
+    font-size: 1.1rem;
 }
 .ach__hint {
-    font-size: .75rem;
+    font-size: .95rem;
     line-height: 1.25;
     color: #444;
 }
@@ -310,7 +310,7 @@
     overflow: hidden;
 }
 .ach__stat {
-    font-size: .7rem;
+    font-size: .9rem;
     color: #5b6a85;
 }
 .ach__badge {
@@ -325,7 +325,7 @@
     border: 2px solid #fff;
     border-radius: 50%;
     color: #fff;
-    font-size: .7rem;
+    font-size: .9rem;
     font-weight: bold;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -340,4 +340,4 @@
     font-weight: bold;
 }
 .ach-toast__gain { font-size: .95rem; }
-.ach__reward { font-size: .7rem; }
+.ach__reward { font-size: .9rem; }
