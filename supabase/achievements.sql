@@ -15,7 +15,7 @@ language sql immutable set search_path = '' as $$
     select case family
         when 'packs' then array[10, 50, 100, 500, 1000, 2000]
         when 'megas' then array[1, 5, 10, 50, 100, 500]
-        when 'rows'  then array[50, 100, 200, 500, 1000, 5000, 10000]
+        when 'rows'  then array[50, 100, 200, 500, 1000, 5000, 10000, 50000, 100000, 500000]
         when 'crash' then array[10, 50, 100, 200, 500, 1000, 5000, 10000, 50000, 100000]
     end;
 $$;
@@ -36,7 +36,7 @@ language sql immutable set search_path = '' as $$
                from (values
                    ('packs', array[1000, 2500, 6000, 16000, 40000, 100000]),
                    ('megas', array[1000, 2500, 6000, 16000, 40000, 100000]),
-                   ('rows', array[1000, 2000, 4500, 10000, 22000, 46000, 100000]),
+                   ('rows', array[1000, 2000, 4500, 10000, 22000, 46000, 100000, 150000, 250000, 500000]),
                    ('crash', array[1000, 1700, 2800, 4600, 7700, 13000, 22000, 36000, 60000, 100000])
                ) as t(family, points), generate_subscripts(t.points, 1) as i);
 $$;

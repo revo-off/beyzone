@@ -199,7 +199,7 @@ EMBLEMS = {
 SINGLE = {"depart": 0, "nouveau": 1, "glace": 4, "tout_casse": 7, "artiste": 6, "explosif": 7, "conduite": 2, "boutiste": 9, "fan_maia": 2,
           "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "revolution": 7, "editeur_gif": 4, "copieur": 1,
           "jval": 0, "hacker": 3, "cent": 10, "tresor": 2, "shiny": 8, "megaclown": 3}
-FAMILIES = {"packs": 6, "megas": 6, "rows": 7, "crash": 10}
+FAMILIES = {"packs": 6, "megas": 6, "rows": 10, "crash": 10}
 
 
 def medal(emblem, step, count):
