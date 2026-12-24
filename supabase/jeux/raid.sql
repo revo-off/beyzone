@@ -4,8 +4,10 @@
 --
 -- The rules:
 --   * a raid per month ("YYYY-MM"). Days 1 to 5: preparation (each player picks up to 4 cards); from day 6 to the end of
---     the month: the fight. The boss has 1 M to 5 M hit points, hits for 7 500 to 22 000 (drawn when it appears), and is weak
---     (x1.5) against one type of attack (magic or physical).
+--     the month: the fight. The boss has 20 M to 50 M hit points, hits for 7 500 to 22 000 (drawn when it appears), and may be
+--     weak (x1.5) against one type of attack (magic or physical) and resist (x0.5) the other one. Each day of the fight it
+--     summons 2 minions (20 000 hit points, 5 000 damage a day) that must die before the boss can be hurt. After the 5 days of
+--     preparation, a player who has no cards in the raid cannot join any more.
 --   * each card of a player attacks once a day (the damage of the card, x1.5 on the weakness, x2 on a critical hit:
 --     the chance depends on the rarity, config "rarities" > "crit"). The first attack locks his team.
 --   * the boss hits 3 times a day, at random, the cards of all the teams (a card with no hit points left is dead until the

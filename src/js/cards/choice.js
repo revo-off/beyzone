@@ -37,7 +37,7 @@
                         "div",
                         { class: "cg__choice", role: "dialog", "aria-label": "Quelle carte garder ?" },
                         cards.h("p", { class: "cg__choice-title" }, `Doublon : ${card.title}`),
-                        cards.h("p", { class: "cg__choice-hint" }, "Clique sur la carte que tu gardes pour le Raid du mois."),
+                        cards.h("p", { class: "cg__choice-hint" }, "Clique sur la carte que tu gardes pour le Raid."),
                         cards.h(
                             "div",
                             { class: "cg__choice-row" },

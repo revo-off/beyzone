@@ -1375,3 +1375,22 @@
 .cg__choice-card:focus-visible { border-color: #ffd21f; outline: none; }
 .cg__choice-label { font-weight: 700; font-size: .85rem; text-align: center; }
 .cg__choice-card .card { width: 100%; }
+
+/* Duplicate choice: big cards, so the statistics can be read */
+.cg__choice-row { gap: .5rem; align-items: flex-start; }
+.cg__choice-card { flex: 1 1 0; max-width: 22rem; }
+.cg__choice .card__stats .stat { font-size: 7.4cqw; padding: 1cqw 3.2cqw; gap: 2cqw; }
+.cg__choice .card__stats .stat b { font-size: 5cqw; }
+.cg__choice .card__text { font-size: 5.2cqw; }
+.cg__choice-label { font-size: 1.05rem; }
+.cg__choice-title { font-size: 1.3rem; }
+.cg__choice-hint { font-size: 1rem; }
+@media (max-width: 40rem) {
+    .cg__choice { padding: .5rem .3rem; }
+    .cg__choice-card { padding: .1rem; }
+}
+
+/* Duplicate choice: the texts of the cards a little bigger too */
+.cg__choice .card__name { font-size: 9.6cqw; }
+.cg__choice .card__text { font-size: 6.3cqw; line-height: 1.22; }
+.cg__choice .card__foot { font-size: 6.6cqw; }
