@@ -199,16 +199,39 @@
 
     // ---------- The 3D models ----------
     function models(THREE) {
+        // Everything that can be shared is made once (geometries, materials, textures): a row of the map is only a few meshes
+        // pointing to them, and they are all freed together when the game is closed (dispose, returned at the end)
+        const textures = [];
         const canvasTexture = (width, height, draw) => {
             const canvas = document.createElement("canvas");
             canvas.width = width;
             canvas.height = height;
             draw(canvas.getContext("2d"), width, height);
-            return new THREE.CanvasTexture(canvas);
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.generateMipmaps = false; // (a third less memory; the pictures are small on the screen)
+            texture.minFilter = THREE.LinearFilter;
+            textures.push(texture);
+            return texture;
         };
-        const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
+        const geometries = new Map();
+        const geo = (key, make) => {
+            if (!geometries.has(key)) geometries.set(key, make());
+            return geometries.get(key);
+        };
+        const materials = new Map();
+        const mat = (key, make) => {
+            if (!materials.has(key)) materials.set(key, make());
+            return materials.get(key);
+        };
+        const boxGeo = (w, d, height) => geo(`b${w},${d},${height}`, () => new THREE.BoxGeometry(w, d, height));
+        const planeGeo = (w, height) => geo(`p${w},${height}`, () => new THREE.PlaneGeometry(w, height));
+        const lambert = (color, extra = {}) =>
+            mat(`l${color}|${Object.entries(extra).join(",")}`, () => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra }));
+        const plain = (color, extra = {}) =>
+            mat(`m${color}|${Object.entries(extra).join(",")}`, () => new THREE.MeshLambertMaterial({ color, ...extra }));
+        const printed = (key, texture) => mat(`t${key}`, () => new THREE.MeshBasicMaterial({ map: texture, transparent: true }));
         const box = (w, d, height, color, x, y, z, shadow = true) => {
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, d, height), lambert(color));
+            const mesh = new THREE.Mesh(boxGeo(w, d, height), lambert(color));
             mesh.position.set(x, y, z);
             mesh.castShadow = shadow;
             mesh.receiveShadow = shadow;
@@ -234,26 +257,35 @@
             player.add(box(13, 13, 3, 0x2f5bff, 0, 0, 12));
             // the face under the wig, the red nose at the front (+y)
             player.add(box(9, 3, 6, 0xf1c9a5, 0, 6, 17));
-            const nose = new THREE.Mesh(new THREE.SphereGeometry(3, 8, 6), lambert(0xff2a2a));
+            const nose = new THREE.Mesh(geo("nose", () => new THREE.SphereGeometry(3, 8, 6)), lambert(0xff2a2a));
             nose.position.set(0, 8.5, 16);
             nose.castShadow = true;
             player.add(nose);
             [-2.6, 2.6].forEach((x) => player.add(box(1.4, 1.4, 1.6, 0x222222, x, 7.6, 18.6, false)));
             // the wig: a ball
-            const geometry = new THREE.SphereGeometry(11, 18, 14);
-            geometry.rotateX(Math.PI / 2); // the poles up and down
-            const wig = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map: wigSide }));
+            const geometry = geo("wig", () => {
+                const ball = new THREE.SphereGeometry(11, 18, 14);
+                ball.rotateX(Math.PI / 2); // the poles up and down
+                return ball;
+            });
+            const wig = new THREE.Mesh(geometry, mat("wig", () => new THREE.MeshLambertMaterial({ map: wigSide })));
             wig.position.z = 23;
             wig.castShadow = true;
             wig.receiveShadow = true;
             player.add(wig);
             if (xmas()) {
                 // a Santa hat on the wig: a red cone leaning back, a white band and a white bobble
-                const cone = new THREE.Mesh(new THREE.ConeGeometry(8.5, 17, 12), lambert(0xd8202c));
-                cone.geometry.rotateX(Math.PI / 2);
-                cone.geometry.translate(0, 0, 8.5);
-                const band = new THREE.Mesh(new THREE.TorusGeometry(8.6, 2.4, 6, 16), lambert(0xffffff));
-                const bobble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 8, 6), lambert(0xffffff));
+                const cone = new THREE.Mesh(
+                    geo("cone", () => {
+                        const shape = new THREE.ConeGeometry(8.5, 17, 12);
+                        shape.rotateX(Math.PI / 2);
+                        shape.translate(0, 0, 8.5);
+                        return shape;
+                    }),
+                    lambert(0xd8202c)
+                );
+                const band = new THREE.Mesh(geo("band", () => new THREE.TorusGeometry(8.6, 2.4, 6, 16)), lambert(0xffffff));
+                const bobble = new THREE.Mesh(geo("bobble", () => new THREE.SphereGeometry(3.2, 8, 6)), lambert(0xffffff));
                 bobble.position.set(0, 0, 17);
                 const hat = new THREE.Group();
                 hat.add(cone, band, bobble);
@@ -272,9 +304,9 @@
         // exhaust pipes at the back, a purple bumper, a driver with brown hair). It goes to +x.
         function Wheel(x, y, radius) {
             const wheel = new THREE.Group();
-            const tyre = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 7, 12), lambert(0x1d1d22));
+            const tyre = new THREE.Mesh(geo(`tyre${radius}`, () => new THREE.CylinderGeometry(radius, radius, 7, 12)), lambert(0x1d1d22));
             tyre.castShadow = true;
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.45, radius * 0.45, 7.6, 8), lambert(0xb5bac0));
+            const hub = new THREE.Mesh(geo(`hub${radius}`, () => new THREE.CylinderGeometry(radius * 0.45, radius * 0.45, 7.6, 8)), lambert(0xb5bac0));
             wheel.add(tyre, hub);
             wheel.position.set(x, y, radius);
             return wheel;
@@ -292,7 +324,7 @@
             kart.add(box(3, 30, 3, 0x6b2c91, 30, 0, 6)); // purple bumper
             kart.add(box(3, 30, 3, 0x6b2c91, -30, 0, 6));
             [-6, 6].forEach((y) => {
-                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 10, 8), lambert(0x2b2b30));
+                const pipe = new THREE.Mesh(geo("pipe", () => new THREE.CylinderGeometry(2.8, 2.8, 10, 8)), lambert(0x2b2b30));
                 pipe.rotation.z = Math.PI / 2;
                 pipe.position.set(-30, y, 14);
                 pipe.castShadow = true;
@@ -300,7 +332,7 @@
             });
             // the driver: a pink suit, brown hair
             kart.add(box(8, 12, 10, 0xff9ad0, -4, 0, 25));
-            const hair = new THREE.Mesh(new THREE.SphereGeometry(6.5, 8, 6), lambert(0x6a3a1f));
+            const hair = new THREE.Mesh(geo("hair", () => new THREE.SphereGeometry(6.5, 8, 6)), lambert(0x6a3a1f));
             hair.position.set(-4, 0, 34);
             hair.castShadow = true;
             kart.add(hair);
@@ -339,17 +371,14 @@
                 { y: -17.7, rotation: [Math.PI / 2, 0, 0] },
                 { y: 17.7, rotation: [Math.PI / 2, Math.PI, 0] },
             ].forEach(({ y, rotation }) => {
-                const writing = new THREE.Mesh(
-                    new THREE.PlaneGeometry(62, 15.5),
-                    new THREE.MeshBasicMaterial({ map: name, transparent: true })
-                );
+                const writing = new THREE.Mesh(planeGeo(62, 15.5), printed("truck" + spec.name, name));
                 writing.rotation.set(...rotation);
                 writing.position.set(-15, y, 26);
                 truck.add(writing);
             });
             truck.add(box(2, 24, 10, 0xdff4ff, 50.5, 0, 26, false)); // windscreen
             [37, 5, -35].forEach((x) => {
-                const wheel = new THREE.Mesh(new THREE.BoxGeometry(12, 33, 12), lambert(0x333333));
+                const wheel = new THREE.Mesh(boxGeo(12, 33, 12), lambert(0x333333));
                 wheel.position.set(x, 0, 6);
                 truck.add(wheel);
             });
@@ -359,8 +388,7 @@
         function Grass(rowIndex) {
             const grass = new THREE.Group();
             grass.position.y = rowIndex * tileSize;
-            const section = (color) =>
-                new THREE.Mesh(new THREE.BoxGeometry(tilesPerRow * tileSize, tileSize, 3), new THREE.MeshLambertMaterial({ color }));
+            const section = (color) => new THREE.Mesh(boxGeo(tilesPerRow * tileSize, tileSize, 3), plain(color));
             const snow = xmas();
             const middle = section(snow ? 0xf4f8ff : 0xbaf455);
             middle.receiveShadow = true;
@@ -375,8 +403,7 @@
         function Road(rowIndex) {
             const road = new THREE.Group();
             road.position.y = rowIndex * tileSize;
-            const section = (color) =>
-                new THREE.Mesh(new THREE.PlaneGeometry(tilesPerRow * tileSize, tileSize), new THREE.MeshLambertMaterial({ color }));
+            const section = (color) => new THREE.Mesh(planeGeo(tilesPerRow * tileSize, tileSize), plain(color));
             const middle = section(0x454a59);
             middle.receiveShadow = true;
             const left = section(0x393d49);
@@ -401,8 +428,7 @@
         function Water(rowIndex) {
             const water = new THREE.Group();
             water.position.y = rowIndex * tileSize;
-            const section = (color) =>
-                new THREE.Mesh(new THREE.PlaneGeometry(tilesPerRow * tileSize, tileSize), new THREE.MeshLambertMaterial({ color }));
+            const section = (color) => new THREE.Mesh(planeGeo(tilesPerRow * tileSize, tileSize), plain(color));
             const middle = section(0x2f93d8);
             middle.position.z = -4;
             middle.receiveShadow = true;
@@ -425,7 +451,12 @@
         }
 
         // The golden line of a multiplier, with its label on the ground ("x20")
-        const label = (text) =>
+        const labels = new Map();
+        const label = (text) => {
+            if (!labels.has(text)) labels.set(text, drawLabel(text));
+            return labels.get(text);
+        };
+        const drawLabel = (text) =>
             canvasTexture(256, 128, (g, w, hh) => {
                 g.font = "bold 96px system-ui, Arial, sans-serif";
                 g.textAlign = "center";
@@ -439,11 +470,7 @@
         function GoldRow(rowIndex, multiplier) {
             const row = new THREE.Group();
             row.position.y = rowIndex * tileSize;
-            const section = (color) =>
-                new THREE.Mesh(
-                    new THREE.BoxGeometry(tilesPerRow * tileSize, tileSize, 3),
-                    new THREE.MeshLambertMaterial({ color, emissive: 0x4a3600 })
-                );
+            const section = (color) => new THREE.Mesh(boxGeo(tilesPerRow * tileSize, tileSize, 3), plain(color, { emissive: 0x4a3600 }));
             const middle = section(0xffd21f);
             middle.receiveShadow = true;
             const left = section(0xe0b21a);
@@ -454,10 +481,7 @@
             if (multiplier) {
                 const texture = label("x" + multiplier);
                 [-5, 0, 5].forEach((tile) => {
-                    const text = new THREE.Mesh(
-                        new THREE.PlaneGeometry(tileSize * 2.6, tileSize * 1.3),
-                        new THREE.MeshBasicMaterial({ map: texture, transparent: true })
-                    );
+                    const text = new THREE.Mesh(planeGeo(tileSize * 2.6, tileSize * 1.3), printed("gold" + multiplier, texture));
                     text.position.set(tile * tileSize, 0, 1.8);
                     row.add(text);
                 });
@@ -487,10 +511,7 @@
         function MegaPack() {
             const pack = new THREE.Group();
             const gold = (w, d, hh, color, z) => {
-                const mesh = new THREE.Mesh(
-                    new THREE.BoxGeometry(w, d, hh),
-                    new THREE.MeshLambertMaterial({ color, emissive: 0x5a3d00, flatShading: true })
-                );
+                const mesh = new THREE.Mesh(boxGeo(w, d, hh), lambert(color, { emissive: 0x5a3d00 }));
                 mesh.position.z = z;
                 mesh.castShadow = true;
                 return mesh;
@@ -500,7 +521,7 @@
             inner.add(gold(18, 7, 3, 0xe0a300, 28)); // the crimped top
             inner.add(gold(18, 7, 3, 0xe0a300, 2));
             [-3.2, 3.2].forEach((y) => {
-                const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 19), new THREE.MeshBasicMaterial({ map: packLabel }));
+                const face = new THREE.Mesh(planeGeo(13, 19), mat("pack", () => new THREE.MeshBasicMaterial({ map: packLabel })));
                 face.rotation.x = y < 0 ? Math.PI / 2 : -Math.PI / 2;
                 face.position.set(0, y, 15);
                 inner.add(face);
@@ -548,9 +569,9 @@
         function Can() {
             const can = new THREE.Group();
             const inner = new THREE.Group();
-            const silver = () => new THREE.MeshLambertMaterial({ color: 0xdfe3ea, emissive: 0x2a313a });
-            const body = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 15, 16), [
-                new THREE.MeshLambertMaterial({ map: canLabel, emissive: 0x151a40 }),
+            const silver = () => mat("silver", () => new THREE.MeshLambertMaterial({ color: 0xdfe3ea, emissive: 0x2a313a }));
+            const body = new THREE.Mesh(geo("can", () => new THREE.CylinderGeometry(3.6, 3.6, 15, 16)), [
+                mat("canLabel", () => new THREE.MeshLambertMaterial({ map: canLabel, emissive: 0x151a40 })),
                 silver(),
                 silver(),
             ]);
@@ -559,12 +580,12 @@
             body.castShadow = true;
             // the rims (top and bottom) and the tab
             const rim = (z, radius) => {
-                const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 16), silver());
+                const ring = new THREE.Mesh(geo(`rim${radius}`, () => new THREE.CylinderGeometry(radius, radius, 1, 16)), silver());
                 ring.rotation.x = Math.PI / 2;
                 ring.position.z = z;
                 return ring;
             };
-            const tab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.6), silver());
+            const tab = new THREE.Mesh(boxGeo(2.6, 1.2, 0.6), silver());
             tab.position.set(0, 0, 16.3);
             inner.add(body, rim(16, 3.2), rim(1, 3.2), tab);
             inner.scale.set(1.7, 1.7, 1.7); // (a bit big, to be seen)
@@ -572,7 +593,18 @@
             return can;
         }
 
-        return { Player, Kart, Truck, Grass, Road, Tree, Water, Log, GoldRow, MegaPack, Can };
+        const dispose = () => {
+            geometries.forEach((geometry) => geometry.dispose());
+            materials.forEach((material) => material.dispose());
+            textures.forEach((texture) => texture.dispose());
+            geometries.clear();
+            materials.clear();
+            textures.length = 0;
+            labels.clear();
+            truckNames.clear();
+        };
+
+        return { Player, Kart, Truck, Grass, Road, Tree, Water, Log, GoldRow, MegaPack, Can, dispose };
     }
 
     // ---------- The game ----------
@@ -787,8 +819,8 @@
             light.position.set(-100, -100, 200);
             light.up.set(0, 0, 1);
             light.castShadow = true;
-            light.shadow.mapSize.width = 2048;
-            light.shadow.mapSize.height = 2048;
+            light.shadow.mapSize.width = 1024;
+            light.shadow.mapSize.height = 1024;
             light.shadow.camera.up.set(0, 0, 1);
             light.shadow.camera.left = -400;
             light.shadow.camera.right = 400;
@@ -805,8 +837,11 @@
             camera.lookAt(0, 0, 0);
             player.add(camera);
 
-            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, canvas });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            // antialiasing only where the pixels are big (a sharp screen does not need it), and never more than 1.5 pixels per pixel:
+            // the drawing of every image (and its shadow map) is what slows the game down and fills the memory of the graphics card
+            const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: (window.devicePixelRatio || 1) < 1.5, canvas, powerPreference: "high-performance" });
+            renderer.setPixelRatio(ratio);
             renderer.shadowMap.enabled = true;
 
             const resize = () => {
@@ -897,6 +932,11 @@
                 return (previousRow = row);
             };
 
+            // The rows far behind the player are removed from the scene (the map would otherwise grow with every row crossed:
+            // memory, and a scene drawn and moved for nothing). He cannot go back further than that.
+            const KEEP_BEHIND = 12;
+            let pruned = 0; // the rows up to this one (1-based) are removed
+            let startRows = []; // the grass behind the start
             const packRefs = new Set(); // the Mega packs on the map (they turn)
             const canRefs = new Set(); // the cans on the map (they turn)
             const addRows = () => {
@@ -914,6 +954,7 @@
                             row.add(rowData.can.ref);
                             canRefs.add(rowData.can.ref);
                         }
+                        rowData.group = row;
                         map.add(row);
                         return;
                     }
@@ -925,6 +966,7 @@
                             row.add(rowData.pack.ref);
                             packRefs.add(rowData.pack.ref);
                         }
+                        rowData.group = row;
                         map.add(row);
                         return;
                     }
@@ -934,6 +976,7 @@
                             log.ref = m.Log(log.initialTileIndex, log.tiles);
                             row.add(log.ref);
                         });
+                        rowData.group = row;
                         map.add(row);
                         return;
                     }
@@ -943,15 +986,40 @@
                         vehicle.ref = make(vehicle.initialTileIndex, rowData.direction, vehicle.color);
                         row.add(vehicle.ref);
                     });
+                    rowData.group = row;
                     map.add(row);
                 });
+            };
+            const pruneRows = () => {
+                if (bestRow > 6 && startRows.length) {
+                    map.remove(...startRows);
+                    startRows = [];
+                }
+                const limit = bestRow - KEEP_BEHIND;
+                while (pruned < limit) {
+                    pruned++;
+                    const rowData = metadata[pruned - 1];
+                    if (!rowData) continue;
+                    if (rowData.group) map.remove(rowData.group);
+                    if (rowData.can?.ref) canRefs.delete(rowData.can.ref);
+                    if (rowData.pack?.ref) packRefs.delete(rowData.pack.ref);
+                    rowData.group = null;
+                    rowData.vehicles = null;
+                    rowData.pruned = true;
+                }
             };
             const initializeMap = () => {
                 metadata.length = 0;
                 packRefs.clear();
                 canRefs.clear();
                 map.remove(...map.children);
-                for (let rowIndex = 0; rowIndex > -10; rowIndex--) map.add(m.Grass(rowIndex));
+                pruned = 0;
+                startRows = [];
+                for (let rowIndex = 0; rowIndex > -10; rowIndex--) {
+                    const grass = m.Grass(rowIndex);
+                    startRows.push(grass);
+                    map.add(grass);
+                }
                 addRows();
             };
             const initializePlayer = () => {
@@ -984,6 +1052,7 @@
                 const end = calculateFinalPosition(current, moves);
                 // the edge of the board
                 if (end.rowIndex === -1 || end.tileIndex === minTileIndex - 1 || end.tileIndex === maxTileIndex + 1) return false;
+                if (end.rowIndex < bestRow - (KEEP_BEHIND - 2)) return false; // (the rows behind are gone)
                 // a tree
                 const row = metadata[end.rowIndex - 1];
                 return !(row && row.type === "forest" && row.trees.some((tree) => tree.tileIndex === end.tileIndex));
@@ -996,6 +1065,7 @@
                 );
                 if (!valid || movesQueue.length >= 3) return;
                 movesQueue.push(direction);
+                if (!moveClock.running) animatePlayer(); // (the step starts with the key, not at the next image)
             };
             // The log under the player is a grid: its cells (2 or 3 tiles) are where he can stand. On a
             // log he is kept on a cell (the log carries him), and a step to the side is one cell, to
@@ -1024,6 +1094,7 @@
                 if (position.currentRow > metadata.length - 10) addRows();
                 const before = multiplierFor(bestRow);
                 bestRow = Math.max(bestRow, position.currentRow);
+                pruneRows();
                 score.textContent = String(bestRow);
                 const now = multiplierFor(bestRow);
                 multiplier.textContent = "x" + now;
@@ -1121,6 +1192,8 @@
                 if (progress >= 1) {
                     stepCompleted();
                     moveClock.stop();
+                    stepFrom = null;
+                    if (movesQueue.length && state === "playing") animatePlayer(); // (the next step follows at once)
                 }
             };
 
@@ -1136,9 +1209,12 @@
                     if (!frozen && state === "playing") sfx.thaw();
                 }
                 if (frozen) stop.textContent = String(Math.ceil((frozenUntil - performance.now()) / 1000));
-                metadata.forEach((rowData) => {
-                    if (!rowData.vehicles) return; // (a forest, a golden line)
-                    if (frozen && rowData.type !== "water") return; // (the logs are not stopped)
+                const first = Math.max(0, position.currentRow - KEEP_BEHIND - 2);
+                const last = Math.min(metadata.length, position.currentRow + 20); // (the rows further ahead are out of sight)
+                for (let index = first; index < last; index++) {
+                    const rowData = metadata[index];
+                    if (!rowData.vehicles) continue; // (a forest, a golden line, a row that is gone)
+                    if (frozen && rowData.type !== "water") continue; // (the logs are not stopped)
                     // the logs go further out than the cars: they do not appear in sight
                     const reach = rowData.type === "water" ? 4 : 2;
                     const beginningOfRow = (minTileIndex - reach) * tileSize;
@@ -1150,7 +1226,7 @@
                             ref.position.x = ref.position.x < beginningOfRow ? endOfRow : ref.position.x - rowData.speed * delta;
                         }
                     });
-                });
+                }
                 // the Mega packs turn
                 const time = performance.now() / 1000;
                 packRefs.forEach((pack) => {
@@ -1188,6 +1264,7 @@
                 if (!row || (row.type !== "car" && row.type !== "truck")) return; // (the logs do not hit)
                 playerBox.setFromObject(player.children[0]);
                 for (const { ref } of row.vehicles) {
+                    if (Math.abs(ref.position.x - player.position.x) > 120) continue; // (too far to touch: no box to compute)
                     vehicleBox.setFromObject(ref);
                     if (playerBox.intersectsBox(vehicleBox)) return gameOver();
                 }
@@ -1331,7 +1408,11 @@
                 removeEventListener("keydown", onKey);
                 view.removeEventListener("pointerdown", onDown);
                 view.removeEventListener("pointerup", onUp);
+                scene.remove(player, map);
+                map.clear();
+                m.dispose();
                 renderer.dispose();
+                renderer.forceContextLoss(); // (the graphics memory is given back at once)
             };
         }
 
