@@ -11,7 +11,12 @@
     const fmt = (n) => Number(n).toLocaleString("fr-FR");
     const KIND = { m: "Magie", p: "Physique" };
     const ORDER = ["commune", "rare", "tres-rare", "epic", "legendaire", "shiny"]; // the effect of an attack grows with it
-    const BOSS_NAMES = { maiaclown: "Maiaclown" };
+    // the bosses: name and picture (ressources/boss)
+    const BOSSES = {
+        maiaclown: { name: "Maiaclown", file: "maiaclown.png" },
+        maiaxolotl: { name: "Maiaxolotl le Gourmand", file: "MaiaxolotlLeGourmand.png" },
+    };
+    const CLOWN = "maiaclown";
     const SLOTS = 4;
     const MINION = { hp: 20000, damage: 5000 };
 
@@ -40,8 +45,17 @@
         return state;
     };
 
-    const bossName = (raid) => BOSS_NAMES[raid?.boss] ?? "Boss";
-    const bossImage = (raid) => `${BOSS_DIR}${encodeURIComponent(raid?.boss ?? "maiaclown")}.png`;
+    const bossName = (raid) => BOSSES[raid?.boss]?.name ?? "Boss";
+    const bossImage = (raid) => `${BOSS_DIR}${encodeURIComponent((BOSSES[raid?.boss] ?? BOSSES[CLOWN]).file)}`;
+    const pct = (n) => `${Math.round(n * 100)} %`;
+    // the candies of Maiaxolotl: the effect, in words (a log entry, or the one of the day)
+    const candyText = (e) => ({
+        heal: `soin de ${fmt(e.amount ?? 0)} PV (15 % des ${fmt(e.taken ?? 0)} dégâts subis la veille)`,
+        resist: `+10 % de résistance ${e.kind === "m" ? "magique" : "physique"} (total : ${pct(e.total ?? 0.1)})`,
+        rage: "dégâts du boss ×1,5 aujourd'hui",
+        extra: "une attaque de plus aujourd'hui (4 au lieu de 3)",
+        sleep: "une carte endormie par joueur aujourd'hui",
+    })[e.effect] ?? "";
 
     // ---------- The phases, in words ----------
     const phaseText = (s) => {
@@ -108,7 +122,11 @@
                         raid.weakness ? [h("span", { class: raid.weakness === "m" ? "raid-magic" : "raid-physical" }, KIND[raid.weakness]), " (dégâts ×1,5 avec une carte de ce type)."] : "aucune."),
                     h("li", {}, h("b", {}, "Résistance : "),
                         raid.resistance ? [h("span", { class: raid.resistance === "m" ? "raid-magic" : "raid-physical" }, KIND[raid.resistance]), " (dégâts ×0,5 avec une carte de ce type)."] : "aucune."),
-                    h("li", {}, h("b", {}, "Sbires : "), `chaque jour de combat, le boss en invoque 2 (${fmt(MINION.hp)} PV, ${fmt(MINION.damage)} de dégâts par jour chacun). Il faut tous les tuer avant de pouvoir blesser le boss.`),
+                    raid.boss === CLOWN
+                        ? h("li", {}, h("b", {}, "Sbires : "), `chaque jour de combat, le boss en invoque 2 (${fmt(MINION.hp)} PV, ${fmt(MINION.damage)} de dégâts par jour chacun). Il faut tous les tuer avant de pouvoir blesser le boss.`)
+                        : h("li", {}, h("b", {}, "Bonbons : "), "chaque soir, le boss mange un bonbon au hasard : soin de 15 % des dégâts subis la veille, +10 % de résistance (cumulable) contre la magie ou le physique, dégâts ×1,5, une attaque de plus, ou une carte endormie par joueur.",
+                            (raid.resistM > 0 || raid.resistP > 0) && ` Résistances gagnées : magie ${pct(raid.resistM)}, physique ${pct(raid.resistP)}.`,
+                            raid.candy && ` Bonbon du jour : ${candyText(raid.candy)}.`),
                     h("li", {}, h("b", {}, "Coup critique : "), "dégâts ×2. ",
                         list ? list.rarities.map((r) => `${r.label} ${Math.round((r.crit ?? 0.05) * 1000) / 10} %`).join(" · ") : ""),
                     h("li", {}, h("b", {}, "Règles : "), "une attaque par jour et par carte. Une carte à 0 PV est morte jusqu'à la fin du raid, puis se repose pendant le raid suivant."),
@@ -253,7 +271,7 @@
         const phase = h("p", { class: "raid__phase" });
         const next = h("p", { class: "raid__next" });
         const bossFrame = h("button", { type: "button", class: "raid__boss", "aria-label": "Voir le boss", onclick: () => bossSheet() },
-            h("img", { src: `${BOSS_DIR}maiaclown.png`, alt: "", draggable: "false" }));
+            h("img", { src: `${BOSS_DIR}${BOSSES[CLOWN].file}`, alt: "", draggable: "false" }));
         const slots = h("div", { class: "raid__slots" },
             Array.from({ length: SLOTS }, (_, i) => {
                 const slot = h("button", { type: "button", class: "raid__slot", "aria-label": `Carte ${i + 1}`, onclick: () => pickCard(i) });
@@ -267,6 +285,7 @@
         const draw = () => {
             const s = state;
             host.classList.toggle("is-guest", !signedIn);
+            if (s?.raid) bossFrame.querySelector("img").src = bossImage(s.raid);
             phase.textContent = !signedIn ? "Connecte-toi pour participer." : phaseText(s);
             phase.classList.toggle("is-prep", signedIn && (s?.phase === "prep" || s?.phase === "fight"));
             // no raid (not started yet, or the one of the month is over): the days before the next one
@@ -281,7 +300,7 @@
                 const entry = s?.team?.[i];
                 frame.classList.toggle("is-filled", Boolean(entry));
                 frame.classList.toggle("is-dead", Boolean(entry?.dead));
-                const tooLate = s?.phase === "fight" && !s.team.length; // (the preparation is over: no new player)
+                const tooLate = s?.phase === "fight"; // (the preparation is over: the cards cannot be changed, nobody joins)
                 frame.disabled = !signedIn || !s?.raid || s.raid.status !== "active" || s.locked || Boolean(battle) || tooLate;
                 frame.replaceChildren(entry
                     ? h("img", { src: cards.thumbById(entry.card), alt: entry.card, draggable: "false" })
@@ -440,8 +459,10 @@
         const info = h("p", { class: "raid-battle__info", role: "status" });
         const bossImg = h("img", { class: "raid-boss__img", src: bossImage(s.raid), alt: "", draggable: "false" });
         const minionRow = h("div", { class: "raid-minions" });
+        const candyChip = h("p", { class: "raid-candy", hidden: true });
         const boss = h("div", { class: "raid-boss" },
             h("div", { class: "raid-hp" }, hpFill, hpText),
+            candyChip,
             minionRow,
             h("div", { class: "raid-boss__frame" }, bossImg));
         // the red cross: above the hit points bar, on the right
@@ -553,6 +574,9 @@
                     if (e.kind === "boss") {
                         body = e.event === "summon"
                             ? [h("b", {}, "Le boss invoque "), `${e.count} sbires !`]
+                            : e.event === "candy"
+                            ? [h("b", {}, "🍬 Le boss mange un bonbon : "), candyText(e),
+                               e.effect === "sleep" && e.victims?.length ? ` — ${e.victims.map((v) => `${v.player} (${title(v.card)})`).join(", ")}` : ""]
                             : [h("b", {}, e.source === "minion" ? "Un sbire touche " : "Le boss touche "), `${e.player} : ${title(e.card)} `, h("b", {}, `−${fmt(e.damage)}`), e.dead ? " · carte morte" : ""];
                     } else {
                         body = [
@@ -571,6 +595,8 @@
         const drawHand = () => {
             drawMinions();
             drawLog();
+            candyChip.hidden = !state.raid.candy;
+            if (state.raid.candy) candyChip.textContent = `🍬 Bonbon du jour : ${candyText(state.raid.candy)}`;
             nodes.clear();
             hand.replaceChildren(
                 ...state.team.map((entry) => {
@@ -580,12 +606,12 @@
                         "button",
                         {
                             type: "button",
-                            class: `raid-hand__card${entry.dead ? " is-dead" : ""}${entry.attacked ? " is-done" : ""}${picked === entry.card ? " is-picked" : ""}`,
+                            class: `raid-hand__card${entry.dead ? " is-dead" : ""}${entry.asleep ? " is-asleep" : ""}${entry.attacked ? " is-done" : ""}${picked === entry.card ? " is-picked" : ""}`,
                             "aria-label": `${card.title}${entry.dead ? " (morte)" : ""}`,
-                            disabled: entry.dead || entry.attacked,
+                            disabled: entry.dead || entry.attacked || entry.asleep,
                             onclick: (event) => {
                                 event.stopPropagation();
-                                if (busy || entry.attacked || state.raid.status !== "active") return;
+                                if (busy || entry.attacked || entry.asleep || state.raid.status !== "active") return;
                                 if (picked === entry.card) cancel();
                                 else {
                                     picked = entry.card;
@@ -598,6 +624,7 @@
                             },
                         },
                         cards.element(card, { stats: { hp: entry.hp, atk: entry.atk, kind: entry.kind } }),
+                        entry.asleep && h("span", { class: "raid-hand__zzz", "aria-hidden": "true" }, "Zzz"),
                         // the hit points left, under the card
                         h("span", { class: "raid-hand__hp", title: `${fmt(entry.hp)} / ${fmt(entry.maxHp)} PV` },
                             h("i", { style: `width:${Math.max(0, Math.min(100, (entry.hp / entry.maxHp) * 100))}%` }),
@@ -609,7 +636,7 @@
             );
             info.textContent = state.raid.status === "won" ? `Boss vaincu ! +${fmt(state.reward.points)} pts et ${state.reward.packs} paquets pour tout le monde.`
                 : state.raid.status === "lost" ? "Raid perdu."
-                : state.attackedToday ? "Toutes tes cartes ont attaqué aujourd'hui. Reviens demain !"
+                : state.attackedToday ? "Plus aucune carte disponible aujourd'hui (attaque faite ou endormie). Reviens demain !"
                 : INFO;
         };
         layer.addEventListener("pointermove", (event) => picked && aim(event));
@@ -636,7 +663,7 @@
                 await load();
                 if (battle) {
                     drawHand();
-                    info.textContent = /already attacked/.test(error.message) ? "Cette carte a déjà attaqué aujourd'hui." : /minions/.test(error.message) ? "Tue d'abord les sbires." : "Attaque impossible.";
+                    info.textContent = /already attacked/.test(error.message) ? "Cette carte a déjà attaqué aujourd'hui." : /minions/.test(error.message) ? "Tue d'abord les sbires." : /asleep/.test(error.message) ? "Cette carte dort aujourd'hui." : "Attaque impossible.";
                 }
                 return;
             }
@@ -679,9 +706,9 @@
                 }
                 targetNode.animate([{ translate: "0" }, { translate: "-9px" }, { translate: "9px" }, { translate: "0" }], { duration: 300 });
             }
-            const mult = (result.weak ? 1.5 : result.resist ? 0.5 : 1) * (result.crit ? 2 : 1);
-            const tag = [result.weak && "faiblesse", result.resist && "résistance", result.crit && "critique"].filter(Boolean).join(" + ");
-            text(targetNode, fmt(result.damage), `raid-float--${result.kind}${result.crit ? " is-crit" : ""}`, mult !== 1 ? `×${String(mult).replace(".", ",")} ${tag}` : null);
+            const mult = (result.weak ? 1.5 : result.resist ? 0.5 : 1) * (result.crit ? 2 : 1) * (1 - (result.cut ?? 0));
+            const tag = [result.weak && "faiblesse", result.resist && "résistance", result.cut > 0 && "bonbon", result.crit && "critique"].filter(Boolean).join(" + ");
+            text(targetNode, fmt(result.damage), `raid-float--${result.kind}${result.crit ? " is-crit" : ""}`, mult !== 1 ? `×${String(Number(mult.toFixed(2))).replace(".", ",")} ${tag}` : null);
             lastHp = result.hp;
             if (result.target === "boss") showHp(result.hp, result.maxHp);
             busy = false;
@@ -731,7 +758,7 @@
                 .on("postgres_changes", { event: "UPDATE", schema: "public", table: "raids" }, ({ new: row }) => {
                     if (!battle || row.id !== state?.raid?.id || busy) return;
                     showHp(row.hp, row.max_hp);
-                    if (row.hp < lastHp || row.status !== state.raid.status) sync();
+                    if (row.hp !== lastHp || row.status !== state.raid.status) sync();
                     lastHp = row.hp;
                 })
                 .subscribe();

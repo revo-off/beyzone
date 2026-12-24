@@ -7,9 +7,13 @@
 --     the month: the fight. The boss has 20 M to 50 M hit points, hits for 7 500 to 22 000 (drawn when it appears), and may be
 --     weak (x1.5) against one type of attack (magic or physical) and resist (x0.5) the other one. Each day of the fight it
 --     summons 2 minions (20 000 hit points, 5 000 damage a day) that must die before the boss can be hurt. After the 5 days of
---     preparation, a player who has no cards in the raid cannot join any more.
+--     preparation, nobody can change his cards or join the raid any more.
+--   * two bosses, drawn at random with the raid: "maiaclown" (2 minions a day) and "maiaxolotl" (Maiaxolotl le Gourmand: no minions,
+--     but at the end of each day of the fight it eats a candy that gives it, for the next day, one of: a heal of 15 % of the damage
+--     it took the day before, +10 % of resistance (cumulative, 50 % at most) against magic or physical, damage x1.5, one more attack, or a
+--     sleeping card (one random card of each player cannot attack).
 --   * each card of a player attacks once a day (the damage of the card, x1.5 on the weakness, x2 on a critical hit:
---     the chance depends on the rarity, config "rarities" > "crit"). The first attack locks his team.
+--     the chance depends on the rarity, config "rarities" > "crit"). The team can only be chosen during the days of preparation.
 --   * the boss hits 3 times a day, at random, the cards of all the teams (a card with no hit points left is dead until the
 --     end of the raid, and rests during the next raid). It is worked out when somebody opens the Raid (not before: nothing moves
 --     when nobody looks, the days missed are played in a row).
@@ -46,6 +50,10 @@ create table if not exists public.raids (
 -- (a raid made before the resistances and the null weakness)
 alter table public.raids add column if not exists resistance text check (resistance in ('m', 'p'));
 alter table public.raids alter column weakness drop not null;
+-- (the candies of Maiaxolotl: the effect of the day, and the resistances won, cumulative: 0.1 = 10 % less damage)
+alter table public.raids add column if not exists candy jsonb;
+alter table public.raids add column if not exists resist_m numeric not null default 0;
+alter table public.raids add column if not exists resist_p numeric not null default 0;
 
 -- The minions of the boss: 2 new ones each day of the fight, 20 000 hit points, one attack of 5 000 a day each.
 -- The boss cannot be hurt while one of them is alive.
@@ -91,6 +99,7 @@ create table if not exists public.raid_cards (
     primary key (raid, player, card)
 );
 alter table public.raid_cards add column if not exists attacked_on date;
+alter table public.raid_cards add column if not exists asleep_on date;   -- the day this card sleeps (a candy): it cannot attack
 create table if not exists public.raid_damage (
     raid text not null,
     player uuid not null,
@@ -160,6 +169,7 @@ declare
     weak text;
     resist text;
     roll double precision := random();
+    boss_id text := case when random() < 0.5 then 'maiaclown' else 'maiaxolotl' end;
 begin
     select * into conf from public.raid_config;
     update public.raids set status = 'lost' where status = 'active' and id < month;
@@ -169,8 +179,8 @@ begin
         -- the weakness: magic, physical or none; the resistance: the opposite of the weakness, or none
         weak := case when roll < 1.0 / 3 then 'm' when roll < 2.0 / 3 then 'p' end;
         resist := case when weak is not null and random() < 0.5 then (case when weak = 'm' then 'p' else 'm' end) end;
-        insert into public.raids (id, max_hp, hp, boss_damage, weakness, resistance, ticked)
-        values (month, life, life, 7500 + floor(random() * 14501)::int, weak, resist,
+        insert into public.raids (id, boss, max_hp, hp, boss_damage, weakness, resistance, ticked)
+        values (month, boss_id, life, life, 7500 + floor(random() * 14501)::int, weak, resist,
                 greatest((date_trunc('month', today) + interval '4 days')::date, today - 1))
         on conflict (id) do nothing;
         select * into r from public.raids where id = month;
@@ -207,6 +217,58 @@ begin
 end;
 $$;
 
+-- Maiaxolotl eats a candy at the end of the day before `day`: its effect is for `day`
+create or replace function public.raid_eat(rid text, day date) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    r public.raids;
+    effect text := (array['heal', 'resist', 'rage', 'extra', 'sleep'])[1 + floor(random() * 5)::int];
+    info jsonb;
+    taken bigint;
+    heal bigint;
+    kind text;
+    victims jsonb;
+begin
+    select * into r from public.raids where id = rid for update;
+    if r.id is null or r.status <> 'active' then
+        return;
+    end if;
+    if effect = 'heal' then
+        select coalesce(sum((l.info ->> 'damage')::bigint), 0) into taken
+        from public.raid_log l
+        where l.raid = rid and l.kind = 'player' and l.info ->> 'target' = 'boss'
+          and (l.at at time zone 'Europe/Paris')::date = day - 1;
+        heal := least(round(taken * 0.15), r.max_hp - r.hp);
+        update public.raids set hp = hp + heal where id = rid;
+        info := jsonb_build_object('taken', taken, 'amount', heal);
+    elsif effect = 'resist' then
+        kind := case when random() < 0.5 then 'm' else 'p' end;
+        update public.raids
+        set resist_m = least(0.5, resist_m + case when kind = 'm' then 0.1 else 0 end),
+            resist_p = least(0.5, resist_p + case when kind = 'p' then 0.1 else 0 end)
+        where id = rid returning * into r;
+        info := jsonb_build_object('kind', kind, 'total', case when kind = 'm' then r.resist_m else r.resist_p end);
+    elsif effect = 'rage' then
+        info := jsonb_build_object('multiplier', 1.5);
+    elsif effect = 'extra' then
+        info := jsonb_build_object('attacks', 1);
+    else
+        with picked as (
+            select distinct on (c.player) c.player, c.card from public.raid_cards c
+            where c.raid = rid and not c.dead order by c.player, random()),
+        done as (
+            update public.raid_cards c set asleep_on = day from picked pk
+            where c.raid = rid and c.player = pk.player and c.card = pk.card returning c.player, c.card)
+        select coalesce(jsonb_agg(jsonb_build_object('player', (select p.username from public.profiles p where p.id = d.player), 'card', d.card)), '[]'::jsonb)
+        into victims from done d;
+        info := jsonb_build_object('victims', victims);
+    end if;
+    info := jsonb_build_object('event', 'candy', 'effect', effect) || info;
+    update public.raids set candy = info || jsonb_build_object('for', day) where id = rid;
+    insert into public.raid_log (raid, kind, info) values (rid, 'boss', info);
+end;
+$$;
+
 -- The boss attacks: 3 times a day (the days not played yet are played now), on random cards still alive
 create or replace function public.raid_tick(rid text) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -217,6 +279,7 @@ declare
     day date;
     mini record;
     k int;
+    today_candy text;
 begin
     select * into r from public.raids where id = rid for update;
     if r.id is null or r.status <> 'active' then
@@ -226,11 +289,20 @@ begin
     day := coalesce(r.ticked, today - 1) + 1;
     while day <= today loop
         if public.raid_phase_of(day, case when day = today then conf.force_phase end) = 'fight' then
-            -- 2 new minions each day, then the boss attacks 3 times and every minion alive once
-            insert into public.raid_minions (raid, day) select rid, day from generate_series(1, 2);
-            insert into public.raid_log (raid, kind, info) values (rid, 'boss', jsonb_build_object('event', 'summon', 'count', 2));
-            for k in 1 .. 3 loop
-                perform public.raid_hit(rid, r.boss_damage, 'boss');
+            -- Maiaxolotl: the candy eaten at the end of the day before
+            if r.boss = 'maiaxolotl' and public.raid_phase_of(day - 1, null) = 'fight' then
+                perform public.raid_eat(rid, day);
+                select * into r from public.raids where id = rid;
+            end if;
+            today_candy := case when (r.candy ->> 'for')::date = day then r.candy ->> 'effect' end;
+            -- Maiaclown: 2 new minions each day
+            if r.boss = 'maiaclown' then
+                insert into public.raid_minions (raid, day) select rid, day from generate_series(1, 2);
+                insert into public.raid_log (raid, kind, info) values (rid, 'boss', jsonb_build_object('event', 'summon', 'count', 2));
+            end if;
+            -- the boss attacks 3 times (4 with the candy "extra", its damage x1.5 with the candy "rage"), then every minion alive once
+            for k in 1 .. (case when today_candy = 'extra' then 4 else 3 end) loop
+                perform public.raid_hit(rid, (case when today_candy = 'rage' then round(r.boss_damage * 1.5) else r.boss_damage end)::int, 'boss');
             end loop;
             for mini in select m.damage from public.raid_minions m where m.raid = rid and not m.dead order by m.id loop
                 perform public.raid_hit(rid, mini.damage, 'minion');
@@ -296,7 +368,9 @@ begin
                   else public.raid_phase_of(today, conf.force_phase) end;
     return jsonb_build_object(
         'raid', jsonb_build_object('id', r.id, 'boss', r.boss, 'maxHp', r.max_hp, 'hp', r.hp, 'bossDamage', r.boss_damage,
-                                   'weakness', r.weakness, 'resistance', r.resistance, 'status', r.status, 'lastHit', r.last_hit_name),
+                                   'weakness', r.weakness, 'resistance', r.resistance, 'status', r.status, 'lastHit', r.last_hit_name,
+                                   'resistM', r.resist_m, 'resistP', r.resist_p,
+                                   'candy', case when (r.candy ->> 'for')::date = today then r.candy end),
         'minions', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'hp', m.hp, 'maxHp', m.max_hp, 'damage', m.damage) order by m.id)
                              from public.raid_minions m where m.raid = r.id and not m.dead), '[]'::jsonb),
         'phase', phase,
@@ -308,12 +382,12 @@ begin
         'days', extract(day from (date_trunc('month', today) + interval '1 month' - interval '1 day'))::int,
         'prepDays', 5,
         'team', coalesce((
-            select jsonb_agg(jsonb_build_object('card', t.card, 'kind', t.kind, 'atk', t.atk, 'maxHp', t.max_hp, 'hp', t.hp, 'dead', t.dead, 'attacked', t.attacked_on = today) order by t.pos)
+            select jsonb_agg(jsonb_build_object('card', t.card, 'kind', t.kind, 'atk', t.atk, 'maxHp', t.max_hp, 'hp', t.hp, 'dead', t.dead, 'attacked', t.attacked_on = today, 'asleep', t.asleep_on = today) order by t.pos)
             from public.raid_cards t where t.raid = r.id and t.player = me), '[]'::jsonb),
         'locked', coalesce((select tm.locked from public.raid_teams tm where tm.raid = r.id and tm.player = me), false),
         -- nothing left to attack with today: every card alive has attacked
         'attackedToday', exists (select 1 from public.raid_cards t where t.raid = r.id and t.player = me)
-                         and not exists (select 1 from public.raid_cards t where t.raid = r.id and t.player = me and not t.dead and t.attacked_on is distinct from today),
+                         and not exists (select 1 from public.raid_cards t where t.raid = r.id and t.player = me and not t.dead and t.asleep_on is distinct from today and t.attacked_on is distinct from today),
         'rest', to_jsonb(public.raid_resting(me, r.id)),
         'me', coalesce((select jsonb_build_object('magic', d.magic, 'physical', d.physical) from public.raid_damage d where d.raid = r.id and d.player = me),
                        jsonb_build_object('magic', 0, 'physical', 0)),
@@ -324,7 +398,7 @@ begin
 end;
 $$;
 
--- The team (up to 4 different cards, in order). Possible until the first attack.
+-- The team (up to 4 different cards, in order). Possible during the days of preparation only.
 create or replace function public.raid_set_team(picks text[]) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -353,10 +427,9 @@ begin
     if coalesce((select tm.locked from public.raid_teams tm where tm.raid = r.id and tm.player = me), false) then
         raise exception 'the team is locked: you have attacked';
     end if;
-    -- after the days of preparation, only the players who already have cards in the raid can still change them
+    -- after the days of preparation, nobody can change his cards any more (and nobody can join)
     select * into conf from public.raid_config;
-    if public.raid_phase_of(public.raid_today(), conf.force_phase) = 'fight'
-       and not exists (select 1 from public.raid_cards c where c.raid = r.id and c.player = me) then
+    if public.raid_phase_of(public.raid_today(), conf.force_phase) = 'fight' then
         raise exception 'too late: the preparation is over';
     end if;
     select p.data into content from public.profiles p where p.id = me for update;
@@ -407,6 +480,7 @@ declare
     resist boolean := false;
     dmg bigint;
     dealt bigint;
+    cut numeric := 0;
 begin
     if me is null then
         raise exception 'sign in first';
@@ -434,6 +508,9 @@ begin
     if mine.attacked_on = today then
         raise exception 'this card has already attacked today';
     end if;
+    if mine.asleep_on = today then
+        raise exception 'this card is asleep';
+    end if;
     if target is null then
         if exists (select 1 from public.raid_minions m where m.raid = r.id and not m.dead) then
             raise exception 'kill the minions first';
@@ -452,7 +529,8 @@ begin
     if target is null then
         weak := mine.kind = r.weakness;
         resist := mine.kind = r.resistance;
-        dmg := round(mine.atk * (case when weak then 1.5 when resist then 0.5 else 1 end) * (case when crit then 2 else 1 end));
+        cut := case when mine.kind = 'm' then r.resist_m else r.resist_p end; -- the resistance won with the candies
+        dmg := round(mine.atk * (case when weak then 1.5 when resist then 0.5 else 1 end) * (case when crit then 2 else 1 end) * (1 - cut));
         update public.raids set hp = greatest(hp - dmg, 0) where id = r.id returning * into r;
         insert into public.raid_damage (raid, player, magic, physical, hits, attacked_on)
         values (r.id, me, case when mine.kind = 'm' then dmg else 0 end, case when mine.kind = 'p' then dmg else 0 end, 1, today)
@@ -467,14 +545,14 @@ begin
     update public.raid_cards c set attacked_on = today where c.raid = r.id and c.player = me and c.card = pick;
     update public.raid_teams tm set locked = true where tm.raid = r.id and tm.player = me;
     insert into public.raid_log (raid, kind, info) values (r.id, 'player', jsonb_build_object(
-        'player', uname, 'card', pick, 'damage', dmg, 'crit', crit, 'weak', weak, 'resist', resist, 'type', mine.kind,
+        'player', uname, 'card', pick, 'damage', dmg, 'crit', crit, 'weak', weak, 'resist', resist, 'cut', cut, 'type', mine.kind,
         'target', case when target is null then 'boss' else 'minion' end,
         'killed', target is not null and minion.dead));
     if target is null and r.hp <= 0 then
         update public.raids set status = 'won', last_hit = me, last_hit_name = uname where id = r.id returning * into r;
         perform public.raid_reward(r.id);
     end if;
-    return jsonb_build_object('damage', dmg, 'base', mine.atk, 'crit', crit, 'weak', weak, 'resist', resist, 'kind', mine.kind,
+    return jsonb_build_object('damage', dmg, 'base', mine.atk, 'crit', crit, 'weak', weak, 'resist', resist, 'cut', cut, 'kind', mine.kind,
                               'target', case when target is null then 'boss' else 'minion' end,
                               'minion', case when target is null then null else jsonb_build_object('id', minion.id, 'hp', minion.hp, 'dead', minion.dead) end,
                               'hp', r.hp, 'maxHp', r.max_hp, 'status', r.status);
@@ -532,6 +610,7 @@ revoke all on function public.raid_phase_of(date, text) from public, anon, authe
 revoke all on function public.raid_current() from public, anon, authenticated;
 revoke all on function public.raid_resting(uuid, text) from public, anon, authenticated;
 revoke all on function public.raid_hit(text, int, text) from public, anon, authenticated;
+revoke all on function public.raid_eat(text, date) from public, anon, authenticated;
 revoke all on function public.raid_tick(text) from public, anon, authenticated;
 revoke all on function public.raid_reward(text) from public, anon, authenticated;
 revoke all on function public.raid_state() from public, anon;
