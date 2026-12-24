@@ -170,7 +170,7 @@
                     } catch (error) {
                         note.textContent = /locked/.test(error.message)
                             ? "Tu as déjà attaqué : ton équipe est verrouillée."
-                            : /resting/.test(error.message) ? "Cette carte se repose." : "Impossible de choisir cette carte.";
+                            : /resting/.test(error.message) ? "Cette carte se repose." : /too late/.test(error.message) ? "Trop tard : la préparation est terminée." : "Impossible de choisir cette carte.";
                     }
                 };
                 // the card, big, to read its statistics; the green button chooses it
@@ -281,7 +281,8 @@
                 const entry = s?.team?.[i];
                 frame.classList.toggle("is-filled", Boolean(entry));
                 frame.classList.toggle("is-dead", Boolean(entry?.dead));
-                frame.disabled = !signedIn || !s?.raid || s.raid.status !== "active" || s.locked || Boolean(battle);
+                const tooLate = s?.phase === "fight" && !s.team.length; // (the preparation is over: no new player)
+                frame.disabled = !signedIn || !s?.raid || s.raid.status !== "active" || s.locked || Boolean(battle) || tooLate;
                 frame.replaceChildren(entry
                     ? h("img", { src: cards.thumbById(entry.card), alt: entry.card, draggable: "false" })
                     : h("span", { class: "raid__plus", "aria-hidden": "true" }, "+"));
@@ -296,7 +297,7 @@
             play.disabled = fasting || (!battle && !(fightable && s.team.some((t) => !t.dead)));
             note.textContent = battle || !signedIn || !s?.raid || s.raid.status !== "active" ? ""
                 : s.phase === "prep" ? "Le combat commence après la préparation."
-                : !s.team.length ? "Choisis au moins une carte."
+                : !s.team.length ? (s.phase === "fight" ? "Trop tard : il fallait rejoindre le raid pendant la préparation." : "Choisis au moins une carte.")
                 : s.team.every((t) => t.dead) ? "Toutes tes cartes sont mortes."
                 : s.attackedToday ? "Toutes tes cartes ont attaqué aujourd'hui : prochaine attaque à minuit."
                 : "";
@@ -797,7 +798,7 @@
                         h("span", { class: "cg__count" }, fmt(player.total), h("small", {}, "dégâts"))));
             };
             const tabs = h("div", { class: "raid-tabs", role: "tablist" },
-                [["boss", raid ? (raid.status === "active" ? "Boss du mois" : "Dernier boss") : "Boss"], ["global", "Classement général"]].map(([id, label]) =>
+                [["boss", "Boss du mois"], ["global", "Classement général"]].map(([id, label]) =>
                     h("button", { type: "button", role: "tab", "aria-selected": String(tab === id), class: `raid-tabs__tab${tab === id ? " is-on" : ""}`, onclick: () => ((tab = id), draw()) }, label)));
             donHost.replaceChildren(window.BeyzoneRank.box(donName, rows, ranks, rowOf));
             scroll.replaceChildren(

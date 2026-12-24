@@ -326,6 +326,7 @@ $$;
 create or replace function public.raid_set_team(picks text[]) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
+    conf public.raid_config;
     me uuid := auth.uid();
     r public.raids;
     content jsonb;
@@ -349,6 +350,12 @@ begin
     end if;
     if coalesce((select tm.locked from public.raid_teams tm where tm.raid = r.id and tm.player = me), false) then
         raise exception 'the team is locked: you have attacked';
+    end if;
+    -- after the days of preparation, only the players who already have cards in the raid can still change them
+    select * into conf from public.raid_config;
+    if public.raid_phase_of(public.raid_today(), conf.force_phase) = 'fight'
+       and not exists (select 1 from public.raid_cards c where c.raid = r.id and c.player = me) then
+        raise exception 'too late: the preparation is over';
     end if;
     select p.data into content from public.profiles p where p.id = me for update;
     select c.config into cfg from public.card_config c;
@@ -475,7 +482,11 @@ $$;
 -- ---------- Rankings (open to everyone) ----------
 -- The boss of the month, or the last one: the damage of each player
 create or replace function public.raid_ranking() returns jsonb
-language sql stable security definer set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+    -- the new boss of the month is made first (when it is due): the ranking starts again from zero with it
+    perform public.raid_current();
+    return (
     with r as (select * from public.raids order by id desc limit 1)
     select jsonb_build_object(
         'raid', (select jsonb_build_object('id', r.id, 'maxHp', r.max_hp, 'hp', r.hp, 'status', r.status, 'weakness', r.weakness, 'resistance', r.resistance,
@@ -486,7 +497,8 @@ language sql stable security definer set search_path = '' as $$
                 'magic', d.magic, 'physical', d.physical, 'total', d.magic + d.physical, 'hits', d.hits,
                 'lastHit', (select x.last_hit = d.player from r x))
                 order by d.magic + d.physical desc, p.username)
-            from r join public.raid_damage d on d.raid = r.id join public.profiles p on p.id = d.player), '[]'::jsonb));
+            from r join public.raid_damage d on d.raid = r.id join public.profiles p on p.id = d.player), '[]'::jsonb)));
+end;
 $$;
 
 -- All the raids: total damage, MVPs (the most damage of a raid that is over) and last hits
