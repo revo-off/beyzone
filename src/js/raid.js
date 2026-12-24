@@ -68,7 +68,7 @@
                 return `Préparation pendant ${days} jour${days > 1 ? "s" : ""}`;
             }
             case "fight": {
-                const days = Math.max(1, left + 1); // (today included: the last day is "1 jour")
+                const days = Math.max(1, left); // (the fight stops the day before the last of the month)
                 return `Combat pendant ${days} jour${days > 1 ? "s" : ""}`;
             }
             case "won": return "Boss vaincu !";
@@ -270,8 +270,9 @@
         const frames = [];
         const phase = h("p", { class: "raid__phase" });
         const next = h("p", { class: "raid__next" });
+        const stamp = h("span", { class: "raid__stamp", hidden: true, "aria-hidden": "true" });
         const bossFrame = h("button", { type: "button", class: "raid__boss", "aria-label": "Voir le boss", onclick: () => bossSheet() },
-            h("img", { src: `${BOSS_DIR}${BOSSES[CLOWN].file}`, alt: "", draggable: "false" }));
+            h("img", { src: `${BOSS_DIR}${BOSSES[CLOWN].file}`, alt: "", draggable: "false" }), stamp);
         const slots = h("div", { class: "raid__slots" },
             Array.from({ length: SLOTS }, (_, i) => {
                 const slot = h("button", { type: "button", class: "raid__slot", "aria-label": `Carte ${i + 1}`, onclick: () => pickCard(i) });
@@ -291,6 +292,12 @@
             // no raid (not started yet, or the one of the month is over): the days before the next one
             const waiting = signedIn && s && (!s.raid || s.raid.status !== "active");
             host.classList.toggle("is-waiting", Boolean(waiting));
+            // the day of transition (the last of the month): the result is written on the boss, as a watermark
+            const result = signedIn && s?.closing && s.raid && s.raid.status !== "active" ? (s.raid.status === "won" ? "Victoire" : "Défaite") : null;
+            host.classList.toggle("is-closing", Boolean(result));
+            stamp.hidden = !result;
+            stamp.replaceChildren(...(result ? [h("span", {}, result)] : []));
+            stamp.className = `raid__stamp${s?.raid?.status === "won" ? " is-won" : " is-lost"}`;
             next.hidden = !waiting;
             if (waiting) {
                 const date = new Date(`${s.nextDate}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -821,7 +828,7 @@
                             h("small", { class: "cg__sub" },
                                 h("span", { class: "raid-magic" }, `${fmt(player.magic)} magie`), " · ",
                                 h("span", { class: "raid-physical" }, `${fmt(player.physical)} physique`),
-                                tab === "global" && ` · ${player.raids} raid${player.raids > 1 ? "s" : ""}`)),
+                                tab === "global" && ` · ${player.wins} raid${player.wins > 1 ? "s" : ""} gagné${player.wins > 1 ? "s" : ""} · ${player.losses} perdu${player.losses > 1 ? "s" : ""}`)),
                         h("span", { class: "cg__count" }, fmt(player.total), h("small", {}, "dégâts"))));
             };
             const tabs = h("div", { class: "raid-tabs", role: "tablist" },

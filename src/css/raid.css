@@ -1000,3 +1000,26 @@ html.is-xmas .raid-log__item .raid-magic { color: #1d4fc4; }
 }
 @keyframes raid-zzz { 50% { translate: -50% -70%; opacity: .6; } }
 .raid-hand__card { position: relative; }
+
+/* ---------- Day of transition: Victoire / Défaite written on the boss, as a watermark ---------- */
+.raid__boss { position: relative; overflow: hidden; }
+.raid__stamp {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 0 0 3px #000, 0 2px 4px rgba(0, 0, 0, .6);
+    background: rgba(0, 0, 0, .28);
+    pointer-events: none;
+}
+.raid__stamp[hidden] { display: none; }
+.raid__stamp.is-won { color: rgba(120, 255, 150, .92); }
+.raid__stamp.is-lost { color: rgba(255, 110, 110, .92); }
+.xp-raid-host.is-waiting.is-closing .raid__boss { display: grid; }
+.xp-raid-host.is-closing .raid__boss img { filter: grayscale(.4); }
+
+.raid__stamp span { rotate: -18deg; }

@@ -3,8 +3,8 @@
 -- (the achievements "Boss Slayer", "Lasthit" and "MVP" read its tables).
 --
 -- The rules:
---   * a raid per month ("YYYY-MM"). Days 1 to 5: preparation (each player picks up to 4 cards); from day 6 to the end of
---     the month: the fight. The boss has 20 M to 50 M hit points, hits for 7 500 to 22 000 (drawn when it appears), and may be
+--   * a raid per month ("YYYY-MM"). Days 1 to 5: preparation (each player picks up to 4 cards); from day 6 to the day before the last of
+--     the month: the fight (the last day is the day of transition: the raid is closed, a boss still standing is a defeat). The boss has 20 M to 50 M hit points (20 M to 35 M in February), hits for 7 500 to 22 000 (drawn when it appears), and may be
 --     weak (x1.5) against one type of attack (magic or physical) and resist (x0.5) the other one. Each day of the fight it
 --     summons 2 minions (20 000 hit points, 5 000 damage a day) that must die before the boss can be hurt. After the 5 days of
 --     preparation, nobody can change his cards or join the raid any more.
@@ -145,7 +145,9 @@ $$;
 
 create or replace function public.raid_phase_of(day date, forced text) returns text
 language sql immutable set search_path = '' as $$
-    select coalesce(forced, case when extract(day from day) <= 5 then 'prep' else 'fight' end);
+    -- the last day of the month is the day of transition ('end'): the fight is closed the day before, that day tells the result
+    select coalesce(forced, case when extract(day from day + 1) = 1 then 'end'
+                                 when extract(day from day) <= 5 then 'prep' else 'fight' end);
 $$;
 
 -- The day of the next raid: the start date while it is not reached, then the 1st of the next month
@@ -174,8 +176,13 @@ begin
     select * into conf from public.raid_config;
     update public.raids set status = 'lost' where status = 'active' and id < month;
     select * into r from public.raids where id = month;
+    -- the last day of the month decides: a boss still standing is a defeat
+    if r.status = 'active' and conf.force_phase is null and public.raid_phase_of(today, null) = 'end' then
+        update public.raids set status = 'lost' where id = month returning * into r;
+    end if;
     if r.id is null and (conf.always or today >= conf.start_date) then
-        life := 20000000 + floor(random() * 30000001)::int; -- 20 M to 50 M
+        -- 20 M to 50 M; February is shorter: 20 M to 35 M
+        life := 20000000 + floor(random() * (case when extract(month from today) = 2 then 15000001 else 30000001 end))::int;
         -- the weakness: magic, physical or none; the resistance: the opposite of the weakness, or none
         weak := case when roll < 1.0 / 3 then 'm' when roll < 2.0 / 3 then 'p' end;
         resist := case when weak is not null and random() < 0.5 then (case when weak = 'm' then 'p' else 'm' end) end;
@@ -374,6 +381,7 @@ begin
         'minions', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'hp', m.hp, 'maxHp', m.max_hp, 'damage', m.damage) order by m.id)
                              from public.raid_minions m where m.raid = r.id and not m.dead), '[]'::jsonb),
         'phase', phase,
+        'closing', public.raid_phase_of(today, null) = 'end', -- the day of transition (the last of the month): the result is shown
         'nextDate', public.raid_next_date(), 'nextIn', public.raid_next_date() - today,
         -- (a forced phase shows its first day: 1 for the preparation, at least 6 for the fight)
         'day', case when conf.force_phase = 'prep' then 1
@@ -429,7 +437,7 @@ begin
     end if;
     -- after the days of preparation, nobody can change his cards any more (and nobody can join)
     select * into conf from public.raid_config;
-    if public.raid_phase_of(public.raid_today(), conf.force_phase) = 'fight' then
+    if public.raid_phase_of(public.raid_today(), conf.force_phase) <> 'prep' then
         raise exception 'too late: the preparation is over';
     end if;
     select p.data into content from public.profiles p where p.id = me for update;
@@ -585,8 +593,9 @@ $$;
 create or replace function public.raid_ranking_global() returns jsonb
 language sql stable security definer set search_path = '' as $$
     with totals as (
-        select d.player, sum(d.magic) as magic, sum(d.physical) as physical, count(*) as raids
-        from public.raid_damage d group by d.player),
+        select d.player, sum(d.magic) as magic, sum(d.physical) as physical, count(*) as raids,
+               count(*) filter (where r.status = 'won') as wins, count(*) filter (where r.status = 'lost') as losses
+        from public.raid_damage d join public.raids r on r.id = d.raid group by d.player),
     tops as (
         select distinct on (d.raid) d.raid, d.player
         from public.raid_damage d join public.raids r on r.id = d.raid
@@ -596,7 +605,7 @@ language sql stable security definer set search_path = '' as $$
     lasts as (select r.last_hit as player, count(*) as n from public.raids r where r.status = 'won' and r.last_hit is not null group by r.last_hit)
     select coalesce(jsonb_agg(jsonb_build_object(
         'username', p.username, 'icon', p.data -> 'shop' ->> 'icon', 'banner', p.data -> 'shop' ->> 'banner',
-        'magic', t.magic, 'physical', t.physical, 'total', t.magic + t.physical, 'raids', t.raids,
+        'magic', t.magic, 'physical', t.physical, 'total', t.magic + t.physical, 'raids', t.raids, 'wins', t.wins, 'losses', t.losses,
         'mvps', coalesce(m.n, 0), 'lasthits', coalesce(l.n, 0))
         order by t.magic + t.physical desc, p.username), '[]'::jsonb)
     from totals t
