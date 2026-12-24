@@ -8,7 +8,7 @@ create table if not exists public.card_config (
 alter table public.card_config enable row level security; -- read by the functions only
 revoke all on public.card_config from anon, authenticated;
 
-insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":100000,"sellRate":0.5,"wallpaperPrice":250000,"hiddenWallpapers":["BG by Evane"],"crop169":{"BG Bey by Evane":50,"BG Sovereign by Evane":100},"noBanner":["BichemanSad","MyrtilleMort","AriGun","mafiabey","MaiaxolotlLeGourmand"],"thumbFrames":{"danceMaia":137,"scubaMaia":66,"baldMaia":78,"holyMaia":62,"pouceMaia":20,"fuckMaia":5,"cupidonMaia":148,"commentçaMaia":84,"duddyRoaaaarMaia":143,"duddyKOMaia":70,"duddyHealMaia":6,"duddyHoldupMaia":92,"duddyQueenMaia":35,"thugMaia":70,"thugMaia2":100,"FCMaia":31},"bannerFocus":{"Zaira & Ari":[0.5,0.5],"Ari by 4":[0.37,0.37],"AriAura":[0.285,0.285],"Astro&Ari":[0.14,0.14],"Myrtille":[0.12,0.12],"Ari":[0.235,0.235],"MaiaCanard":[0.425,0.425],"Tableau Maia":[0.36,0.36],"César":[0.38,0.38],"Sovereign":[0.17,0.17],"AriGun":[0.44,0.44],"Jenny":[0.21,0.21],"Vadim":[0.34,0.34],"Zaira":[0.26,0.26],"Joshua":[0.215,0.215],"Bicheman&Ari":[0.262,0.262],"AriSovereign":[0.233,0.233],"BichemanSad":[0.269,0.269],"MyrtilleMort":[0.616,0.616],"CutieMan":[0.265,0.265],"Mia":[0.302,0.302]},"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png","xmasOnly":true}],"wallpapers":["BG Ari Gun by Evane","BG Bey by Evane","BG Lune by Evane","BG Sovereign by Evane"],"bannerRatio":{"MaiabeyPortrait":1.333,"MaiabeyCore":1.0,"MaiabeyPortrait2":0.728,"Tableau Maia":1.25,"MaiaCanard":0.926,"AriAura":1.645,"Ari by 4":1.191,"Astro&Ari":1.222,"Bicheman&Ari":1.243,"Zaira & Ari":1.695,"AriSovereign":1.4493,"Ari":1.25,"Bicheman Auramaxing":2.0909,"Myrtille":1.5,"Rewind":1.611,"Sovereign":0.727,"ToTheMoon":1.4,"Ari Moonshine":2.0305,"Jenny Moonshine":1.6678,"Perseus One":1.6279,"Renji Moonshine":1.722,"Zaira Moonshine":2.0833,"CutieMan":1.3532,"Jenny":2.097,"Mia":1.2791,"Vadim":1.058,"Zaira":1.3043,"Joshua":1.5072,"Blanche Aura":1.104,"Planche":1.078,"César":1.247}},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff"},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f"},{"id":"epic","label":"Epic","points":750,"price":200000,"rate":1,"color":"#b457ff"},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff"},{"id":"rare","label":"Rare","points":250,"price":50000,"rate":10,"color":"#35d05a"},{"id":"commune","label":"Commune","points":100,"price":25000,"rate":85.4,"color":"#a7a7a7"}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore","MaiabeyPortrait2"],"legendaire":["boule2feuMaia","holyMaia","loveMaia","Tableau Maia"],"epic":["scubaMaia","danceMaia","rageMaia","baldMaia","mafiabey","calinouMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard","miroirMaia","cupidonMaia","gGlisséMaia"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia","FCHeartMaia","commentçaMaia","thugMaia","thugMaia2","MaiaxolotlLeGourmand"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia","tlebestMaia","FCMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":["duddyRoaaaarMaia"],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Zaira & Ari"],"epic":["AriSovereign","Ari","Bicheman Auramaxing","Myrtille"],"tres-rare":["Rewind","Sovereign","ToTheMoon","Ari Moonshine","Jenny Moonshine"],"rare":["AriGun","BichemanSad","MyrtilleMort","Perseus One","Renji Moonshine","Zaira Moonshine"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}},{"name":"Bellegarde","cards":{"shiny":[],"legendaire":["Blanche Aura"],"epic":["Planche"],"tres-rare":["César"],"rare":[],"commune":[]}}],"nobanner":["67Maia","AbsoluteMaia","AriGun","BichemanSad","FCHeartMaia","FCMaia","MaiaxolotlLeGourmand","MyrtilleMort","Toupiman","abrisMaia","baldMaia","boule2feuMaia","calinouMaia","choqueMaia","commentçaMaia","cupidonMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","duddyRoaaaarMaia","euhMaia","flashMaia","fuckMaia","gGlisséMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mafiabey","mdrrMaia","mdrrrMaia","miroirMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","thugMaia","thugMaia2","tlebestMaia","vouvouvouvouMaia"]}$cards$::jsonb)
+insert into public.card_config (id, config) values (true, $cards${"cardsPerPack":5,"startPacks":3,"shop":{"megaPrice":100000,"sellRate":0.5,"wallpaperPrice":250000,"hiddenWallpapers":["BG by Evane"],"crop169":{"BG Bey by Evane":50,"BG Sovereign by Evane":100},"noBanner":["BichemanSad","MyrtilleMort","AriGun","mafiabey","MaiaxolotlLeGourmand"],"thumbFrames":{"danceMaia":137,"scubaMaia":66,"baldMaia":78,"holyMaia":62,"pouceMaia":20,"fuckMaia":5,"cupidonMaia":148,"commentçaMaia":84,"duddyRoaaaarMaia":143,"duddyKOMaia":70,"duddyHealMaia":6,"duddyHoldupMaia":92,"duddyQueenMaia":35,"thugMaia":70,"thugMaia2":100,"FCMaia":31},"bannerFocus":{"Zaira & Ari":[0.5,0.5],"Ari by 4":[0.37,0.37],"AriAura":[0.285,0.285],"Astro&Ari":[0.14,0.14],"Myrtille":[0.12,0.12],"Ari":[0.235,0.235],"MaiaCanard":[0.425,0.425],"Tableau Maia":[0.36,0.36],"César":[0.38,0.38],"Sovereign":[0.17,0.17],"AriGun":[0.44,0.44],"Jenny":[0.21,0.21],"Vadim":[0.34,0.34],"Zaira":[0.26,0.26],"Joshua":[0.215,0.215],"Bicheman&Ari":[0.262,0.262],"AriSovereign":[0.233,0.233],"BichemanSad":[0.269,0.269],"MyrtilleMort":[0.616,0.616],"CutieMan":[0.265,0.265],"Mia":[0.302,0.302]},"specials":[{"id":"1M icone","title":"Renne by Evane","price":1000000,"file":"1M icone.png","xmasOnly":true}],"wallpapers":["BG Ari Gun by Evane","BG Bey by Evane","BG Lune by Evane","BG Sovereign by Evane"],"bannerRatio":{"MaiabeyPortrait":1.333,"MaiabeyCore":1.0,"MaiabeyPortrait2":0.728,"Tableau Maia":1.25,"MaiaCanard":0.926,"AriAura":1.645,"Ari by 4":1.191,"Astro&Ari":1.222,"Bicheman&Ari":1.243,"Zaira & Ari":1.695,"AriSovereign":1.4493,"Ari":1.25,"Bicheman Auramaxing":2.0909,"Myrtille":1.5,"Rewind":1.611,"Sovereign":0.727,"ToTheMoon":1.4,"Ari Moonshine":2.0305,"Jenny Moonshine":1.6678,"Perseus One":1.6279,"Renji Moonshine":1.722,"Zaira Moonshine":2.0833,"CutieMan":1.3532,"Jenny":2.097,"Mia":1.2791,"Vadim":1.058,"Zaira":1.3043,"Joshua":1.5072,"Blanche Aura":1.104,"Planche":1.078,"César":1.247}},"mega":{"thresholds":[],"every":5000,"rates":{"shiny":5,"legendaire":15,"epic":30,"commune":50}},"rarities":[{"id":"shiny","label":"Shiny","points":2000,"price":null,"rate":0.1,"color":"#7fe6ff","stat":[20000,25000],"crit":0.15},{"id":"legendaire","label":"Légendaire","points":1000,"price":500000,"rate":0.5,"color":"#ffd21f","stat":[10000,19999],"crit":0.1},{"id":"epic","label":"Epic","points":750,"price":200000,"rate":1,"color":"#b457ff","stat":[5000,9999],"crit":0.075},{"id":"tres-rare","label":"Très rare","points":500,"price":100000,"rate":3,"color":"#2f7bff","stat":[2500,4999],"crit":0.05},{"id":"rare","label":"Rare","points":250,"price":50000,"rate":10,"color":"#35d05a","stat":[1000,2499],"crit":0.05},{"id":"commune","label":"Commune","points":100,"price":25000,"rate":85.4,"color":"#a7a7a7","stat":[0,999],"crit":0.05}],"collections":[{"name":"Maia","cards":{"shiny":["MaiabeyPortrait","MaiabeyCore","MaiabeyPortrait2"],"legendaire":["boule2feuMaia","holyMaia","loveMaia","Tableau Maia"],"epic":["scubaMaia","danceMaia","rageMaia","baldMaia","mafiabey","calinouMaia"],"tres-rare":["flashMaia","vouvouvouvouMaia","pleurMaia","MaiaCanard","miroirMaia","cupidonMaia","gGlisséMaia"],"rare":["AbsoluteMaia","euhMaia","67Maia","pouceMaia","souffleCoeurMaia","dodoMaia","abrisMaia","FCHeartMaia","commentçaMaia","thugMaia","thugMaia2","MaiaxolotlLeGourmand"],"commune":["pioupiouMaia","peurMaia","oupsiMaia","noMaia","mdrrrMaia","mdrrMaia","hydrateMaia","fuckMaia","scubaMaia2","choqueMaia","dinguerieMaia","helloMaia","ptnMaia","tlebestMaia","FCMaia"]}},{"name":"Duddy","cards":{"shiny":[],"legendaire":["duddyHealMaia"],"epic":["duddyRoaaaarMaia"],"tres-rare":["duddyQueenMaia"],"rare":["duddyHoldupMaia"],"commune":["duddyKOMaia"]}},{"name":"Lunaris","cards":{"shiny":["Toupiman","AriAura","Ari by 4"],"legendaire":["Astro&Ari","Bicheman&Ari","Zaira & Ari"],"epic":["AriSovereign","Ari","Bicheman Auramaxing","Myrtille"],"tres-rare":["Rewind","Sovereign","ToTheMoon","Ari Moonshine","Jenny Moonshine"],"rare":["AriGun","BichemanSad","MyrtilleMort","Perseus One","Renji Moonshine","Zaira Moonshine"],"commune":["CutieMan","Jenny","Mia","Vadim","Zaira","Joshua"]}},{"name":"Bellegarde","cards":{"shiny":[],"legendaire":["Blanche Aura"],"epic":["Planche"],"tres-rare":["César"],"rare":[],"commune":[]}}],"nobanner":["67Maia","AbsoluteMaia","AriGun","BichemanSad","FCHeartMaia","FCMaia","MaiaxolotlLeGourmand","MyrtilleMort","Toupiman","abrisMaia","baldMaia","boule2feuMaia","calinouMaia","choqueMaia","commentçaMaia","cupidonMaia","danceMaia","dinguerieMaia","dodoMaia","duddyHealMaia","duddyHoldupMaia","duddyKOMaia","duddyQueenMaia","duddyRoaaaarMaia","euhMaia","flashMaia","fuckMaia","gGlisséMaia","helloMaia","holyMaia","hydrateMaia","loveMaia","mafiabey","mdrrMaia","mdrrrMaia","miroirMaia","noMaia","oupsiMaia","peurMaia","pioupiouMaia","pleurMaia","pouceMaia","ptnMaia","rageMaia","scubaMaia","scubaMaia2","souffleCoeurMaia","thugMaia","thugMaia2","tlebestMaia","vouvouvouvouMaia"]}$cards$::jsonb)
 on conflict (id) do update set config = excluded.config;
 
 -- The collection must only be written by the functions below
@@ -81,13 +81,63 @@ language sql immutable set search_path = '' as $$
         case when public.packs_opened(content) = 0 then coalesce((cfg ->> 'startPacks')::int, 0) else 0 end);
 $$;
 
+-- ---------- Statistics of the cards (for the Raid) ----------
+-- Each card of a player has PV (hit points), ATTQ (damage) and a type of attack ("m" magic, "p" physical): drawn when
+-- the first copy is won, in the range of its rarity (config "rarities" > "stat"). The data is data.stats = { card: { hp, atk, kind } }.
+-- A copy of a card already owned brings new statistics, kept in data.pending until the player chooses which ones he keeps.
+create or replace function public.roll_stats(cfg jsonb, card text) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    rarity jsonb := public.card_rarity(cfg, card);
+    low int := coalesce((rarity -> 'stat' ->> 0)::int, 0);
+    high int := coalesce((rarity -> 'stat' ->> 1)::int, 999);
+begin
+    return jsonb_build_object(
+        'hp', low + floor(random() * (high - low + 1))::int,
+        'atk', low + floor(random() * (high - low + 1))::int,
+        'kind', case when random() < 0.5 then 'm' else 'p' end);
+end;
+$$;
+
+-- The cards owned before the statistics existed get theirs now
+create or replace function public.ensure_stats(content jsonb, cfg jsonb) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    card text;
+    stats jsonb := coalesce(content -> 'stats', '{}'::jsonb);
+begin
+    for card in select jsonb_object_keys(coalesce(content -> 'cards', '{}'::jsonb)) loop
+        if not stats ? card and public.card_rarity(cfg, card) is not null then
+            stats := stats || jsonb_build_object(card, public.roll_stats(cfg, card));
+        end if;
+    end loop;
+    return jsonb_set(content, '{stats}', stats);
+end;
+$$;
+
+-- A card is won: counted, with its statistics (a first copy) or as a choice to make (a copy of a card owned)
+create or replace function public.grant_card(content jsonb, cfg jsonb, card text) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    owned jsonb := coalesce(content -> 'cards', '{}'::jsonb);
+    fresh jsonb := public.roll_stats(cfg, card);
+begin
+    if coalesce((owned ->> card)::int, 0) > 0 then
+        content := jsonb_set(content, '{pending}',
+            coalesce(content -> 'pending', '[]'::jsonb) || jsonb_build_array(fresh || jsonb_build_object('card', card)));
+    else
+        content := jsonb_set(content, '{stats}', coalesce(content -> 'stats', '{}'::jsonb) || jsonb_build_object(card, fresh));
+    end if;
+    return jsonb_set(content, '{cards}', jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1)));
+end;
+$$;
+
 -- Adds the cards of the waiting pack to the collection and the score (once)
 create or replace function public.credit_pack(player uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
     content jsonb;
     cfg jsonb;
-    owned jsonb;
     card text;
     gained int := 0;
 begin
@@ -96,12 +146,11 @@ begin
         return;
     end if;
     select c.config into cfg from public.card_config c;
-    owned := coalesce(content -> 'cards', '{}'::jsonb);
+    content := public.ensure_stats(content, cfg);
     for card in select jsonb_array_elements_text(content -> 'pack' -> 'cards') loop
-        owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
+        content := public.grant_card(content, cfg, card);
         gained := gained + public.card_points(cfg, card);
     end loop;
-    content := jsonb_set(content, '{cards}', owned);
     content := jsonb_set(content, '{pack,claimed}', 'true'::jsonb);
     update public.profiles set data = content, score = score + gained where id = player;
 end;
@@ -210,6 +259,7 @@ begin
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
         'megaLast', content -> 'mega' ->> 'last', -- the card of the last Mega pack, if it is the last pack opened
         'score', points,
+        'pending', coalesce(jsonb_array_length(content -> 'pending'), 0), -- copies of cards owned: a choice to make (see choose_card_stats)
         'owned', public.cards_net(content),
         'secondsLeft', ceil(extract(epoch from
             date_trunc('day', now() at time zone 'Europe/Paris') + interval '1 day'
@@ -281,7 +331,6 @@ declare
     cfg jsonb;
     points int;
     state jsonb;
-    owned jsonb;
     card text;
 begin
     if player is null then
@@ -296,9 +345,7 @@ begin
         raise exception 'no mega pack waiting';
     end if;
     card := public.draw_mega(cfg);
-    owned := coalesce(content -> 'cards', '{}'::jsonb);
-    owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
-    content := jsonb_set(content, '{cards}', owned);
+    content := public.grant_card(public.ensure_stats(content, cfg), cfg, card);
     content := jsonb_set(content, '{mega}',
         coalesce(content -> 'mega', '{}'::jsonb)
         || jsonb_build_object('opened', (state ->> 'opened')::int + 1, 'last', card)); -- (card: shown on the page of the daily pack)
@@ -329,6 +376,7 @@ language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
+                  + coalesce((content -> 'raid' ->> 'points')::int, 0) -- rewards of the Raid (see jeux/raid.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -572,6 +620,94 @@ language sql stable security definer set search_path = '' as $$
     from public.profiles p;
 $$;
 
+-- The statistics of the signed-in player's cards, and the copies waiting for a choice
+create or replace function public.card_stats() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    filled jsonb;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    filled := public.ensure_stats(content, cfg);
+    if filled is distinct from content then
+        update public.profiles set data = filled where id = player;
+    end if;
+    return jsonb_build_object('stats', filled -> 'stats', 'pending', coalesce(filled -> 'pending', '[]'::jsonb));
+end;
+$$;
+
+-- Duplicate: keep the statistics of the card owned, or the ones of the new copy (the first waiting choice of this card)
+create or replace function public.choose_card_stats(card text, keep_new boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    waiting jsonb;
+    kept jsonb := '[]'::jsonb;
+    chosen jsonb;
+    entry jsonb;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    waiting := coalesce(content -> 'pending', '[]'::jsonb);
+    for entry in select e.value from jsonb_array_elements(waiting) as e(value) loop
+        if chosen is null and entry ->> 'card' = card then
+            chosen := entry;
+        else
+            kept := kept || jsonb_build_array(entry);
+        end if;
+    end loop;
+    if chosen is null then
+        raise exception 'no choice waiting for this card';
+    end if;
+    if keep_new then
+        content := jsonb_set(content, '{stats}',
+            coalesce(content -> 'stats', '{}'::jsonb) || jsonb_build_object(card, chosen - 'card'));
+    end if;
+    content := jsonb_set(content, '{pending}', kept);
+    update public.profiles set data = content where id = player;
+    return public.card_stats();
+end;
+$$;
+
+revoke all on function public.roll_stats(jsonb, text) from public, anon, authenticated;
+revoke all on function public.ensure_stats(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.grant_card(jsonb, jsonb, text) from public, anon, authenticated;
+-- The statistics of the cards of every player (seen in the Collection): { username: { card: { hp, atk, kind } } }
+create or replace function public.all_card_stats() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    cfg jsonb;
+    row record;
+    filled jsonb;
+begin
+    select c.config into cfg from public.card_config c;
+    -- the players who have cards without statistics yet (never opened the Collection since) get theirs now
+    for row in select p.id, p.data from public.profiles p where p.data ? 'cards' for update loop
+        filled := public.ensure_stats(row.data, cfg);
+        if filled is distinct from row.data then
+            update public.profiles set data = filled where id = row.id;
+        end if;
+    end loop;
+    return (select coalesce(jsonb_object_agg(p.username, p.data -> 'stats'), '{}'::jsonb)
+            from public.profiles p where p.data -> 'stats' is not null);
+end;
+$$;
+revoke all on function public.all_card_stats() from public;
+grant execute on function public.all_card_stats() to anon, authenticated;
+revoke all on function public.card_stats() from public, anon;
+revoke all on function public.choose_card_stats(text, boolean) from public, anon;
+grant execute on function public.card_stats() to authenticated;
+grant execute on function public.choose_card_stats(text, boolean) to authenticated;
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
 revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
 revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
@@ -601,5 +737,6 @@ grant execute on function public.open_mega_pack() to authenticated;
 grant execute on function public.shop_state() to authenticated;
 grant execute on function public.shop_buy(text, text) to authenticated;
 grant execute on function public.shop_equip(text, text) to authenticated;
-grant execute on function public.shop_sell_duplicates() to authenticated;
+-- (the sale of the duplicates is closed: a duplicate is now a choice of statistics, see choose_card_stats)
+revoke execute on function public.shop_sell_duplicates() from authenticated;
 grant execute on function public.collections() to anon, authenticated;

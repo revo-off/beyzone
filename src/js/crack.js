@@ -489,7 +489,7 @@
             if (document.getElementById("root")?.classList.contains("is-drawing")) return; // (drawing in Paint: releasing the mouse is not a click)
             const { target } = event;
             if (!(target instanceof Element)) return;
-            if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar, .xp-xmas")) return;
+            if (target.closest("dialog, .xp-virus, .xp-crack, .xp-menu, .xp-taskbar, .xp-xmas, .raid-battle, .raid-modal")) return; // (the Raid: its fight and its windows)
             onClick(event.clientX, event.clientY);
         },
         true

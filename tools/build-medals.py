@@ -188,16 +188,30 @@ def emblem_hacker(d):
     rect(d, 4, 8, 6, 9, (60, 255, 110)); rect(d, 9, 8, 11, 9, (60, 255, 110)); rect(d, 6, 12, 9, 12, (60, 255, 110)); d.point((2, 3), fill=(110, 110, 130)); d.point((3, 2), fill=(110, 110, 130))
 
 
+def emblem_sword(d):
+    d.line([(3, 12), (12, 2)], fill=(215, 222, 240), width=2); d.line([(12, 2), (13, 1)], fill=(255, 255, 255), width=1)
+    d.line([(2, 8), (7, 13)], fill=(250, 196, 40), width=2); d.line([(3, 12), (1, 14)], fill=(150, 90, 40), width=2)
+    for p in [(13, 4), (11, 1)]: d.point(p, fill=(255, 255, 255))
+def emblem_target(d):
+    d.ellipse([1, 1, 14, 14], fill=(240, 240, 245)); d.ellipse([3, 3, 12, 12], fill=(230, 50, 60)); d.ellipse([5, 5, 10, 10], fill=(240, 240, 245)); d.ellipse([6, 6, 9, 9], fill=(230, 50, 60))
+    d.line([(8, 8), (14, 2)], fill=(250, 196, 40), width=1); d.point((14, 1), fill=(255, 255, 255))
+def emblem_crown(d):
+    d.polygon([(1, 12), (1, 4), (5, 8), (8, 2), (11, 8), (14, 4), (14, 12)], fill=(250, 196, 40)); rect(d, 1, 12, 14, 14, (200, 140, 20))
+    for p in [(8, 1), (1, 3), (14, 3)]: d.point(p, fill=(255, 238, 140))
+    d.point((4, 11), fill=(230, 50, 60)); d.point((8, 11), fill=(60, 160, 230)); d.point((11, 11), fill=(230, 50, 60))
+
+
 EMBLEMS = {
     "depart": emblem_flag, "nouveau": emblem_smile, "glace": emblem_ice, "tout_casse": emblem_screen, "artiste": emblem_palette,
     "explosif": emblem_firework, "conduite": emblem_wheel, "packs": emblem_pack, "megas": emblem_mega, "rows": emblem_chevrons,
     "crash": emblem_crash, "boutiste": emblem_trophy, "fan_maia": emblem_clown, "fan_duddy": emblem_cat, "fan_lunaris": emblem_cyber,
     "fan_bellegarde": emblem_cowboy, "noel": emblem_ball, "depuis": emblem_calendar, "premier_jour": emblem_sunrise, "revolution": emblem_flame,
     "editeur_gif": emblem_gif, "copieur": emblem_copy, "jval": emblem_helmet, "hacker": emblem_hacker, "cent": emblem_hundred, "shiny": emblem_gem, "megaclown": emblem_nose, "tresor": emblem_chest,
+    "boss_slayer": emblem_sword, "lasthit": emblem_target, "mvp": emblem_crown,
 }
 # the medals that do not evolve: step of their colours
 SINGLE = {"depart": 0, "nouveau": 1, "glace": 4, "tout_casse": 7, "artiste": 6, "explosif": 7, "conduite": 2, "boutiste": 9, "fan_maia": 2,
-          "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "revolution": 7, "editeur_gif": 4, "copieur": 1,
+          "fan_duddy": 1, "fan_lunaris": 6, "fan_bellegarde": 0, "noel": 3, "depuis": 5, "premier_jour": 2, "revolution": 7, "boss_slayer": 3, "lasthit": 6, "mvp": 2, "editeur_gif": 4, "copieur": 1,
           "jval": 0, "hacker": 3, "cent": 10, "tresor": 2, "shiny": 8, "megaclown": 3}
 FAMILIES = {"packs": 6, "megas": 6, "rows": 10, "crash": 10}
 

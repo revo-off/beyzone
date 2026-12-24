@@ -49,6 +49,9 @@
         { key: "hacker", title: "Hacker pro", hint: "Tu as supprimé toutes les fenêtres du virus." },
         { key: "megaclown", title: "Mega clown", hint: "Tu as ouvert une carte commune dans un Mega pack... quelle déception !" },
         { key: "tresor", title: "Treasure Hunter", hint: "Tu as acheté toute la boutique (il se perd quand un nouvel objet y arrive).", lost: "Un nouvel objet est arrivé dans la boutique." },
+        { key: "boss_slayer", title: "Boss Slayer", hint: "Tu as participé à la défaite d'un boss du Raid du mois." },
+        { key: "lasthit", title: "Lasthit", hint: "Tu as donné le dernier coup à un boss du Raid du mois." },
+        { key: "mvp", title: "MVP", hint: "Tu as infligé le plus de dégâts lors d'un Raid du mois terminé." },
         {
             key: "shiny",
             secret: true, // not in the list until it is won: nobody must know that shiny cards exist

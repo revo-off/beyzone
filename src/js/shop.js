@@ -231,28 +231,6 @@
             return [section("Fonds d'écran", points(list.shop.wallpaperPrice), "#2c5fbb", "wallpaper", items)];
         };
 
-        // The duplicates (the copies beyond the first of each card), sold for a part of their points
-        const sellDuplicates = () => {
-            const rate = state.sellRate;
-            const { copies, value } = state.duplicates;
-            return h(
-                "section",
-                { class: "shop__mega shop__sell" },
-                h("div", { class: "shop__mega-text" },
-                    h("h3", {}, "Vendre mes doublons"),
-                    h("p", {}, `Tu gardes un exemplaire de chaque carte. Chaque doublon est racheté ${Math.round(rate * 100)} % de ses points, selon sa rareté.`),
-                    h("p", {}, copies > 0
-                        ? `Tu as ${copies} doublon${copies > 1 ? "s" : ""} à vendre.`
-                        : "Tu n'as aucun doublon à vendre pour le moment."),
-                    // irreversible: two clicks, like a purchase
-                    copies > 0
-                        ? confirmable("sell", `Vendre ${copies} doublon${copies > 1 ? "s" : ""} · +${fmt(value)} pts`, () => sell())
-                        : button("Rien à vendre", () => {}, { class: "shop__buy", disabled: true }))
-            );
-        };
-        const sell = () =>
-            apply(call("shop_sell_duplicates"), (done) => `Doublons vendus : +${fmt(done.gained)} pts !`);
-
         const megaShop = () => {
             return h(
                 "section",
@@ -276,7 +254,7 @@
             icon: "L'icône remplace le pion du menu Démarrer et s'affiche dans les classements.",
             banner: "La bannière devient le fond de ta ligne dans les classements.",
             wallpaper: "Le fond d'écran remplace celui du bureau.",
-            mega: "Un Méga Maia-pack en plus de ceux que tu gagnes avec ton score, et la vente de tes doublons.",
+            mega: "Un Méga Maia-pack en plus de ceux que tu gagnes avec ton score.",
         };
         const draw = () => {
             const top = scroll.scrollTop;
@@ -303,7 +281,7 @@
                             },
                         }, label))),
                 h("p", { class: "shop__intro" }, INTRO[tab]),
-                ...(tab === "mega" ? [megaShop(), sellDuplicates()] : tab === "wallpaper" ? wallpapers() : catalogue(tab))
+                ...(tab === "mega" ? [megaShop()] : tab === "wallpaper" ? wallpapers() : catalogue(tab))
             );
             scroll.scrollTop = top;
         };

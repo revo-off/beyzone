@@ -105,13 +105,63 @@ language sql immutable set search_path = '' as $$
         case when public.packs_opened(content) = 0 then coalesce((cfg ->> 'startPacks')::int, 0) else 0 end);
 $$;
 
+-- ---------- Statistics of the cards (for the Raid) ----------
+-- Each card of a player has PV (hit points), ATTQ (damage) and a type of attack ("m" magic, "p" physical): drawn when
+-- the first copy is won, in the range of its rarity (config "rarities" > "stat"). The data is data.stats = { card: { hp, atk, kind } }.
+-- A copy of a card already owned brings new statistics, kept in data.pending until the player chooses which ones he keeps.
+create or replace function public.roll_stats(cfg jsonb, card text) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    rarity jsonb := public.card_rarity(cfg, card);
+    low int := coalesce((rarity -> 'stat' ->> 0)::int, 0);
+    high int := coalesce((rarity -> 'stat' ->> 1)::int, 999);
+begin
+    return jsonb_build_object(
+        'hp', low + floor(random() * (high - low + 1))::int,
+        'atk', low + floor(random() * (high - low + 1))::int,
+        'kind', case when random() < 0.5 then 'm' else 'p' end);
+end;
+$$;
+
+-- The cards owned before the statistics existed get theirs now
+create or replace function public.ensure_stats(content jsonb, cfg jsonb) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    card text;
+    stats jsonb := coalesce(content -> 'stats', '{}'::jsonb);
+begin
+    for card in select jsonb_object_keys(coalesce(content -> 'cards', '{}'::jsonb)) loop
+        if not stats ? card and public.card_rarity(cfg, card) is not null then
+            stats := stats || jsonb_build_object(card, public.roll_stats(cfg, card));
+        end if;
+    end loop;
+    return jsonb_set(content, '{stats}', stats);
+end;
+$$;
+
+-- A card is won: counted, with its statistics (a first copy) or as a choice to make (a copy of a card owned)
+create or replace function public.grant_card(content jsonb, cfg jsonb, card text) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+    owned jsonb := coalesce(content -> 'cards', '{}'::jsonb);
+    fresh jsonb := public.roll_stats(cfg, card);
+begin
+    if coalesce((owned ->> card)::int, 0) > 0 then
+        content := jsonb_set(content, '{pending}',
+            coalesce(content -> 'pending', '[]'::jsonb) || jsonb_build_array(fresh || jsonb_build_object('card', card)));
+    else
+        content := jsonb_set(content, '{stats}', coalesce(content -> 'stats', '{}'::jsonb) || jsonb_build_object(card, fresh));
+    end if;
+    return jsonb_set(content, '{cards}', jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1)));
+end;
+$$;
+
 -- Adds the cards of the waiting pack to the collection and the score (once)
 create or replace function public.credit_pack(player uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
     content jsonb;
     cfg jsonb;
-    owned jsonb;
     card text;
     gained int := 0;
 begin
@@ -120,12 +170,11 @@ begin
         return;
     end if;
     select c.config into cfg from public.card_config c;
-    owned := coalesce(content -> 'cards', '{}'::jsonb);
+    content := public.ensure_stats(content, cfg);
     for card in select jsonb_array_elements_text(content -> 'pack' -> 'cards') loop
-        owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
+        content := public.grant_card(content, cfg, card);
         gained := gained + public.card_points(cfg, card);
     end loop;
-    content := jsonb_set(content, '{cards}', owned);
     content := jsonb_set(content, '{pack,claimed}', 'true'::jsonb);
     update public.profiles set data = content, score = score + gained where id = player;
 end;
@@ -234,6 +283,7 @@ begin
         'claimed', today and (content -> 'pack' ->> 'claimed')::boolean,
         'megaLast', content -> 'mega' ->> 'last', -- the card of the last Mega pack, if it is the last pack opened
         'score', points,
+        'pending', coalesce(jsonb_array_length(content -> 'pending'), 0), -- copies of cards owned: a choice to make (see choose_card_stats)
         'owned', public.cards_net(content),
         'secondsLeft', ceil(extract(epoch from
             date_trunc('day', now() at time zone 'Europe/Paris') + interval '1 day'
@@ -305,7 +355,6 @@ declare
     cfg jsonb;
     points int;
     state jsonb;
-    owned jsonb;
     card text;
 begin
     if player is null then
@@ -320,9 +369,7 @@ begin
         raise exception 'no mega pack waiting';
     end if;
     card := public.draw_mega(cfg);
-    owned := coalesce(content -> 'cards', '{}'::jsonb);
-    owned := jsonb_set(owned, array[card], to_jsonb(coalesce((owned ->> card)::int, 0) + 1));
-    content := jsonb_set(content, '{cards}', owned);
+    content := public.grant_card(public.ensure_stats(content, cfg), cfg, card);
     content := jsonb_set(content, '{mega}',
         coalesce(content -> 'mega', '{}'::jsonb)
         || jsonb_build_object('opened', (state ->> 'opened')::int + 1, 'last', card)); -- (card: shown on the page of the daily pack)
@@ -353,6 +400,7 @@ language sql immutable set search_path = '' as $$
     select points + coalesce((content -> 'kart' ->> 'total')::int, 0)
                   + coalesce((content -> 'squive' ->> 'total')::int, 0) -- points won in Maia-squive
                   + coalesce((content -> 'ach' ->> 'points')::int, 0) -- rewards of the achievements (see achievements.sql)
+                  + coalesce((content -> 'raid' ->> 'points')::int, 0) -- rewards of the Raid (see jeux/raid.sql)
                   + coalesce((content -> 'shop' ->> 'earned')::int, 0) -- (sales before they counted in the score)
                   - coalesce((content -> 'shop' ->> 'spent')::int, 0);
 $$;
@@ -596,6 +644,94 @@ language sql stable security definer set search_path = '' as $$
     from public.profiles p;
 $$;
 
+-- The statistics of the signed-in player's cards, and the copies waiting for a choice
+create or replace function public.card_stats() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    cfg jsonb;
+    filled jsonb;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    select c.config into cfg from public.card_config c;
+    content := coalesce(content, '{}'::jsonb);
+    filled := public.ensure_stats(content, cfg);
+    if filled is distinct from content then
+        update public.profiles set data = filled where id = player;
+    end if;
+    return jsonb_build_object('stats', filled -> 'stats', 'pending', coalesce(filled -> 'pending', '[]'::jsonb));
+end;
+$$;
+
+-- Duplicate: keep the statistics of the card owned, or the ones of the new copy (the first waiting choice of this card)
+create or replace function public.choose_card_stats(card text, keep_new boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    player uuid := auth.uid();
+    content jsonb;
+    waiting jsonb;
+    kept jsonb := '[]'::jsonb;
+    chosen jsonb;
+    entry jsonb;
+begin
+    if player is null then
+        raise exception 'sign in first';
+    end if;
+    select p.data into content from public.profiles p where p.id = player for update;
+    waiting := coalesce(content -> 'pending', '[]'::jsonb);
+    for entry in select e.value from jsonb_array_elements(waiting) as e(value) loop
+        if chosen is null and entry ->> 'card' = card then
+            chosen := entry;
+        else
+            kept := kept || jsonb_build_array(entry);
+        end if;
+    end loop;
+    if chosen is null then
+        raise exception 'no choice waiting for this card';
+    end if;
+    if keep_new then
+        content := jsonb_set(content, '{stats}',
+            coalesce(content -> 'stats', '{}'::jsonb) || jsonb_build_object(card, chosen - 'card'));
+    end if;
+    content := jsonb_set(content, '{pending}', kept);
+    update public.profiles set data = content where id = player;
+    return public.card_stats();
+end;
+$$;
+
+revoke all on function public.roll_stats(jsonb, text) from public, anon, authenticated;
+revoke all on function public.ensure_stats(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.grant_card(jsonb, jsonb, text) from public, anon, authenticated;
+-- The statistics of the cards of every player (seen in the Collection): { username: { card: { hp, atk, kind } } }
+create or replace function public.all_card_stats() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    cfg jsonb;
+    row record;
+    filled jsonb;
+begin
+    select c.config into cfg from public.card_config c;
+    -- the players who have cards without statistics yet (never opened the Collection since) get theirs now
+    for row in select p.id, p.data from public.profiles p where p.data ? 'cards' for update loop
+        filled := public.ensure_stats(row.data, cfg);
+        if filled is distinct from row.data then
+            update public.profiles set data = filled where id = row.id;
+        end if;
+    end loop;
+    return (select coalesce(jsonb_object_agg(p.username, p.data -> 'stats'), '{}'::jsonb)
+            from public.profiles p where p.data -> 'stats' is not null);
+end;
+$$;
+revoke all on function public.all_card_stats() from public;
+grant execute on function public.all_card_stats() to anon, authenticated;
+revoke all on function public.card_stats() from public, anon;
+revoke all on function public.choose_card_stats(text, boolean) from public, anon;
+grant execute on function public.card_stats() to authenticated;
+grant execute on function public.choose_card_stats(text, boolean) to authenticated;
 revoke all on function public.draw_card(jsonb) from public, anon, authenticated;
 revoke all on function public.packs_opened(jsonb) from public, anon, authenticated;
 revoke all on function public.card_rarity(jsonb, text) from public, anon, authenticated;
@@ -625,7 +761,8 @@ grant execute on function public.open_mega_pack() to authenticated;
 grant execute on function public.shop_state() to authenticated;
 grant execute on function public.shop_buy(text, text) to authenticated;
 grant execute on function public.shop_equip(text, text) to authenticated;
-grant execute on function public.shop_sell_duplicates() to authenticated;
+-- (the sale of the duplicates is closed: a duplicate is now a choice of statistics, see choose_card_stats)
+revoke execute on function public.shop_sell_duplicates() from authenticated;
 grant execute on function public.collections() to anon, authenticated;
 """
 

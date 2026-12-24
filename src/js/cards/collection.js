@@ -153,9 +153,9 @@
                                 type: "button",
                                 class: "cg__owned",
                                 "aria-label": `${card.title}, ${card.rarity.label}, ${count} exemplaire(s)`,
-                                onclick: () => cards.view(root, card, `Possédée ${count} fois`),
+                                onclick: () => cards.view(root, card, `Possédée ${count} fois`, null, statsOf(player, viewer, card)),
                             },
-                            cards.element(card),
+                            cards.element(card, { stats: statsOf(player, viewer, card) }),
                             count > 1 && h("span", { class: "cg__copies" }, `×${count}`)
                         );
                         cards.hoverSound(owned, card);
@@ -180,15 +180,18 @@
             scroll.scrollTop = 0;
         };
 
+        let allStats = {}; // { username: { card: { hp, atk, kind } } }
+        const statsOf = (player, viewer, card) => (player === viewer ? true : allStats[player.username]?.[card.id] ?? null);
         const load = async () => {
             say("Chargement…");
             let rows;
             try {
                 const client = window.BEYZONE_DB;
                 if (!client) throw new Error("Supabase n'est pas configuré");
-                const [config, response] = await Promise.all([cards.load(), client.rpc("collections"), window.BeyzoneAch?.loadMedals(), window.BeyzoneRank.don().then((name) => (donName = name))]);
+                const [config, response, statsResponse] = await Promise.all([cards.load(), client.rpc("collections"), client.rpc("all_card_stats"), window.BeyzoneAch?.loadMedals(), window.BeyzoneRank.don().then((name) => (donName = name))]);
                 if (response.error) throw new Error(response.error.message);
                 list = config;
+                allStats = statsResponse?.data ?? {}; // (without the statistics, the cards just show none)
                 rows = response.data;
             } catch (error) {
                 console.error("[Beyzone] Collections illisibles :", error.message);

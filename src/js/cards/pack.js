@@ -705,9 +705,9 @@
                         class: `cg__slot${fresh ? " is-dealt" : ""}`,
                         style: `--i:${i}`,
                         "aria-label": `${card.title}, ${card.rarity.label}`,
-                        onclick: () => cards.view(root, card, null, tags[i]),
+                        onclick: () => cards.view(root, card, null, tags[i], true),
                     },
-                    cards.element(card, { animated: true, tags: tags[i] })
+                    cards.element(card, { animated: true, tags: tags[i], stats: true })
                 );
                 cards.hoverSound(slot, card);
                 return slot;
@@ -728,6 +728,8 @@
                           })
                         : countdown(state.secondsLeft)
             );
+            // duplicates: which statistics are kept (choice.js); the stats of the cards appear when they are known
+            window.BeyzoneChoice?.run(root);
         };
 
         const refresh = async () => {

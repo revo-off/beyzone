@@ -192,8 +192,10 @@ window.BeyzoneXmas = (() => {
         song.volume = Math.min(1, SONG_VOLUME * (gameOpen ? scale : desktopLevel()));
     };
     let waiting = false;
+    let hushed = false; // another music replaces the song (the boss fight of the Raid)
     const play = () => {
         level();
+        if (hushed) return;
         song.play().catch(() => {
             // not allowed yet (the page was just opened): the first tap or key starts it
             if (waiting) return;
@@ -323,7 +325,16 @@ window.BeyzoneXmas = (() => {
             }
             play();
         },
-        refreshMusic: () => level(),
+        refreshMusic: () => {
+            level();
+            document.dispatchEvent(new CustomEvent("xp:music-level")); // (raid.js: the music of the fight follows the same level)
+        },
+        // true: the song stops while another music plays (the boss fight); false: it comes back
+        hush: (value) => {
+            hushed = Boolean(value);
+            if (hushed) song.pause();
+            else if (on) play();
+        },
         setScale: (value) => {
             scale = value;
             level();

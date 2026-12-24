@@ -31,7 +31,8 @@ language sql immutable set search_path = '' as $$
                'noel', 1000, 'copieur', 1000, 'editeur_gif', 1000, 'jval', 1000, 'megaclown', 1000,
                'tout_casse', 5000, 'conduite', 5000, 'premier_jour', 100000, 'hacker', 5000, 'revolution', 100000,
                'fan_maia', 10000, 'fan_duddy', 10000, 'fan_lunaris', 10000, 'fan_bellegarde', 10000,
-               'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000)
+               'boutiste', 100000, 'tresor', 100000, 'cent', 100000, 'shiny', 1000000,
+               'boss_slayer', 100000, 'lasthit', 100000, 'mvp', 100000)
            || (select jsonb_object_agg(t.family || '_' || i, t.points[i])
                from (values
                    ('packs', array[1000, 2500, 6000, 16000, 40000, 100000]),
@@ -56,6 +57,7 @@ declare
     selected jsonb;
     today text := to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD');
     created text;
+    raid_flags jsonb;
     shown text; -- the day shown for "Depuis": the account date, but never before the launch of Beyzone
     family text;
     levels int[];
@@ -203,6 +205,25 @@ begin
         end if;
     else
         done := done - 'tresor';
+    end if;
+
+    -- The Raid (see jeux/raid.sql; not needed for the 100%): "boss_slayer" a boss beaten while having hit it, "lasthit" the last blow,
+    -- "mvp" the most damage of a raid that is over. Skipped while raid.sql has not been run.
+    if to_regclass('public.raid_damage') is not null then
+        execute $q$select jsonb_build_object(
+            'boss_slayer', exists (select 1 from public.raid_damage d join public.raids r on r.id = d.raid
+                                   where d.player = $1 and r.status = 'won'),
+            'lasthit', exists (select 1 from public.raids r where r.last_hit = $1),
+            'mvp', exists (select 1 from (select distinct on (d.raid) d.raid, d.player
+                                          from public.raid_damage d join public.raids r on r.id = d.raid
+                                          where r.status in ('won', 'lost')
+                                          order by d.raid, d.magic + d.physical desc, d.player) t where t.player = $1))$q$
+        into raid_flags using player;
+        foreach key in array array['boss_slayer', 'lasthit', 'mvp'] loop
+            if (raid_flags ->> key)::boolean and not done ? key then
+                done := done || jsonb_build_object(key, today);
+            end if;
+        end loop;
     end if;
 
     -- "cent" (100%): every other achievement obtained (except "premier_jour": only the accounts of the first days can have it, and the packs / Mega packs levels: too long to reach). Taken back when a new achievement is added.

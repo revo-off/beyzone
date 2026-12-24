@@ -215,7 +215,11 @@
                         app.children
                             ? subMenu(app, { size: 30 })
                             : menuButton(app, { size: 30, nameClass: "is-bold" })
-                    )
+                    ),
+                    // "Raid du mois" (raid.js fills the block), then the ranking, always there
+                    h("div", { class: "xp-raid-host" }),
+                    h("hr"),
+                    menuButton({ icon: appIcon("classement.ico"), name: "Classement Raid" }, { size: 30, nameClass: "is-bold" })
                 )
             ),
             // Footer
@@ -396,6 +400,7 @@
         );
 
         const open = (app) => {
+            if (window.BeyzoneRaid?.inBattle()) return; // (the fight of the Raid: no other window)
             dialog.show();
             if (current !== app.name) {
                 current = app.name;
@@ -409,7 +414,7 @@
         const closeApps = (names) => {
             if (names.includes(current)) close();
         };
-        return { dialog, open, closeApps };
+        return { dialog, open, closeApps, close };
     };
 
     // ---------- App ----------
@@ -461,6 +466,7 @@
         };
         allPrograms.addEventListener("click", () => setSettingsOpen(!settingsRow.classList.contains("is-open")));
         settingsRow.querySelector("button").addEventListener("click", () => {
+            if (window.BeyzoneRaid?.inBattle()) return;
             setMenuOpen(false);
             window.BeyzoneSettings?.open();
         });
@@ -469,6 +475,7 @@
             menuOpen = open;
             if (!open) setSettingsOpen(false);
             menu.classList.toggle("is-closed", !open);
+            if (open) document.dispatchEvent(new CustomEvent("xp:menu-open")); // (raid.js: the block is brought up to date)
             if (!open) menu.querySelectorAll(".xp-sub.is-open").forEach((sub) => setSubOpen(sub, false));
             startButton.classList.toggle("is-open", open);
             startButton.setAttribute("aria-expanded", String(open));
@@ -516,6 +523,12 @@
         };
         setLocked(true);
 
+        // The fight of the Raid (raid.js): the window opened is closed, the menu folds when it starts
+        document.addEventListener("xp:raid-battle", ({ detail }) => {
+            if (detail.on) appWindow.close();
+        });
+        document.addEventListener("xp:menu-close", () => setMenuOpen(false));
+
         // An app asks for another one (e.g. the Paquet du jour sends to the shop of the Mega packs)
         document.addEventListener("xp:open-app", ({ detail }) => {
             const app = appsByName.get(detail?.name);
@@ -535,7 +548,7 @@
         let player = null; // the signed-in player: a tap on the picture or the name opens his profile (profile.js)
         const header = menu.querySelector(".xp-menu__header");
         header.addEventListener("click", (event) => {
-            if (!player || !event.target.closest(".xp-avatar, .xp-username")) return;
+            if (!player || window.BeyzoneRaid?.inBattle() || !event.target.closest(".xp-avatar, .xp-username")) return;
             window.BeyzoneProfile?.open(player);
             setMenuOpen(false);
         });

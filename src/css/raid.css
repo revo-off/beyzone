@@ -1,0 +1,971 @@
+/* "Raid du mois": block of the Start menu, choice of the cards, boss sheet, fight, rankings. See js/raid.js. */
+
+/* ---------- Block of the Start menu ---------- */
+.xp-raid-host {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+.xp-raid-host hr {
+    width: 100%;
+}
+.raid {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: 0 .25rem;
+    color: #10255b;
+}
+.raid__title {
+    font-size: .95em;
+    font-weight: 700;
+    text-align: center;
+    color: #10255b;
+}
+.raid__phase,
+.raid__note {
+    font-size: .68em;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-align: center;
+    color: #35508a;
+}
+.raid__note:empty {
+    display: none;
+}
+.raid__boss {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: .2rem;
+    background: #2f9f3a;
+    border: 3px solid #14702a;
+    border-radius: .3rem;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+    cursor: pointer;
+}
+.raid__boss img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.raid__boss:hover {
+    background: #3ab548;
+}
+.raid__slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .25rem;
+}
+.raid__slot {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    background: #ffd84a;
+    border: 2px solid #b8920a;
+    border-radius: .25rem;
+    overflow: hidden;
+    cursor: pointer;
+}
+.raid__slot:hover:not(:disabled) {
+    background: #ffe780;
+}
+.raid__slot:disabled {
+    cursor: default;
+    opacity: .75;
+}
+.raid__slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.raid__slot.is-dead img {
+    filter: grayscale(1) brightness(.6);
+}
+.raid__plus {
+    font-size: 1.2em;
+    font-weight: 700;
+    color: #b8920a;
+}
+.raid-host.is-guest .raid__slot,
+.xp-raid-host.is-guest .raid__slot {
+    opacity: .5;
+}
+.raid__play {
+    padding: .3rem;
+    text-align: center !important;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(#4cc34c, #2a8a2a);
+    border: 1px solid #14702a !important;
+    border-radius: .25rem;
+    cursor: pointer;
+}
+.raid__play.is-stop {
+    background: linear-gradient(#e85a4a, #b3261a);
+    border-color: #7d130b !important;
+}
+.raid__play:disabled {
+    filter: grayscale(.8);
+    opacity: .6;
+    cursor: default;
+}
+
+/* ---------- Modals (over the Start menu and the windows) ---------- */
+.raid-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: .5rem;
+    background: rgba(0, 0, 0, .45);
+}
+.raid-modal__box {
+    display: flex;
+    flex-direction: column;
+    width: min(30rem, 100%);
+    max-height: 90dvh;
+    background: #ece9d8;
+    border: 3px solid #0a3fd0;
+    border-radius: .5rem .5rem .2rem .2rem;
+    box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .5);
+    color: #000;
+    overflow: hidden;
+}
+.raid-modal__box.is-wide {
+    width: min(56rem, 100%);
+    height: 90dvh;
+}
+.raid-modal__title {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: .35rem .5rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(#2a6df0, #0a45d6);
+}
+.raid-modal__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .6rem;
+    overflow: auto;
+}
+
+/* ---------- Boss sheet ---------- */
+.raid-sheet__img {
+    width: 40%;
+    max-height: 9rem;
+    margin: 0 auto;
+    object-fit: contain;
+}
+.raid-sheet__hp {
+    text-align: center;
+    font-size: 1.4em;
+    font-weight: 700;
+}
+.raid-sheet__list {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    padding-left: 1rem;
+    font-size: 1.1em;
+    line-height: 1.4;
+    letter-spacing: 0;
+}
+.raid-magic { color: #2a63e0; font-weight: 700; }
+.raid-physical { color: #d12a2a; font-weight: 700; }
+
+/* ---------- Choice of a card ---------- */
+.raid-pick__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+.raid-pick__field {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    font-size: .75em;
+    letter-spacing: 0;
+}
+.raid-pick__field select {
+    padding: .2rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+.raid-pick__note {
+    font-size: .85em;
+    color: #8a1f1f;
+}
+.raid-pick__note:empty {
+    display: none;
+}
+.raid-pick__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: .6rem;
+}
+.raid-pick__card {
+    position: relative;
+    display: block;
+    padding: .2rem;
+    border: 2px solid transparent !important;
+    border-radius: .4rem;
+    cursor: pointer;
+}
+.raid-pick__card:hover:not(:disabled) {
+    border-color: #ffd21f !important;
+}
+.raid-pick__card.is-taken {
+    border-color: #2f9f3a !important;
+}
+.raid-pick__card.is-resting {
+    cursor: default;
+}
+.raid-pick__card.is-resting .card {
+    filter: grayscale(1) brightness(.6);
+}
+.raid-pick__tag {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    padding: .15rem .4rem;
+    font-size: .75em;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0, 0, 0, .75);
+    border-radius: .3rem;
+    white-space: nowrap;
+}
+
+/* ---------- The fight: over the wallpaper, above the taskbar ---------- */
+.raid-battle {
+    position: fixed;
+    inset: 0 0 var(--taskbar-height, 2rem);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: .5rem;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+.raid-battle.is-aiming,
+.raid-battle.is-aiming * {
+    cursor: crosshair !important;
+}
+.raid-battle__info {
+    padding: .25rem .6rem;
+    font-size: .8em;
+    letter-spacing: 0;
+    text-align: center;
+    color: #fff;
+    background: rgba(0, 0, 0, .55);
+    border-radius: .3rem;
+}
+.raid-boss {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    width: min(20rem, 80%);
+}
+.raid-hp {
+    position: relative;
+    width: 100%;
+    height: 1.2rem;
+    background: rgba(0, 0, 0, .65);
+    border: 2px solid #fff;
+    border-radius: .3rem;
+    overflow: hidden;
+}
+.raid-hp__fill {
+    height: 100%;
+    background: linear-gradient(#ff6a5c, #c4261a);
+    transition: width .6s ease;
+}
+.raid-hp__text {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: .75em;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+}
+.raid-boss__frame {
+    position: relative;
+    width: min(60%, 14rem);
+    min-width: 8rem;
+}
+.raid-boss__img {
+    width: 100%;
+    cursor: pointer;
+    filter: drop-shadow(0 .5rem .6rem rgba(0, 0, 0, .55));
+    animation: raid-breathe 2.6s ease-in-out infinite;
+}
+@keyframes raid-breathe {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-.5rem) scale(1.04) rotate(1.5deg); }
+}
+/* the red square with a cross, top right of the boss */
+.raid-boss__quit {
+    position: absolute;
+    top: -.4rem;
+    right: -.9rem;
+    width: 1.4rem;
+    height: 1.4rem;
+    padding: 0;
+    background: #d9461f;
+    border: 2px solid #fff !important;
+    border-radius: .2rem;
+    cursor: pointer;
+}
+.raid-boss__quit::before,
+.raid-boss__quit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70%;
+    height: 2px;
+    background: #fff;
+    rotate: 45deg;
+    translate: -50% -50%;
+}
+.raid-boss__quit::after {
+    rotate: -45deg;
+}
+.raid-hand {
+    display: flex;
+    gap: .4rem;
+    justify-content: center;
+    width: 100%;
+}
+.raid-hand__card {
+    flex: 0 1 min(22vw, 8.5rem);
+    min-width: 0;
+    padding: .15rem;
+    border: 2px solid transparent !important;
+    border-radius: .4rem;
+    cursor: pointer;
+    transition: translate .15s;
+}
+.raid-hand__card:hover:not(:disabled) {
+    translate: 0 -.4rem;
+}
+.raid-hand__card.is-picked {
+    translate: 0 -.8rem;
+    border-color: #ffd21f !important;
+    box-shadow: 0 0 1rem #ffd21f;
+}
+.raid-hand__card.is-dead {
+    cursor: default;
+}
+.raid-hand__card.is-dead .card {
+    filter: grayscale(1) brightness(.55);
+}
+.raid-link {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.raid-line {
+    stroke: #ffd21f;
+    stroke-width: 3;
+    stroke-dasharray: 8 6;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 3px #000);
+}
+.raid-shot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--s, 3rem);
+    height: var(--s, 3rem);
+    margin: calc(var(--s, 3rem) / -2) 0 0 calc(var(--s, 3rem) / -2);
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 1rem .3rem var(--c, #fff);
+    pointer-events: none;
+}
+.raid-spark {
+    position: absolute;
+    width: .5rem;
+    height: .5rem;
+    background: var(--c, #fff);
+    border-radius: 50%;
+    box-shadow: 0 0 .5rem var(--c, #fff);
+    pointer-events: none;
+}
+.raid-ring {
+    position: absolute;
+    width: 5rem;
+    height: 5rem;
+    border: 3px solid var(--c, #fff);
+    border-radius: 50%;
+    pointer-events: none;
+}
+.raid-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #fff, var(--c, #fff) 55%, transparent 80%);
+    opacity: 0;
+    animation: raid-flash .7s ease-out;
+    pointer-events: none;
+}
+@keyframes raid-flash {
+    0% { opacity: .85; }
+    100% { opacity: 0; }
+}
+/* the damage: red physical, blue magic, yellow on a critical hit */
+.raid-float {
+    position: absolute;
+    display: flex;
+    align-items: baseline;
+    gap: .3rem;
+    translate: -50% 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-shadow: 0 0 3px #000, 0 2px 3px #000;
+    pointer-events: none;
+    animation: raid-float 1.6s ease-out forwards;
+}
+.raid-float small {
+    font-size: .5em;
+    color: #fff;
+}
+.raid-float--p { color: #ff4545; }
+.raid-float--m { color: #4f8dff; }
+.raid-float.is-crit { color: #ffe23a; font-size: 2.1rem; }
+.raid-float--hurt { color: #ff8a8a; font-size: 1.2rem; }
+.raid-float.is-other { font-size: 1.1rem; opacity: .85; }
+@keyframes raid-float {
+    0% { transform: translateY(0) scale(.6); opacity: 0; }
+    15% { transform: translateY(-.5rem) scale(1.15); opacity: 1; }
+    100% { transform: translateY(-3.5rem) scale(1); opacity: 0; }
+}
+
+/* ---------- Ranking ---------- */
+.raid-tabs {
+    display: flex;
+    gap: .25rem;
+    padding: .4rem .5rem 0;
+}
+.raid-tabs__tab {
+    flex: 1;
+    padding: .4rem;
+    text-align: center !important;
+    background: #d6d2c2;
+    border: 1px solid #919b9c !important;
+    border-radius: .3rem .3rem 0 0;
+    cursor: pointer;
+}
+.raid-tabs__tab.is-on {
+    font-weight: 700;
+    background: #fff;
+}
+.raid-rank__boss {
+    padding: .4rem .6rem;
+    font-size: .85em;
+    letter-spacing: 0;
+}
+
+/* ---------- Cards in the fight and the choice: flat (no 3D, no reflections), light and steady when tapped ---------- */
+.raid-hand .card,
+.raid-pick__grid .card,
+.cg__choice .card {
+    perspective: none;
+}
+.raid-hand .card__tilt,
+.raid-hand .card__flip,
+.raid-pick__grid .card__tilt,
+.raid-pick__grid .card__flip {
+    transform: none;
+    transform-style: flat;
+    transition: none;
+}
+.raid-hand .card__holo,
+.raid-hand .card__glare,
+.raid-pick__grid .card__holo,
+.raid-pick__grid .card__glare {
+    display: none;
+}
+.raid-hand__card,
+.raid-pick__card {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.raid-hand__card:hover:not(:disabled) {
+    translate: none;
+}
+
+/* Fast after an attack: the button waits for the next day */
+.raid__play.is-fast {
+    color: #4a3800;
+    background: linear-gradient(#ffe45c, #f0b800);
+    border-color: #a67c00 !important;
+    opacity: 1;
+    filter: none;
+    font-variant-numeric: tabular-nums;
+}
+/* Damage in the rankings: readable on any banner */
+.raid-magic,
+.raid-physical {
+    padding: 0 .3rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    border-radius: .25rem;
+    background: rgba(0, 0, 0, .72);
+    text-shadow: 0 1px 1px #000;
+}
+.raid-magic { color: #8dbbff; }
+.raid-physical { color: #ff9a9a; }
+.raid-sheet__list .raid-magic { color: #8dbbff; }
+
+.raid-hand__card.is-done:not(.is-dead) {
+    cursor: default;
+}
+.raid-hand__card.is-done:not(.is-dead) .card {
+    filter: grayscale(.7) brightness(.7);
+}
+
+/* ---------- Sheet bigger ---------- */
+.raid-sheet__list li b { font-size: 1.05em; }
+
+/* ---------- Preview of a card to choose ---------- */
+.raid-modal__box { position: relative; }
+.raid-preview {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: .6rem;
+    overflow: auto;
+    background: rgba(4, 7, 18, .9);
+}
+.raid-preview__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    width: min(100%, 20rem);
+}
+.raid-preview__card { width: min(80%, 17rem, 52dvh); }
+.raid-preview__text { color: #fff; text-align: center; letter-spacing: 0; }
+.raid-preview__ok,
+.raid-preview__back {
+    width: 100%;
+    padding: .55rem;
+    font-size: 1.1em;
+    font-weight: 700;
+    text-align: center !important;
+    border-radius: .3rem;
+    cursor: pointer;
+}
+.raid-preview__ok {
+    color: #fff;
+    background: linear-gradient(#4cc34c, #2a8a2a);
+    border: 1px solid #14702a !important;
+}
+.raid-preview__ok:hover { background: linear-gradient(#5fd75f, #33a033); }
+.raid-preview__back { color: #000; background: #ece9d8; border: 1px solid #919b9c !important; }
+
+/* ---------- Minions ---------- */
+.raid-minions {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+.raid-minions:empty { display: none; }
+.raid-minions { max-height: 7rem; overflow-y: auto; }
+.raid-minion {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .15rem;
+    width: 3.6rem;
+    padding: .2rem;
+    background: rgba(40, 90, 40, .75);
+    border: 2px solid #9be08f !important;
+    border-radius: .35rem;
+    color: #fff;
+    cursor: pointer;
+}
+.raid-minion img { width: 100%; height: 2.6rem; object-fit: contain; filter: hue-rotate(90deg) saturate(1.3); }
+.raid-minion small { font-size: .65rem; letter-spacing: 0; text-shadow: 0 1px 2px #000; }
+.raid-minion__hp { width: 100%; height: .35rem; background: #000; border-radius: .2rem; overflow: hidden; }
+.raid-minion__hp i { display: block; height: 100%; background: #e84a3a; }
+.raid-battle.is-aiming .raid-minion:hover { border-color: #ffd21f !important; }
+.raid-boss__img.is-shielded { filter: drop-shadow(0 0 .8rem #6fb7ff) saturate(.6) brightness(.85); }
+
+/* ---------- No raid: the days before the next one ---------- */
+.raid__next {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .15rem;
+    padding: .5rem .3rem;
+    font-size: .8em;
+    letter-spacing: 0;
+    text-align: center;
+    color: #10255b;
+    background: #fff3b0;
+    border: 2px solid #b8920a;
+    border-radius: .3rem;
+}
+.raid__next[hidden] { display: none; }
+.raid__next b { font-size: 2.2em; line-height: 1; }
+.raid__next small { opacity: .75; }
+.xp-raid-host.is-waiting .raid__boss,
+.xp-raid-host.is-waiting .raid__slots,
+.xp-raid-host.is-waiting .raid__play,
+.xp-raid-host.is-waiting .raid__note { display: none; }
+
+/* ---------- Journal of the fight: on the right of the boss, a notification each, with a scroll ---------- */
+.raid-log {
+    position: absolute;
+    top: 2.8rem;
+    right: .4rem;
+    bottom: 12rem;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .25rem;
+    width: min(17rem, 62vw);
+    pointer-events: none;
+}
+.raid-log > * { pointer-events: auto; }
+.raid-log__tab {
+    flex: none;
+    padding: .25rem .6rem;
+    font-size: .8em;
+    font-weight: 700;
+    text-align: center !important;
+    color: #fff;
+    background: rgba(0, 0, 0, .65);
+    border: 1px solid rgba(255, 255, 255, .6) !important;
+    border-radius: .3rem;
+    cursor: pointer;
+}
+.raid-log__box {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    flex-direction: column;
+    background: rgba(8, 12, 28, .82);
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: .4rem;
+    overflow: hidden;
+}
+.raid-log.is-open .raid-log__box { display: flex; }
+.raid-log__box h3 {
+    flex: none;
+    padding: .3rem .5rem;
+    font-size: .85em;
+    letter-spacing: 0;
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
+}
+.raid-log__list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .3rem;
+    overflow-y: auto;
+}
+.raid-log__item {
+    display: flex;
+    gap: .4rem;
+    padding: .25rem .4rem;
+    font-size: .72em;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: #e6edff;
+    background: rgba(60, 100, 200, .35);
+    border-left: 3px solid #6fa0ff;
+    border-radius: .25rem;
+}
+.raid-log__item.is-boss {
+    color: #ffd6d6;
+    background: rgba(200, 30, 30, .45);
+    border-left-color: #ff4d4d;
+}
+.raid-log__item.is-me { border-left-color: #ffd21f; }
+.raid-log__item time { flex: none; opacity: .7; font-variant-numeric: tabular-nums; }
+.raid-log__item p { min-width: 0; overflow-wrap: anywhere; }
+.raid-log__item .raid-magic, .raid-log__item .raid-physical { padding: 0 .2rem; }
+.raid-log__empty { padding: .5rem; font-size: .75em; color: #fff; opacity: .7; }
+@media (max-width: 699px) {
+    .raid-log { top: 2.6rem; bottom: 13rem; }
+}
+
+/* Preparation: the days left, big */
+.raid__phase.is-prep {
+    padding: .35rem .2rem;
+    font-size: 1.05em;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #10255b;
+    background: #d9f0ff;
+    border: 2px solid #5a9bd6;
+    border-radius: .3rem;
+}
+
+/* ---------- Cards of the team: a green filter in the choice ---------- */
+.raid-pick__card.is-taken::after {
+    content: "";
+    position: absolute;
+    inset: .2rem;
+    border-radius: 5% / 3.5%;
+    background: rgba(40, 190, 70, .38);
+    box-shadow: inset 0 0 0 3px rgba(80, 255, 110, .85);
+    pointer-events: none;
+}
+.raid-pick__card .raid-pick__tag { z-index: 1; }
+
+/* ---------- Fight: damage on the thread, hit points under the cards ---------- */
+.raid-line-label {
+    position: absolute;
+    z-index: 4;
+    translate: -50% -140%;
+    padding: .1rem .45rem;
+    font-size: 1.05em;
+    font-weight: 700;
+    letter-spacing: 0;
+    white-space: nowrap;
+    background: rgba(0, 0, 0, .78);
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: .3rem;
+    pointer-events: none;
+}
+.raid-line-label[hidden] { display: none; }
+.raid-line-label.raid-magic { color: #8dbbff; }
+.raid-line-label.raid-physical { color: #ff9a9a; }
+.raid-hand__card { display: flex; flex-direction: column; gap: .2rem; }
+.raid-hand__hp {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: .95rem;
+    background: rgba(0, 0, 0, .75);
+    border: 1px solid #fff;
+    border-radius: .25rem;
+    overflow: hidden;
+}
+.raid-hand__hp i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(#58d86e, #249a3b);
+    transition: width .5s ease;
+}
+.raid-hand__hp b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: .62rem;
+    letter-spacing: 0;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+}
+.raid-hand__card.is-dead .raid-hand__hp i { width: 0 !important; }
+
+/* ---------- Christmas mode: the blues become burgundy, the greens deep green, the yellows gold ---------- */
+html.is-xmas .raid,
+html.is-xmas .raid__title { color: var(--xmas-wine-dark); }
+html.is-xmas .raid__phase,
+html.is-xmas .raid__note { color: var(--xmas-wine-mid); }
+html.is-xmas .raid__phase.is-prep {
+    color: var(--xmas-wine-dark);
+    background: #fde8ea;
+    border-color: var(--xmas-wine-light);
+}
+html.is-xmas .raid__next {
+    color: var(--xmas-wine-dark);
+    background: #fde8ea;
+    border-color: var(--xmas-wine-mid);
+}
+html.is-xmas .raid__boss {
+    background: #1f7a3a;
+    border-color: #b8142c; /* red and green, like a wrapped gift */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 1px #fff;
+}
+html.is-xmas .raid__boss:hover { background: #2a9a4a; }
+html.is-xmas .raid__slot { background: #f4d27a; border-color: #b8142c; }
+html.is-xmas .raid__slot:hover:not(:disabled) { background: #ffe6a0; }
+html.is-xmas .raid__plus { color: #b8142c; }
+html.is-xmas .raid__play { background: linear-gradient(#2f9a4f, #17673a); border-color: #0f4a28 !important; }
+html.is-xmas .raid__play.is-stop { background: linear-gradient(#e0405a, #9c1428); border-color: #5a0f1b !important; }
+html.is-xmas .raid__play.is-fast { background: linear-gradient(#ffe45c, #f0b800); border-color: #a67c00 !important; }
+
+/* windows */
+html.is-xmas .raid-modal__box { background: #f8eceb; border-color: var(--xmas-wine-mid); }
+html.is-xmas .raid-modal__title { background: linear-gradient(var(--xmas-wine-light), var(--xmas-wine)); }
+html.is-xmas .raid-pick__card:hover:not(:disabled) { border-color: #f2c14e !important; }
+html.is-xmas .raid-preview__ok { background: linear-gradient(#2f9a4f, #17673a); border-color: #0f4a28 !important; }
+html.is-xmas .raid-preview__back { background: #f8eceb; border-color: var(--xmas-line) !important; }
+html.is-xmas .raid-pick__card.is-taken { border-color: #1f7a3a !important; }
+html.is-xmas .raid-pick__note { color: var(--xmas-wine-mid); }
+
+/* rankings */
+html.is-xmas .raid-tabs__tab { background: #ecd3d6; border-color: var(--xmas-line) !important; }
+html.is-xmas .raid-tabs__tab.is-on { background: #fff; color: var(--xmas-wine-dark); }
+html.is-xmas .raid-magic { color: #a9cbff; }
+
+/* the fight */
+html.is-xmas .raid-battle__info { background: rgba(90, 15, 27, .72); border: 1px solid rgba(255, 255, 255, .5); }
+html.is-xmas .raid-hp { border-color: #f6e6c0; }
+html.is-xmas .raid-hp__fill { background: linear-gradient(#ff5a6e, #b8142c); }
+html.is-xmas .raid-hand__card.is-picked { border-color: #f2c14e !important; box-shadow: 0 0 1rem #f2c14e; }
+html.is-xmas .raid-line { stroke: #f2c14e; }
+html.is-xmas .raid-boss__quit { background: #b8142c; }
+html.is-xmas .raid-minion { background: rgba(20, 90, 45, .8); border-color: #f6e6c0 !important; }
+html.is-xmas .raid-hand__hp { border-color: #f6e6c0; }
+html.is-xmas .raid-hand__hp i { background: linear-gradient(#3fbf63, #1a7a3a); }
+
+/* journal: burgundy panel, the boss in red, the players in green */
+html.is-xmas .raid-log__tab { background: rgba(90, 15, 27, .85); border-color: #f6e6c0 !important; }
+html.is-xmas .raid-log__box { background: rgba(60, 10, 20, .88); border-color: #f6e6c0; }
+html.is-xmas .raid-log__box h3 { background: rgba(184, 20, 44, .55); }
+html.is-xmas .raid-log__item { background: rgba(31, 122, 58, .5); border-left-color: #6fdc8e; }
+html.is-xmas .raid-log__item.is-boss { background: rgba(200, 30, 30, .55); border-left-color: #ff6a6a; }
+html.is-xmas .raid-log__item.is-me { border-left-color: #f2c14e; }
+
+/* the Journal button sits on the right of the red cross, at the top of the boss */
+.raid-boss__frame .raid-log__tab {
+    position: absolute;
+    top: -.4rem;
+    right: auto;
+    left: calc(100% + .9rem + 1.4rem + 2px); /* touching the red cross */
+    height: 1.4rem;
+    padding: 0 .5rem;
+    line-height: 1.1rem;
+    z-index: 4;
+}
+
+/* ---------- Layout of the fight: cross on top, Journal button and journal between the boss and the cards ---------- */
+.raid-boss__top {
+    align-self: stretch;
+    display: flex;
+    justify-content: flex-end;
+}
+.raid-boss__quit {
+    position: static;
+    flex: none;
+}
+.raid-log {
+    position: static;
+    flex: 1;
+    min-height: 2.4rem;
+    width: min(32rem, 96%);
+    margin: .4rem 0;
+    align-items: stretch;
+    gap: .3rem;
+}
+.raid-log__tab,
+.raid-boss__frame .raid-log__tab {
+    position: static;
+    align-self: center;
+    height: auto;
+    padding: .35rem 1.2rem;
+    font-size: 1.05rem;
+    line-height: 1.2;
+    color: #fff;
+    background: rgba(8, 12, 28, .82);
+    border: 1px solid rgba(255, 255, 255, .45) !important;
+    border-radius: .4rem;
+}
+.raid-log.is-open .raid-log__tab { background: rgba(8, 12, 28, .95); border-color: #fff !important; }
+.raid-log__box h3 { font-size: 1.05rem; padding: .4rem .6rem; }
+.raid-log__item { font-size: .95rem; padding: .35rem .5rem; }
+.raid-log__empty { font-size: .95rem; }
+@media (max-width: 699px) {
+    .raid-log { top: auto; bottom: auto; }
+}
+
+/* bigger texts */
+.raid-battle__info { font-size: 1.05rem; padding: .35rem .8rem; line-height: 1.25; }
+.raid-minion { width: 4.6rem; }
+.raid-minion small { font-size: .95rem; font-weight: 700; }
+.raid-minion__hp { height: .45rem; }
+
+/* ---------- Fix: the cross draws its two bars inside its own square ---------- */
+.raid-boss__quit { position: relative; }
+
+/* ---------- Journal in the style of the site (XP window) ---------- */
+.raid-log__box {
+    background: #ece9d8;
+    border: 3px solid #0a3fd0;
+    border-radius: .5rem .5rem .2rem .2rem;
+    box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .45);
+}
+.raid-log__box h3 {
+    padding: .4rem .6rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(#2a6df0, #0a45d6);
+}
+.raid-log__list { background: #fff; margin: .3rem; border: 1px solid #7f9db9; padding: .3rem; }
+.raid-log__item {
+    color: #10255b;
+    background: #e8f0ff;
+    border-left: 4px solid #2a6df0;
+}
+.raid-log__item.is-boss { color: #7a1010; background: #ffe3e3; border-left-color: #d12a2a; }
+.raid-log__item.is-me { border-left-color: #e0a800; }
+.raid-log__item time { opacity: .65; }
+.raid-log__item .raid-magic { color: #1d4fc4; background: none; text-shadow: none; }
+.raid-log__item .raid-physical { color: #c01f1f; background: none; text-shadow: none; }
+.raid-log__empty { color: #444; }
+.raid-log__tab,
+.raid-boss__frame .raid-log__tab {
+    color: #000;
+    background: linear-gradient(#fff, #ece9d8 85%, #d6d0c0);
+    border: 1px solid #003c74 !important;
+    border-radius: .3rem;
+    box-shadow: inset 0 0 0 1px #fff;
+    font-weight: 700;
+}
+.raid-log__tab:hover { background: linear-gradient(#fff8e0, #ffe9a8 85%, #f5cf64); }
+.raid-log.is-open .raid-log__tab { background: linear-gradient(#d6d0c0, #ece9d8); border-color: #003c74 !important; }
+
+/* Christmas */
+html.is-xmas .raid-log__box { background: #f8eceb; border-color: var(--xmas-wine-mid); }
+html.is-xmas .raid-log__box h3 { background: linear-gradient(var(--xmas-wine-light), var(--xmas-wine)); }
+html.is-xmas .raid-log__list { border-color: var(--xmas-line); }
+html.is-xmas .raid-log__item { color: #14502a; background: #e4f5e8; border-left-color: #1f7a3a; }
+html.is-xmas .raid-log__item.is-boss { color: #7a1010; background: #ffe3e3; border-left-color: #b8142c; }
+html.is-xmas .raid-log__item.is-me { border-left-color: #e0a800; }
+html.is-xmas .raid-log__tab { color: #000; background: linear-gradient(#fff, #f8eceb 85%, #e3c9cd); border-color: var(--xmas-wine-dark) !important; }
+html.is-xmas .raid-log__item .raid-magic { color: #1d4fc4; }

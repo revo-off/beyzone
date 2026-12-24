@@ -155,11 +155,67 @@
         return `--banner:url("${url}");--fy:${focus[0]};--fy-d:${focus[1] ?? focus[0]};--ratio:${bannerRatio[id] ?? 1}`;
     };
 
+    // ---------- Statistics (Raid) ----------
+    // PV (green) and ATTQ (blue magic, red physical) of the cards of the signed-in player, drawn by the
+    // database (supabase/cards.sql, card_stats). A card element shows them when it is made with `stats`:
+    // `true` (the player's own: they are painted again when they change) or { hp, atk, kind }.
+    let mine = { stats: {}, pending: [] };
+    const statsOf = (id) => mine.stats[id] ?? null;
+    const pending = () => mine.pending;
+    const fmtStat = (n) => Number(n).toLocaleString("fr-FR");
+    const KIND = { m: ["Magie", "stat--magic"], p: ["Physique", "stat--physical"] };
+    const paintStats = (node, stat) => {
+        if (!stat) return node.replaceChildren();
+        const [kindLabel, kindClass] = KIND[stat.kind] ?? KIND.p;
+        node.replaceChildren(
+            h("span", { class: "stat stat--hp", title: "Points de vie" }, h("b", {}, "PV"), fmtStat(stat.hp)),
+            h("span", { class: `stat ${kindClass}`, title: `Attaque ${kindLabel.toLowerCase()}` }, h("b", {}, "ATTQ"), fmtStat(stat.atk))
+        );
+    };
+    const repaintStats = () =>
+        document.querySelectorAll(".card__stats[data-card]").forEach((node) => paintStats(node, statsOf(node.dataset.card)));
+    const refreshStats = async () => {
+        const client = window.BEYZONE_DB;
+        if (!client) return mine;
+        const { data, error } = await client.rpc("card_stats");
+        if (error) {
+            console.warn("[Beyzone] Statistiques des cartes :", error.message);
+            return mine;
+        }
+        mine = { stats: data.stats ?? {}, pending: data.pending ?? [] };
+        repaintStats();
+        document.dispatchEvent(new CustomEvent("xp:stats", { detail: mine }));
+        return mine;
+    };
+    // Duplicate: keep the card owned, or the new one
+    const chooseStats = async (card, keepNew) => {
+        const { data, error } = await window.BEYZONE_DB.rpc("choose_card_stats", { card, keep_new: keepNew });
+        if (error) throw new Error(error.message);
+        mine = { stats: data.stats ?? {}, pending: data.pending ?? [] };
+        repaintStats();
+        document.dispatchEvent(new CustomEvent("xp:stats", { detail: mine }));
+        return mine;
+    };
+    document.addEventListener("xp:session", ({ detail }) => {
+        mine = { stats: {}, pending: [] };
+        repaintStats();
+        if (detail.username) refreshStats();
+    });
+    const statsRow = (card, stats) => {
+        if (!stats) return null;
+        const row = h("div", { class: "card__stats" });
+        if (stats === true) {
+            row.dataset.card = card.id;
+            paintStats(row, statsOf(card.id));
+        } else paintStats(row, stats);
+        return row;
+    };
+
     // ---------- Card element ----------
     // animated: the GIF (heavy) instead of the still preview. down: back shown.
     // tags: { isNew, copies } of a card just opened: a NEW sticker (first copy)
     // or, from the second copy on, the number of copies owned (x2, x3…)
-    const element = (card, { animated = false, down = false, tags = null } = {}) =>
+    const element = (card, { animated = false, down = false, tags = null, stats = null } = {}) =>
         h(
             "div",
             {
@@ -184,6 +240,7 @@
                             draggable: "false",
                         }),
                         h("p", { class: "card__text" }, card.text),
+                        statsRow(card, stats),
                         h("div", { class: "card__foot" },
                             h("span", {}, card.rarity.label),
                             h("span", {}, `${card.rarity.points} pts`)),
@@ -247,8 +304,8 @@
     };
 
     // Full-size card over the page `host` (which must be position: relative)
-    const view = (host, card, note, tags) => {
-        const node = element(card, { animated: true, tags });
+    const view = (host, card, note, tags, stats = null) => {
+        const node = element(card, { animated: true, tags, stats });
         node.classList.add("is-idle");
         tilt(node);
         hoverSound(node, card);
@@ -289,6 +346,10 @@
         // does the shop sell a banner of this card? (not a GIF, and not one of "noBanner")
         hasBanner: (card) => !card.art.toLowerCase().endsWith(".gif") && !noBanner.has(card.id),
         element,
+        statsOf,
+        pending,
+        refreshStats,
+        chooseStats,
         tilt,
         hoverSound,
         stopRare,
