@@ -708,8 +708,15 @@
                     dispose = start(THREE);
                 } catch (error) {
                     console.error("[Beyzone] Maia-squive :", error);
-                    text.textContent = "WEBGL INDISPONIBLE";
                     text.classList.remove("blink");
+                    if (error.webgl) {
+                        text.textContent = "WEBGL INDISPONIBLE";
+                        result.textContent = "Active l'accélération graphique dans les paramètres de ton navigateur, ou essaie-en un autre.";
+                    } else {
+                        text.textContent = "ERREUR DU JEU";
+                        result.textContent = "Recharge la page. Si ça continue, préviens revo.";
+                    }
+                    result.hidden = false;
                     coin.textContent = "Impossible d'afficher le jeu";
                 }
             },
@@ -840,7 +847,25 @@
             // antialiasing only where the pixels are big (a sharp screen does not need it), and never more than 1.5 pixels per pixel:
             // the drawing of every image (and its shadow map) is what slows the game down and fills the memory of the graphics card
             const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: (window.devicePixelRatio || 1) < 1.5, canvas, powerPreference: "high-performance" });
+            // if the browser refuses the first settings (an old or weak graphics card), the simpler ones are tried
+            const renderer = (() => {
+                const attempts = [
+                    { antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: "high-performance" },
+                    { antialias: false },
+                    { antialias: false, powerPreference: "low-power" },
+                ];
+                let last = null;
+                for (const settings of attempts) {
+                    try {
+                        return new THREE.WebGLRenderer({ alpha: true, canvas, ...settings });
+                    } catch (error) {
+                        last = error;
+                    }
+                }
+                const error = new Error("WebGL indisponible : " + (last?.message || "contexte refusé"));
+                error.webgl = true;
+                throw error;
+            })();
             renderer.setPixelRatio(ratio);
             renderer.shadowMap.enabled = true;
 
