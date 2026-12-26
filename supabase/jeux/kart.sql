@@ -7,8 +7,7 @@
 --   total            sum of the scores of all the races (points to spend in the shop)
 --   bestScore        best score, with bestScoreTime / bestScoreHits of that race
 --   bestTime         best time of a finished race (ms): the ranking is made on it,
---                    with bestTimeScore / bestTimeHits of that race
---   bestGrazes       record of dodges (vehicles passed very close) in one race
+--                    with bestTimeScore / bestTimeHits / bestTimeGrazes (dodges) of that race
 --   startedAt        start of the race in progress (set by kart_start)
 --
 -- The race itself runs in the browser, so a result cannot be fully proven.
@@ -84,11 +83,8 @@ begin
         kart := kart || jsonb_build_object(
             'bestScore', score, 'bestScoreTime', time_ms, 'bestScoreHits', hits);
     end if;
-    if grazes > coalesce((kart ->> 'bestGrazes')::int, 0) then
-        kart := kart || jsonb_build_object('bestGrazes', grazes);
-    end if;
     if finished and time_ms < coalesce((kart ->> 'bestTime')::int, 2147483647) then
-        kart := kart || jsonb_build_object('bestTime', time_ms, 'bestTimeScore', score, 'bestTimeHits', hits);
+        kart := kart || jsonb_build_object('bestTime', time_ms, 'bestTimeScore', score, 'bestTimeHits', hits, 'bestTimeGrazes', grazes);
     end if;
     update public.profiles p set data = jsonb_set(coalesce(content, '{}'::jsonb), '{kart}', kart)
     where p.id = player;
@@ -112,7 +108,7 @@ language sql stable security definer set search_path = '' as $$
            (p.data -> 'kart' ->> 'races')::int,
            coalesce((p.data -> 'kart' ->> 'finishes')::int, 0),
            coalesce((p.data -> 'kart' ->> 'perfects')::int, 0),
-           coalesce((p.data -> 'kart' ->> 'bestGrazes')::int, 0),
+           (p.data -> 'kart' ->> 'bestTimeGrazes')::int,
            p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
     from public.profiles p
     where (p.data -> 'kart' ->> 'races')::int > 0
