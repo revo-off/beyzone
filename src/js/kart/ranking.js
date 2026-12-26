@@ -54,8 +54,7 @@
                                 player.perfects > 0 && h("span", { class: "cg__perfect" }, `${player.perfects} Perfect !`)),
                             h("small", { class: "cg__sub" },
                                 plural(player.races, "course"),
-                                player.finishes > 0 && ` · ${plural(player.finishes, "arrivée")}`,
-                                ` · record ${player.best_score.toLocaleString("fr-FR")} pts`)),
+                                player.finishes > 0 && ` · ${plural(player.finishes, "arrivée")}`)),
                         // the time first: it is what the ranking is made on
                         finished
                             ? h("span", { class: "cg__count cg__time" },
