@@ -653,7 +653,7 @@
 
         // The pad: a tap is a step (held, it repeats)
         const keys = {};
-        const padKey = (label, aria, move) => {
+        const padKey = (label, aria, move, extra = "") => {
             let timer = 0;
             const stop = () => {
                 clearInterval(timer);
@@ -661,7 +661,7 @@
             };
             const key = h("button", {
                 type: "button",
-                class: "kk__key",
+                class: `kk__key ${extra}`.trim(),
                 "aria-label": aria,
                 onpointerdown: (event) => {
                     event.preventDefault();
@@ -679,11 +679,13 @@
             keys[move] = key;
             return key;
         };
+        // laid out like the arrow keys of a computer: up on top, left / down / right below
         const pad = h("div", { class: "kk__pad sq__pad" },
-            padKey("◀", "Aller à gauche", "left"),
-            padKey("▲", "Avancer", "forward"),
-            padKey("▼", "Reculer", "backward"),
-            padKey("▶", "Aller à droite", "right"));
+            h("div", { class: "sq__arrows" },
+                padKey("▲", "Avancer", "forward", "sq__up"),
+                padKey("◀", "Aller à gauche", "left", "sq__left"),
+                padKey("▼", "Reculer", "backward", "sq__down"),
+                padKey("▶", "Aller à droite", "right", "sq__right")));
         const guide = h("p", { class: "kk__guide" },
             h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "↑"), h("kbd", {}, "↓"), h("kbd", {}, "→"), "se déplacer"));
 
