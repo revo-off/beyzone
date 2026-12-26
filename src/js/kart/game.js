@@ -9,9 +9,10 @@
     const DIR = "../ressources/kart/"; // relative to index.html
     const ASSETS = {
         COLOR: {
-            TAR: ["#959298", "#9c9a9d"],
-            RUMBLE: ["#959298", "#f5f2f6"],
-            GRASS: ["#eedccd", "#e6d4c5"],
+            // (one tone each: no alternation from one block to the next, so nothing flickers at speed)
+            TAR: ["#9a979b", "#9a979b"],
+            RUMBLE: ["#9a979b", "#9a979b"], // (the same as the tar: no white edge under or beside the road)
+            GRASS: ["#ecdacb", "#ecdacb"],
         },
         IMAGE: {
             TREE: { src: `${DIR}game/tree.png`, width: 132, height: 192 },
@@ -58,14 +59,14 @@
     };
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    function drawQuad(element, layer, color, x1, y1, w1, x2, y2, w2) {
+    function drawQuad(element, layer, color, x1, y1, w1, x2, y2, w2, grow = 0) {
         const style = element.style;
         style.zIndex = layer;
         style.background = color;
-        style.top = y2 + "px";
+        style.top = y2 - grow + "px"; // (grow: the tar goes 1 px above the white edge below it, so the edge does not show through a seam)
         style.left = x1 - w1 / 2 - w1 + "px";
         style.width = w1 * 3 + "px";
-        style.height = y1 - y2 + "px";
+        style.height = y1 - y2 + 1 + grow + "px"; // (1 px more: it goes under the next block, so no dark seam shows between two blocks)
         const leftOffset = w1 + x2 - x1 + Math.abs(w2 / 2 - w1 / 2);
         style.clipPath = `polygon(${leftOffset}px 0, ${leftOffset + w2}px 0, 66.66% 100%, 33.33% 100%)`;
     }
@@ -256,6 +257,7 @@
     // ---------- Constants of the road ----------
     const LW = 640; // logical width of the road picture on a phone
     const MAX_SCALE = 1.1;
+    const MAX_HEIGHT = 780; // logical height of the picture, at most (about a computer screen)
     const roadW = 4000;
     const segL = 200;
     const LINE_DEPTH = 270; // distance of the first line of the road from the camera (the line where the vehicles are met)
@@ -337,9 +339,11 @@
     // a random course made of curves and hills, ending with the finish line
     function genMap() {
         const map = [];
-        let i = 0;
-        for (; i < mapLength; i += rand(0, 50)) {
-            const section = { from: i, to: (i = i + rand(300, 600)) };
+        // always the same length (the shortest the circuits ever had): the last section stops exactly at mapLength
+        for (let i = 0; i < mapLength; ) {
+            let to = i + rand(300, 600);
+            if (to > mapLength - 150) to = mapLength; // (never a tiny last section)
+            const section = { from: i, to };
             const randHeight = rand(-5, 5);
             const randCurve = rand(5, 30) * (Math.random() >= 0.5 ? 1 : -1);
             const randInterval = rand(20, 40);
@@ -348,8 +352,9 @@
             else if (Math.random() > 0.8) Object.assign(section, { curve: () => 0, height: () => randHeight });
             else Object.assign(section, { curve: () => randCurve, height: () => 0 });
             map.push(section);
+            i = to < mapLength ? to + rand(0, 50) : to;
         }
-        map.push({ from: i, to: i + N, curve: () => 0, height: () => 0, special: ASSETS.IMAGE.FINISH });
+        map.push({ from: mapLength, to: mapLength + N, curve: () => 0, height: () => 0, special: ASSETS.IMAGE.FINISH });
         map.push({ from: Infinity });
         return map;
     }
@@ -372,6 +377,8 @@
         let width = LW;
         let halfWidth = LW / 2;
         let height = 400;
+        let horizon = 200; // y of the horizon, and how far the road goes down from it (see resize)
+        let groundK = 200;
 
         // ---------- Markup ----------
         const road = h("div", { class: "kk__road" });
@@ -450,8 +457,8 @@
         const guide = h(
             "p",
             { class: "kk__guide" },
-            h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "→"), "diriger"),
-            h("span", {}, h("kbd", {}, "↑"), h("kbd", {}, "↓"), "accélérer / freiner")
+            h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "→"), "ou", h("kbd", {}, "Q"), h("kbd", {}, "D"), "diriger"),
+            h("span", {}, h("kbd", {}, "↑"), h("kbd", {}, "↓"), "ou", h("kbd", {}, "Z"), h("kbd", {}, "S"), "accélérer / freiner")
         );
 
         const root = h("div", { class: "kk" }, view, pad_, guide);
@@ -491,7 +498,7 @@
             project(camX, camY, camZ) {
                 this.scale = camD / (this.z - camZ);
                 this.X = (1 + this.scale * (this.x - camX)) * halfWidth;
-                this.Y = Math.ceil(((1 - this.scale * (this.y - camY)) * height) / 2);
+                this.Y = Math.ceil(horizon - this.scale * (this.y - camY) * groundK);
                 this.W = this.scale * roadW * halfWidth;
             }
             clearSprites() {
@@ -530,11 +537,25 @@
                 height = 300;
                 scale = ch / height;
             }
-            width = Math.round(cw / scale);
+            // a tall window (a phone) is not given more sky: the picture is never taller than on a computer screen
+            // (so the horizon, the road and the kart are seen from the same point of view), and it is enlarged to fill the window
+            if (height > MAX_HEIGHT) {
+                height = MAX_HEIGHT;
+                scale = ch / height;
+            }
+            // the horizon is in the middle of a computer screen; on a tall window (a phone) it goes up, to show more road and less sky
+            // (the first line of the road stays where it was, at the bottom of the picture)
+            horizon = height * clamp(0.5 - (ch / cw - 1.1) * 0.34, 0.18, 0.5);
+            groundK = (height * 1.055 - horizon) / 1.11;
+            // On a tall window the picture is drawn wider than the window and only its middle is shown (the sides are cut):
+            // the vehicles and the kart are as large as on a computer screen, the road fills the window
+            const zoom = clamp(1 + (ch / cw - 1.1) * 1.0, 1, 2);
+            const shown = cw / scale;
+            width = Math.round(shown * zoom);
             halfWidth = width / 2;
             road.style.width = `${width}px`;
             road.style.height = `${height}px`;
-            road.style.transform = `scale(${scale})`;
+            road.style.transform = `scale(${scale}) translateX(${-(width - shown) / 2}px)`;
             // the kart is as wide as its hitbox: PLAYER_HALF * 2 widths of vehicle on the line of the player (on the screen, in the units of the road)
             const hitWidth = (PLAYER_HALF * 2 * ASSETS.IMAGE.CAR.width * (camD / LINE_DEPTH) * roadW * halfWidth) / 265;
             const heroSize = (hitWidth * HERO_BOX.size) / (HERO_BOX.right - HERO_BOX.left);
@@ -548,10 +569,14 @@
 
         // ---------- Controls ----------
         const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+        const ALIAS = { z: "ArrowUp", q: "ArrowLeft", s: "ArrowDown", d: "ArrowRight" }; // ZQSD like the arrows
         const keyUpdate = (event) => {
-            if (!GAME_KEYS.has(event.code) || event.target.closest?.("input:not(.kk__slider), textarea, select")) return;
+            const letter = ALIAS[event.key?.toLowerCase()];
+            if (letter && event.type === "keydown" && (!inGame || event.ctrlKey || event.metaKey || event.altKey)) return; // (the letters only belong to the game during a race)
+            const code = letter || event.code;
+            if (!GAME_KEYS.has(code) || event.target.closest?.("input:not(.kk__slider), textarea, select")) return;
             event.preventDefault();
-            KEYS[event.code] = event.type === "keydown";
+            KEYS[code] = event.type === "keydown";
         };
         addEventListener("keydown", keyUpdate);
         addEventListener("keyup", keyUpdate);
@@ -662,6 +687,11 @@
             const startPos = (pos / segL) | 0;
             const endPos = (startPos + N - 1) % N;
             const span = (startPos - before + N) % N;
+            // the finish line may be jumped over at full speed: every line crossed since the last image is looked at
+            const finishCrossed = () => {
+                for (let k = span === 0 ? 0 : 1; k <= span; k++) if (lines[(before + k) % N].special) return true;
+                return false;
+            };
             const passed = (car) => {
                 const gap = ((car.pos | 0) - before + N) % N;
                 return span === 0 ? gap === 0 : gap > 0 && gap <= span;
@@ -699,24 +729,30 @@
             }
             speedFx.style.opacity = inGame ? boostFx.toFixed(2) : "0";
 
-            // course
-            const current = map[mapIndex];
-            const use = current.from < scoreVal && current.to > scoreVal;
-            if (use) sectionProg += speed * step;
-            lines[endPos].curve = use ? current.curve(sectionProg) : 0;
-            lines[endPos].y = use ? current.height(sectionProg) : 0;
-            lines[endPos].special = null;
-            if (current.to <= scoreVal) {
-                mapIndex++;
-                sectionProg = 0;
-                lines[endPos].special = map[mapIndex].special;
+            // course: the new lines at the horizon. At more than 1 line per image (a boost) several lines are crossed:
+            // each one is laid out, otherwise the old line of the previous lap stays and makes a step in the road
+            const count = Math.max(1, span);
+            for (let k = 1; k <= count; k++) {
+                const idx = span === 0 ? endPos : (before + k + N - 1) % N;
+                const at = scoreVal - (speed * step * (count - k)) / count; // the score at this line
+                const current = map[mapIndex];
+                const use = current.from < at && current.to > at;
+                if (use) sectionProg += (speed * step) / count;
+                lines[idx].curve = use ? current.curve(sectionProg) : 0;
+                lines[idx].y = use ? current.height(sectionProg) : 0;
+                lines[idx].special = null;
+                if (current.to <= at) {
+                    mapIndex++;
+                    sectionProg = 0;
+                    lines[idx].special = map[mapIndex].special;
+                }
             }
 
             // win / lose + HUD
             if (!inGame) {
                 speed = accelerate(speed, breaking, step);
                 speed = clamp(speed, 0, maxSpeed);
-            } else if (lines[startPos].special) {
+            } else if (finishCrossed()) {
                 finish(true);
             } else if (countDown <= 0) {
                 finish(false);
@@ -836,7 +872,6 @@
                 if ((n + 5) % 10 === 0) l.drawSprite(level, 0, ASSETS.IMAGE.TREE, 1.3);
                 if (l.special) l.drawSprite(level, 0, l.special, l.special.offset || 0);
                 for (const car of cars) if ((car.pos | 0) === n % N) l.drawSprite(level, car.element, car.type, car.lane);
-
                 if (l.Y >= maxy) continue;
                 maxy = l.Y;
 
@@ -849,9 +884,9 @@
                 drawQuad(l.elements[0], level, grass, width / 4, p.Y, halfWidth + 2, width / 4, l.Y, halfWidth);
                 drawQuad(l.elements[1], level, grass, (width / 4) * 3, p.Y, halfWidth + 2, (width / 4) * 3, l.Y, halfWidth);
                 drawQuad(l.elements[2], level, rumble, p.X, p.Y, p.W * 1.15, l.X, l.Y, l.W * 1.15);
-                drawQuad(l.elements[3], level, tar, p.X, p.Y, p.W, l.X, l.Y, l.W);
+                drawQuad(l.elements[3], level, tar, p.X, p.Y, p.W, l.X, l.Y, l.W, 2);
                 if (!even) {
-                    drawQuad(l.elements[4], level, ASSETS.COLOR.RUMBLE[1], p.X, p.Y, p.W * 0.4, l.X, l.Y, l.W * 0.4);
+                    drawQuad(l.elements[4], level, "#f5f2f6", p.X, p.Y, p.W * 0.4, l.X, l.Y, l.W * 0.4);
                     drawQuad(l.elements[5], level, tar, p.X, p.Y, p.W * 0.35, l.X, l.Y, l.W * 0.35);
                 }
             }

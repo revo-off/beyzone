@@ -39,7 +39,7 @@
     top: 0;
     overflow: hidden;
     transform-origin: 0 0;
-    background: #222;
+    background: #9a979b; /* (the colour of the tar: what shows between two blocks is not a dark line) */
     transition: opacity 2s steps(8, end);
 }
 .kk__road * {

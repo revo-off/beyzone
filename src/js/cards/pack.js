@@ -295,6 +295,12 @@
             if (gold) {
                 pack.classList.add("is-yoyo");
                 show = yoyo(pack, stage.querySelector(".cg__say"));
+                // "Passer l'animation": jumps to the last second of the opening
+                if (!calm()) {
+                    const skip = button("Passer l'animation", () => show.skip(), { class: "cg__skip" });
+                    bar.append(skip);
+                    show.done.then(() => skip.remove());
+                }
             } else {
                 pack.classList.add("is-charging");
             }
@@ -492,6 +498,7 @@
         const yoyo = (pack, caption) => {
             let cancelled = false;
             let frameId = 0;
+            let skipNow = () => {};
             const done = new Promise((resolve) => {
                 if (calm()) return resolve();
                 const say = (text) => {
@@ -504,12 +511,27 @@
                 let from = 0;
                 let index = 0;
                 let start = performance.now();
+                let shown = 0; // the opening shown now
+                let limit = null; // a step cut short (the skip): its duration
                 say(YOYO[0][2]);
+                // skip: straight to the last second of the animation, from where the pack is now
+                skipNow = () => {
+                    const last = YOYO.length - 1;
+                    const now = performance.now();
+                    if (index === last && (limit ?? YOYO[last][1]) - (now - start) <= 1000) return;
+                    if (index !== last) say(YOYO[last][2]);
+                    index = last;
+                    from = shown;
+                    start = now;
+                    limit = 1000;
+                };
                 const tick = (now) => {
                     if (cancelled || !alive) return resolve();
-                    const [to, ms] = YOYO[index];
+                    const [to, base] = YOYO[index];
+                    const ms = limit ?? base;
                     const t = Math.min(1, (now - start) / ms);
                     const p = from + (to - from) * ease(t);
+                    shown = p;
                     pack.style.setProperty("--open", p.toFixed(3));
                     // golden sparks leak from the tear, more and more
                     if (Math.random() < 0.3 + p * 0.6) {
@@ -521,6 +543,7 @@
                     if (t >= 1) {
                         from = to;
                         index++;
+                        limit = null;
                         start = now;
                         if (index >= YOYO.length) return resolve();
                         say(YOYO[index][2]);
@@ -531,6 +554,7 @@
             });
             return {
                 done,
+                skip: () => skipNow(),
                 cancel: () => {
                     cancelled = true;
                     cancelAnimationFrame(frameId);

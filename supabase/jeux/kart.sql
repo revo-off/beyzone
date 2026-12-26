@@ -11,9 +11,8 @@
 --   startedAt        start of the race in progress (set by kart_start)
 --
 -- The race itself runs in the browser, so a result cannot be fully proven.
--- The server refuses the impossible ones: no start, a time longer than the real
--- time elapsed since the start, a finish faster than the shortest possible race,
--- a score above what the speed limit allows.
+-- The server refuses the impossible ones: no start, a score above what the speed
+-- limit allows.
 
 -- A race begins: the server notes the time
 create or replace function public.kart_start() returns void
@@ -38,6 +37,8 @@ $$;
 -- One result per start.
 drop function if exists public.kart_finish(int, int, int, boolean); -- (the old ones, without grazes)
 drop function if exists public.kart_finish(int, int, int, boolean, int);
+drop function if exists public.kart_finish(int, int, int, boolean, int, int, int, int); -- (the one with the item boxes)
+drop function if exists public.kart_box();
 create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean, grazes int default 0, graze_points int default 0)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -46,8 +47,6 @@ declare
     content jsonb;
     kart jsonb;
     started numeric;
-    elapsed numeric; -- seconds since kart_start
-    min_finish constant int := 60000; -- ms: the course cannot be crossed faster
 begin
     if player is null then
         raise exception 'sign in first';
@@ -58,19 +57,12 @@ begin
     if started is null then
         raise exception 'no race in progress';
     end if;
-    elapsed := extract(epoch from clock_timestamp()) - started;
     -- one message per check, to know which one refuses a result
     if score < 0 or hits < 0 then
         raise exception 'invalid result: negative score or hits (score %, hits %)', score, hits;
     end if;
     if time_ms < 1000 or time_ms > 900000 then
         raise exception 'invalid result: time out of range (% ms)', time_ms;
-    end if;
-    if time_ms / 1000.0 > elapsed + 3 then -- longer than the real time
-        raise exception 'invalid result: time % ms but only % s since the start', time_ms, round(elapsed, 1);
-    end if;
-    if finished and time_ms < min_finish then
-        raise exception 'invalid result: finished in % ms, under the minimum of % ms', time_ms, min_finish;
     end if;
     if grazes < 0 or grazes > time_ms / 1000.0 * 2 then -- (a vehicle gives a graze once per 1.5 s at most)
         raise exception 'invalid result: % grazes in % ms', grazes, time_ms;
