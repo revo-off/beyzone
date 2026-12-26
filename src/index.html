@@ -22,6 +22,12 @@
 <link rel="stylesheet" href="css/settings.css">
 <link rel="stylesheet" href="css/raid.css">
 <link rel="stylesheet" href="css/cursors.css">
+<link rel="stylesheet" href="css/orientation.css">
+<div class="rotate-hint"><span>📱</span>Tourne ton téléphone à la verticale</div>
+<script>
+// a phone stays upright (the lock only works on some browsers, in an installed app or in full screen: the message above does the rest)
+try { screen.orientation?.lock?.("portrait").catch(() => {}); } catch (error) {}
+</script>
 <div id="root"></div>
 <div class="windows__bg">
 <div class="windows__bg--inner">

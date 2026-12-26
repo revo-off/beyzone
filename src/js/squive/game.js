@@ -875,9 +875,10 @@
                 const width = view.clientWidth || 300;
                 const height = view.clientHeight || 400;
                 renderer.setSize(width, height, false);
-                // the scene always shows 250 units of the smaller side
-                const size = 250;
+                // the scene shows 250 units of the smaller side. On a tall window (a phone) that is far fewer squares than on a computer
+                // screen: the view is widened, as much as the shape of the screen needs, to show about as many squares
                 const ratio = width / height;
+                const size = ratio < 1 ? Math.min(360, Math.max(250, Math.sqrt(250 * 250 * 2.1 * ratio) * 1.08)) : 250;
                 const w = ratio < 1 ? size : size * ratio;
                 const hh = ratio < 1 ? size / ratio : size;
                 camera.left = w / -2;

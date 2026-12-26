@@ -1,0 +1,32 @@
+/* A phone is used upright: held sideways, a message asks to turn it back (the site is not made for a landscape phone) */
+.rotate-hint {
+    display: none;
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) {
+    .rotate-hint {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .6rem;
+        padding: 1rem;
+        text-align: center;
+        font: 700 1.1rem Tahoma, sans-serif;
+        color: #fff;
+        background: #0a246a;
+    }
+    .rotate-hint span {
+        font-size: 3rem;
+        animation: rotate-hint 1.6s ease-in-out infinite alternate;
+    }
+}
+@keyframes rotate-hint {
+    from { rotate: 90deg; }
+    to { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rotate-hint span { animation: none; }
+}
