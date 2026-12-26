@@ -689,7 +689,8 @@
         const guide = h("p", { class: "kk__guide" },
             h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "↑"), h("kbd", {}, "↓"), h("kbd", {}, "→"), "ou", h("kbd", {}, "Z"), h("kbd", {}, "Q"), h("kbd", {}, "S"), h("kbd", {}, "D"), "se déplacer"));
 
-        const root = h("div", { class: "kk sq" }, view, pad, guide);
+        const swipeHint = h("p", { class: "kk__guide sq__swipe" }, "Déplacement au toucher");
+        const root = h("div", { class: "kk sq" }, view, pad, guide, swipeHint);
         container.append(root);
 
         // ---------- State ----------
@@ -1387,22 +1388,36 @@
                 }
             };
             addEventListener("keydown", onKey);
+            // a swipe: ONE move, made as soon as the finger has gone far enough (the finger must be lifted for another one);
+            // a tap, without any slide, is a step forward
             let from = null;
+            let slid = false;
+            const SWIPE = 28;
             const onDown = (event) => {
                 if (event.target.closest?.(".kk__home, .kk__tools")) return;
                 from = [event.clientX, event.clientY];
+                slid = false;
             };
-            const onUp = (event) => {
-                if (!from) return;
+            const onMove = (event) => {
+                if (!from || slid) return;
                 const dx = event.clientX - from[0];
                 const dy = event.clientY - from[1];
+                if (Math.hypot(dx, dy) < SWIPE) return;
+                if (state === "playing") {
+                    if (Math.abs(dx) > Math.abs(dy)) queueMove(dx > 0 ? "right" : "left");
+                    else queueMove(dy > 0 ? "backward" : "forward");
+                }
+                slid = true;
+            };
+            const onUp = () => {
+                if (!from) return;
                 from = null;
-                if (Math.hypot(dx, dy) < 14) return queueMove("forward"); // a tap
-                if (Math.abs(dx) > Math.abs(dy)) queueMove(dx > 0 ? "right" : "left");
-                else queueMove(dy > 0 ? "backward" : "forward");
+                if (!slid) queueMove("forward"); // a tap
             };
             view.addEventListener("pointerdown", onDown);
+            view.addEventListener("pointermove", onMove);
             view.addEventListener("pointerup", onUp);
+            view.addEventListener("pointercancel", () => (from = null));
 
             initializeGame();
             renderer.setAnimationLoop(() => {
@@ -1435,6 +1450,7 @@
                 observer.disconnect();
                 removeEventListener("keydown", onKey);
                 view.removeEventListener("pointerdown", onDown);
+                view.removeEventListener("pointermove", onMove);
                 view.removeEventListener("pointerup", onUp);
                 scene.remove(player, map);
                 map.clear();

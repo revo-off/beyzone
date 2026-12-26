@@ -89,3 +89,12 @@
     font-family: "Tahoma", sans-serif;
     font-size: 1.8rem;
 }
+
+/* on a phone: no keys, the player slides a finger on the scene (up: forward, down: backward, left, right) */
+@media (pointer: coarse) and (hover: none) {
+    .sq__pad { display: none; }
+    .sq__swipe { display: flex; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .kk__guide.sq__swipe { display: none; }
+}
