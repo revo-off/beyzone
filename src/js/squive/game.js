@@ -687,7 +687,7 @@
                 padKey("▼", "Reculer", "backward", "sq__down"),
                 padKey("▶", "Aller à droite", "right", "sq__right")));
         const guide = h("p", { class: "kk__guide" },
-            h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "↑"), h("kbd", {}, "↓"), h("kbd", {}, "→"), "se déplacer"));
+            h("span", {}, h("kbd", {}, "←"), h("kbd", {}, "↑"), h("kbd", {}, "↓"), h("kbd", {}, "→"), "ou", h("kbd", {}, "Z"), h("kbd", {}, "Q"), h("kbd", {}, "S"), h("kbd", {}, "D"), "se déplacer"));
 
         const root = h("div", { class: "kk sq" }, view, pad, guide);
         container.append(root);
@@ -1379,7 +1379,7 @@
                     ArrowUp: "forward", ArrowDown: "backward", ArrowLeft: "left", ArrowRight: "right",
                     w: "forward", s: "backward", a: "left", d: "right", z: "forward", q: "left",
                 };
-                const move = moves[event.key];
+                const move = event.ctrlKey || event.metaKey || event.altKey ? null : moves[event.key] || moves[event.key?.toLowerCase()];
                 if (!move || event.repeat && movesQueue.length) return;
                 if (state === "playing") {
                     event.preventDefault(); // (no scrolling)
