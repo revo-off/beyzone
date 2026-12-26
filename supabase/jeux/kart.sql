@@ -7,7 +7,7 @@
 --   total            sum of the scores of all the races (points to spend in the shop)
 --   bestScore        best score, with bestScoreTime / bestScoreHits of that race
 --   bestTime         best time of a finished race (ms): the ranking is made on it,
---                    with bestTimeScore / bestTimeHits / bestTimeGrazes (dodges) of that race
+--                    with bestTimeScore / bestTimeHits / bestTimeGrazes (dodges) / bestTimeCombo (best combo) of that race
 --   startedAt        start of the race in progress (set by kart_start)
 --
 -- The race itself runs in the browser, so a result cannot be fully proven.
@@ -39,7 +39,9 @@ drop function if exists public.kart_finish(int, int, int, boolean); -- (the old 
 drop function if exists public.kart_finish(int, int, int, boolean, int);
 drop function if exists public.kart_finish(int, int, int, boolean, int, int, int, int); -- (the one with the item boxes)
 drop function if exists public.kart_box();
-create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean, grazes int default 0, graze_points int default 0)
+drop function if exists public.kart_finish(int, int, int, boolean, int, int);
+create or replace function public.kart_finish(score int, time_ms int, hits int, finished boolean, grazes int default 0, graze_points int default 0,
+                                         max_combo int default 0)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -70,6 +72,9 @@ begin
     if graze_points < 0 or graze_points > 100 * grazes * (grazes + 1) / 2 then -- (at most: one single combo, 100 + 200 + 300…)
         raise exception 'invalid result: % points for % grazes', graze_points, grazes;
     end if;
+    if max_combo < 0 or max_combo > grazes then -- (a combo is made of dodges in a row)
+        raise exception 'invalid result: combo % for % grazes', max_combo, grazes;
+    end if;
     if score > time_ms / 1000.0 * 225 + 500 + graze_points then -- the speed limit is 200, 225 during a boost (a graze), plus the points of the grazes
         raise exception 'invalid result: score % too high for % ms', score, time_ms;
     end if;
@@ -84,7 +89,7 @@ begin
             'bestScore', score, 'bestScoreTime', time_ms, 'bestScoreHits', hits);
     end if;
     if finished and time_ms < coalesce((kart ->> 'bestTime')::int, 2147483647) then
-        kart := kart || jsonb_build_object('bestTime', time_ms, 'bestTimeScore', score, 'bestTimeHits', hits, 'bestTimeGrazes', grazes);
+        kart := kart || jsonb_build_object('bestTime', time_ms, 'bestTimeScore', score, 'bestTimeHits', hits, 'bestTimeGrazes', grazes, 'bestTimeCombo', max_combo);
     end if;
     update public.profiles p set data = jsonb_set(coalesce(content, '{}'::jsonb), '{kart}', kart)
     where p.id = player;
@@ -98,7 +103,7 @@ $$;
 drop function if exists public.kart_ranking();
 create function public.kart_ranking()
 returns table (username text, best_time int, best_time_score int, best_time_hits int,
-               best_score int, races int, finishes int, perfects int, best_grazes int, icon text, banner text)
+               best_score int, races int, finishes int, perfects int, best_grazes int, best_combo int, icon text, banner text)
 language sql stable security definer set search_path = '' as $$
     select p.username,
            (p.data -> 'kart' ->> 'bestTime')::int,
@@ -109,6 +114,7 @@ language sql stable security definer set search_path = '' as $$
            coalesce((p.data -> 'kart' ->> 'finishes')::int, 0),
            coalesce((p.data -> 'kart' ->> 'perfects')::int, 0),
            (p.data -> 'kart' ->> 'bestTimeGrazes')::int,
+           (p.data -> 'kart' ->> 'bestTimeCombo')::int,
            p.data -> 'shop' ->> 'icon', p.data -> 'shop' ->> 'banner'
     from public.profiles p
     where (p.data -> 'kart' ->> 'races')::int > 0
@@ -117,8 +123,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function public.kart_start() from public, anon;
-revoke all on function public.kart_finish(int, int, int, boolean, int, int) from public, anon;
+revoke all on function public.kart_finish(int, int, int, boolean, int, int, int) from public, anon;
 revoke all on function public.kart_ranking() from public;
 grant execute on function public.kart_start() to authenticated;
-grant execute on function public.kart_finish(int, int, int, boolean, int, int) to authenticated;
+grant execute on function public.kart_finish(int, int, int, boolean, int, int, int) to authenticated;
 grant execute on function public.kart_ranking() to anon, authenticated;

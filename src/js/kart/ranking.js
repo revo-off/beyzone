@@ -54,7 +54,8 @@
                                 player.perfects > 0 && h("span", { class: "cg__perfect" }, `${player.perfects} Perfect !`)),
                             h("small", { class: "cg__sub" },
                                 plural(player.races, "course"),
-                                player.best_grazes > 0 && ` · record ${plural(player.best_grazes, "esquive")}`)),
+                                player.best_grazes > 0 && ` · record ${plural(player.best_grazes, "esquive")}`,
+                                player.best_combo > 1 && ` · combo x${player.best_combo}`)),
                         // the time first: it is what the ranking is made on
                         finished
                             ? h("span", { class: "cg__count cg__time" },

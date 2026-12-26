@@ -478,6 +478,7 @@
         let boostLeft = 0; // s of the boost still held
         let boostTo = 0; // km/h held during the boost
         let boostFx = 0; // 1 at a boost, back to 0 in about a second: the lines of speed
+        let maxCombo = 0; // the best combo of the race
         let combo = 0; // grazes in a row
         let comboLeft = 0; // s left to graze again
         let pairWith = null; // the vehicle that has just come back and whose twin is the next one to come back
@@ -643,6 +644,7 @@
                     finished: won,
                     grazes,
                     graze_points: grazePoints,
+                    max_combo: maxCombo,
                 });
                 if (error) throw new Error(error.message);
                 if (alive) {
@@ -836,6 +838,7 @@
                     grazes++;
                     combo = comboLeft > 0 ? combo + 1 : 1;
                     comboLeft = COMBO_WINDOW;
+                    maxCombo = Math.max(maxCombo, combo);
                     boostLeft = BOOST_TIME;
                     boostTo = speed >= maxSpeed ? BOOST_SPEED : Math.min(speed + BOOST_ADD, maxSpeed); // never above the top speed, except from it
                     boostFx = 1;
@@ -907,6 +910,7 @@
             boostLeft = 0;
             boostFx = 0;
             combo = 0;
+            maxCombo = 0;
             comboLeft = 0;
             boostText.hidden = true;
             saved.hidden = true;
