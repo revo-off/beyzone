@@ -633,7 +633,19 @@
         const result = h("p", { class: "sq__result", hidden: true });
         const saved = h("p", { class: "kk__saved", role: "status", hidden: true });
         const coin = h("button", { type: "button", class: "kk__coin", disabled: true, onclick: () => play() }, "Chargement…");
-        const home = h("div", { class: "kk__home" }, h("h2", {}, "Maia-squive"), text, result, saved, coin);
+        // phone: how to move, "swipe" (a slide of the finger) or "pad" (the arrow keys), kept in the browser
+        const touchDevice = matchMedia("(pointer: coarse) and (hover: none)").matches;
+        const MODE_KEY = "beyzone.squive.controls";
+        let mode = "swipe";
+        try {
+            if (localStorage.getItem(MODE_KEY) === "pad") mode = "pad";
+        } catch (error) {}
+        const modeChoices = {
+            swipe: h("button", { type: "button", class: "sq__choice", onclick: () => setMode("swipe") }, window.BeyzoneVolume.icon("touch"), "Au toucher"),
+            pad: h("button", { type: "button", class: "sq__choice", onclick: () => setMode("pad") }, window.BeyzoneVolume.icon("arrows"), "Flèches"),
+        };
+        const modeChooser = h("div", { class: "sq__modes", role: "group", "aria-label": "Commandes" }, modeChoices.swipe, modeChoices.pad);
+        const home = h("div", { class: "kk__home" }, h("h2", {}, "Maia-squive"), text, result, saved, modeChooser, coin);
 
         const sfx = new Sfx();
         // a button (with a slider) for the music, another for the effects
@@ -648,7 +660,13 @@
             "aria-label": "Recommencer",
             onclick: () => play(),
         }, window.BeyzoneVolume.icon("restart"));
-        const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton);
+        // phone: the replay button becomes a flip-flop between the two ways to move
+        const modeButton = h("button", {
+            type: "button",
+            class: "kk__tool kk__tool--mode",
+            onclick: () => setMode(mode === "swipe" ? "pad" : "swipe"),
+        });
+        const tools = h("div", { class: "kk__tools" }, ...volume.nodes, replayButton, modeButton);
         const view = h("div", { class: "kk__view" }, canvas, hud, toast, home, tools);
 
         // The pad: a tap is a step (held, it repeats)
@@ -692,6 +710,18 @@
         const swipeHint = h("p", { class: "kk__guide sq__swipe" }, "Déplacement au toucher");
         const root = h("div", { class: "kk sq" }, view, pad, guide, swipeHint);
         container.append(root);
+        function setMode(next) {
+            mode = next;
+            try {
+                localStorage.setItem(MODE_KEY, mode);
+            } catch (error) {}
+            root.classList.toggle("sq--pad", mode === "pad");
+            root.classList.toggle("sq--swipe", mode === "swipe");
+            for (const [name, button] of Object.entries(modeChoices)) button.classList.toggle("is-on", name === mode);
+            modeButton.replaceChildren(window.BeyzoneVolume.icon(mode === "swipe" ? "touch" : "arrows"));
+            modeButton.setAttribute("aria-label", mode === "swipe" ? "Commandes : au toucher (passer aux flèches)" : "Commandes : flèches (passer au toucher)");
+        }
+        setMode(mode);
 
         // ---------- State ----------
         let state = "loading"; // "loading", "title", "playing" or "over"
@@ -1395,6 +1425,7 @@
             const SWIPE = 28;
             const onDown = (event) => {
                 if (event.target.closest?.(".kk__home, .kk__tools")) return;
+                if (touchDevice && mode === "pad") return; // (the arrows are used: the scene does not react to the finger)
                 from = [event.clientX, event.clientY];
                 slid = false;
             };

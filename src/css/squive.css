@@ -90,10 +90,49 @@
     font-size: 1.8rem;
 }
 
-/* on a phone: no keys, the player slides a finger on the scene (up: forward, down: backward, left, right) */
+/* phone: the player chooses how to move (the choice is kept): a slide of the finger on the scene, or the arrow keys */
+.sq__modes,
+.kk__tool--mode {
+    display: none;
+}
+.kk__tool--mode {
+    --tone: #ffd23c;
+}
+.sq__choice {
+    padding: .5rem .8rem;
+    font: inherit;
+    font-size: .8rem;
+    color: #fff;
+    background: #2b2b34;
+    border: 3px solid #868686;
+    border-radius: .7rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+.sq__choice svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: currentColor;
+}
+.sq__choice.is-on {
+    color: #14141c;
+    background: #ffd23c;
+    border-color: #fff;
+}
 @media (pointer: coarse) and (hover: none) {
-    .sq__pad { display: none; }
-    .sq__swipe { display: flex; }
+    .sq__modes {
+        display: flex;
+        gap: .5rem;
+        justify-content: center;
+        margin: .4rem 0;
+    }
+    .kk__tool--mode { display: block; }
+    .sq .kk__tool--restart { display: none; }
+    .sq--swipe .sq__pad { display: none; }
+    .sq--swipe .sq__swipe { display: flex; }
+    .sq--pad .sq__swipe { display: none; }
 }
 @media (hover: hover) and (pointer: fine) {
     .kk__guide.sq__swipe { display: none; }
