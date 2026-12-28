@@ -4,7 +4,7 @@
 --
 -- The rules:
 --   * a raid per month ("YYYY-MM"). Days 1 to 5: preparation (each player picks up to 4 cards); from day 6 to the day before the last of
---     the month: the fight (the last day is the day of transition: the raid is closed, a boss still standing is a defeat). The boss has 20 M to 50 M hit points (20 M to 35 M in February), hits for 7 500 to 22 000 (drawn when it appears), and may be
+--     the month: the fight (the last day is the day of transition: the raid is closed, a boss still standing is a defeat). The boss has 10 M to 20 M hit points (10 M to 15 M in February), hits for 7 500 to 22 000 (drawn when it appears), and may be
 --     weak (x1.5) against one type of attack (magic or physical) and resist (x0.5) the other one. Each day of the fight it
 --     summons 2 minions (20 000 hit points, 5 000 damage a day) that must die before the boss can be hurt. After the 5 days of
 --     preparation, nobody can change his cards or join the raid any more.
@@ -181,8 +181,8 @@ begin
         update public.raids set status = 'lost' where id = month returning * into r;
     end if;
     if r.id is null and (conf.always or today >= conf.start_date) then
-        -- 20 M to 50 M; February is shorter: 20 M to 35 M
-        life := 20000000 + floor(random() * (case when extract(month from today) = 2 then 15000001 else 30000001 end))::int;
+        -- 10 M to 20 M; February is shorter: 10 M to 15 M
+        life := 10000000 + floor(random() * (case when extract(month from today) = 2 then 5000001 else 10000001 end))::int;
         -- the weakness: magic, physical or none; the resistance: the opposite of the weakness, or none
         weak := case when roll < 1.0 / 3 then 'm' when roll < 2.0 / 3 then 'p' end;
         resist := case when weak is not null and random() < 0.5 then (case when weak = 'm' then 'p' else 'm' end) end;
