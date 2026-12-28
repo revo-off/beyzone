@@ -20,7 +20,7 @@
         "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia", "mafiabey", "calinouMaia"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard", "miroirMaia", "cupidonMaia", "gGlisséMaia", "Don Maia"],
         "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia", "commentçaMaia", "thugMaia", "thugMaia2", "MaiaxolotlLeGourmand"],
-        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia", "FCMaia"]
+        "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia", "FCMaia", "mauvaisModoMaia"]
       }
     },
     {
@@ -106,6 +106,7 @@
     "ptnMaia": "Maia/commune/ptnMaia.gif",
     "tlebestMaia": "Maia/commune/tlebestMaia.gif",
     "FCMaia": "Maia/commune/FCMaia.gif",
+    "mauvaisModoMaia": "Maia/commune/mauvaisModoMaia.gif",
     "duddyHealMaia": "Duddy/legendaire/duddyHealMaia.gif",
     "duddyRoaaaarMaia": "Duddy/epic/duddyRoaaaarMaia.gif",
     "duddyQueenMaia": "Duddy/tres-rare/duddyQueenMaia.gif",

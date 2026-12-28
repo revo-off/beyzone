@@ -38,6 +38,7 @@ window.BEYZONE_RESOURCES = {
         "holyMaia.gif",
         "hydrateMaia.gif",
         "loveMaia.gif",
+        "mauvaisModoMaia.gif",
         "mdrrMaia.gif",
         "mdrrrMaia.gif",
         "miroirMaia.gif",
