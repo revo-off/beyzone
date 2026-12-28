@@ -23,6 +23,7 @@ window.BEYZONE_RESOURCES = {
         "danceMaia.gif",
         "dinguerieMaia.gif",
         "dodoMaia.gif",
+        "drillMaia.gif",
         "duddyHealMaia.gif",
         "duddyHoldupMaia.gif",
         "duddyKOMaia.gif",
