@@ -50,6 +50,10 @@
     height: 100%;
     object-fit: contain;
 }
+.raid__boss img.is-portrait {
+    object-fit: cover;
+    object-position: 50% 41%; /* the head of the Maiaxolotl, not the woman behind it nor the table */
+}
 .raid__boss:hover {
     background: #3ab548;
 }

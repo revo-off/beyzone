@@ -286,7 +286,11 @@
         const draw = () => {
             const s = state;
             host.classList.toggle("is-guest", !signedIn);
-            if (s?.raid) bossFrame.querySelector("img").src = bossImage(s.raid);
+            if (s?.raid) {
+                const picture = bossFrame.querySelector("img");
+                picture.src = bossImage(s.raid);
+                picture.classList.toggle("is-portrait", s.raid.boss === "maiaxolotl"); // (a tall photo: cropped on the head)
+            }
             phase.textContent = !signedIn ? "Connecte-toi pour participer." : phaseText(s);
             phase.classList.toggle("is-prep", signedIn && (s?.phase === "prep" || s?.phase === "fight"));
             // no raid (not started yet, or the one of the month is over): the days before the next one
