@@ -34,6 +34,7 @@
     display: none;
 }
 .raid__boss {
+    position: relative;
     display: grid;
     place-items: center;
     width: 100%;
@@ -51,6 +52,10 @@
     object-fit: contain;
 }
 .raid__boss img.is-portrait {
+    position: absolute; /* (in the frame, not in the flow: a tall photo would make the frame taller and be cut off from the top) */
+    inset: .2rem;
+    width: calc(100% - .4rem);
+    height: calc(100% - .4rem);
     object-fit: cover;
     object-position: 50% 41%; /* the head of the Maiaxolotl, not the woman behind it nor the table */
 }
