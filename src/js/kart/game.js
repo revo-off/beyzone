@@ -689,11 +689,6 @@
             const startPos = (pos / segL) | 0;
             const endPos = (startPos + N - 1) % N;
             const span = (startPos - before + N) % N;
-            // the finish line may be jumped over at full speed: every line crossed since the last image is looked at
-            const finishCrossed = () => {
-                for (let k = span === 0 ? 0 : 1; k <= span; k++) if (lines[(before + k) % N].special) return true;
-                return false;
-            };
             const passed = (car) => {
                 const gap = ((car.pos | 0) - before + N) % N;
                 return span === 0 ? gap === 0 : gap > 0 && gap <= span;
@@ -731,6 +726,10 @@
             }
             speedFx.style.opacity = inGame ? boostFx.toFixed(2) : "0";
 
+            // the finish line: looked at BEFORE the new lines are laid (they reuse the slots just passed, the finish line's too)
+            let crossedFinish = false;
+            for (let k = span === 0 ? 0 : 1; k <= span; k++) if (lines[(before + k) % N].special) crossedFinish = true;
+
             // course: the new lines at the horizon. At more than 1 line per image (a boost) several lines are crossed:
             // each one is laid out, otherwise the old line of the previous lap stays and makes a step in the road
             const count = Math.max(1, span);
@@ -754,7 +753,7 @@
             if (!inGame) {
                 speed = accelerate(speed, breaking, step);
                 speed = clamp(speed, 0, maxSpeed);
-            } else if (finishCrossed()) {
+            } else if (crossedFinish) {
                 finish(true);
             } else if (countDown <= 0) {
                 finish(false);

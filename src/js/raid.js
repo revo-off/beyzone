@@ -574,30 +574,66 @@
             return day === new Date().toLocaleDateString("fr-FR", zone) ? hour : `${day.slice(0, 5)} ${hour}`;
         };
         const mult = (e) => [e.weak && "×1,5 faiblesse", e.resist && "×0,5 résistance", e.crit && "×2 critique"].filter(Boolean);
+        // one line of detail (an action)
+        const lineOf = (e) => {
+            const title = (id) => list.byId.get(id)?.title ?? id;
+            let body;
+            if (e.kind === "boss") {
+                body = e.event === "summon"
+                    ? [h("b", {}, "Le boss invoque "), `${e.count} sbires !`]
+                    : e.event === "candy"
+                    ? [h("b", {}, "🍬 Le boss mange un bonbon : "), candyText(e),
+                       e.effect === "sleep" && e.victims?.length ? ` — ${e.victims.map((v) => `${v.player} (${title(v.card)})`).join(", ")}` : ""]
+                    : [h("b", {}, e.source === "minion" ? "Un sbire touche " : "Le boss touche "), `${e.player} : ${title(e.card)} `, h("b", {}, `−${fmt(e.damage)}`), e.dead ? " · carte morte" : ""];
+            } else {
+                body = [
+                    h("b", {}, e.player === cards.me() ? "Toi" : e.player), ` · ${title(e.card)} → ${e.target === "minion" ? "sbire" : "boss"} `,
+                    h("b", { class: e.type === "m" ? "raid-magic" : "raid-physical" }, `${fmt(e.damage)} ${e.type === "m" ? "magie" : "physique"}`),
+                    mult(e).length ? ` (${mult(e).join(", ")})` : "",
+                    e.killed ? " · sbire tué" : "",
+                ];
+            }
+            return h("div", { class: `raid-log__item raid-log__line ${e.kind === "boss" ? "is-boss" : "is-player"}${e.player === cards.me() ? " is-me" : ""}` }, h("time", {}, when(e.at)), h("p", {}, body));
+        };
+        // the summary of a group: the attacks of one player (or the actions of the boss) in one line
+        const summaryOf = (group) => {
+            const entries = group.entries;
+            if (group.boss) {
+                const hits = entries.filter((e) => e.event !== "summon" && e.event !== "candy");
+                const damage = hits.reduce((sum, e) => sum + (e.damage || 0), 0);
+                const dead = hits.filter((e) => e.dead).length;
+                const others = entries.length - hits.length;
+                return [h("b", {}, "Le boss"), ` · ${hits.length} attaque${hits.length > 1 ? "s" : ""} · `, h("b", {}, `−${fmt(damage)}`),
+                        dead ? ` · ${dead} carte${dead > 1 ? "s" : ""} morte${dead > 1 ? "s" : ""}` : "", others ? ` · ${others} événement${others > 1 ? "s" : ""}` : ""];
+            }
+            const damage = entries.reduce((sum, e) => sum + (e.damage || 0), 0);
+            const magic = entries.filter((e) => e.type === "m").reduce((sum, e) => sum + (e.damage || 0), 0);
+            const kills = entries.filter((e) => e.killed).length;
+            return [h("b", {}, group.player === cards.me() ? "Toi" : group.player), ` · ${entries.length} attaque${entries.length > 1 ? "s" : ""} · `,
+                    h("b", {}, fmt(damage)), " dégâts",
+                    magic && damage - magic ? [" (", h("span", { class: "raid-magic" }, fmt(magic)), " / ", h("span", { class: "raid-physical" }, fmt(damage - magic)), ")"] : "",
+                    kills ? ` · ${kills} sbire${kills > 1 ? "s" : ""} tué${kills > 1 ? "s" : ""}` : ""];
+        };
+        const openGroups = new Set(); // the groups unfolded by the player (kept when the list is drawn again)
         const drawLog = () => {
             const key = `${state.log[0]?.id}|${state.log.length}`;
             if (key === logKey) return;
             logKey = key;
-            const title = (id) => list.byId.get(id)?.title ?? id;
+            // the newest first: a group appears where its latest action is
+            const groups = new Map();
+            for (const e of state.log) {
+                const id = e.kind === "boss" ? "@boss" : e.player;
+                if (!groups.has(id)) groups.set(id, { id, boss: e.kind === "boss", player: e.player, entries: [] });
+                groups.get(id).entries.push(e);
+            }
             logList.replaceChildren(
-                ...state.log.map((e) => {
-                    let body;
-                    if (e.kind === "boss") {
-                        body = e.event === "summon"
-                            ? [h("b", {}, "Le boss invoque "), `${e.count} sbires !`]
-                            : e.event === "candy"
-                            ? [h("b", {}, "🍬 Le boss mange un bonbon : "), candyText(e),
-                               e.effect === "sleep" && e.victims?.length ? ` — ${e.victims.map((v) => `${v.player} (${title(v.card)})`).join(", ")}` : ""]
-                            : [h("b", {}, e.source === "minion" ? "Un sbire touche " : "Le boss touche "), `${e.player} : ${title(e.card)} `, h("b", {}, `−${fmt(e.damage)}`), e.dead ? " · carte morte" : ""];
-                    } else {
-                        body = [
-                            h("b", {}, e.player === cards.me() ? "Toi" : e.player), ` · ${title(e.card)} → ${e.target === "minion" ? "sbire" : "boss"} `,
-                            h("b", { class: e.type === "m" ? "raid-magic" : "raid-physical" }, `${fmt(e.damage)} ${e.type === "m" ? "magie" : "physique"}`),
-                            mult(e).length ? ` (${mult(e).join(", ")})` : "",
-                            e.killed ? " · sbire tué" : "",
-                        ];
-                    }
-                    return h("div", { class: `raid-log__item ${e.kind === "boss" ? "is-boss" : "is-player"}${e.player === cards.me() ? " is-me" : ""}` }, h("time", {}, when(e.at)), h("p", {}, body));
+                ...[...groups.values()].map((group) => {
+                    const sum = h("summary", { class: `raid-log__item raid-log__sum ${group.boss ? "is-boss" : "is-player"}${group.player === cards.me() && !group.boss ? " is-me" : ""}` },
+                        h("time", {}, when(group.entries[0].at)), h("p", {}, summaryOf(group)));
+                    const details = h("details", { class: "raid-log__group" }, sum, ...group.entries.map(lineOf));
+                    details.open = openGroups.has(group.id);
+                    details.addEventListener("toggle", () => (details.open ? openGroups.add(group.id) : openGroups.delete(group.id)));
+                    return details;
                 }),
                 ...(state.log.length ? [] : [h("p", { class: "raid-log__empty" }, "Aucune action pour le moment.")])
             );

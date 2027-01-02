@@ -1032,3 +1032,12 @@ html.is-xmas .raid-log__item .raid-magic { color: #1d4fc4; }
 .xp-raid-host.is-closing .raid__boss img { filter: grayscale(.4); }
 
 .raid__stamp span { rotate: -18deg; }
+
+/* ---------- Journal: one folded group per player, the detail of the actions unfolds on a click ---------- */
+.raid-log__group { display: flex; flex-direction: column; gap: .2rem; }
+.raid-log__sum { cursor: pointer; list-style: none; align-items: baseline; }
+.raid-log__sum::-webkit-details-marker { display: none; }
+.raid-log__sum p { flex: 1; }
+.raid-log__sum::after { content: "▸"; flex: none; opacity: .7; }
+.raid-log__group[open] > .raid-log__sum::after { content: "▾"; }
+.raid-log__line { margin-left: .8rem; font-size: .9em; }
