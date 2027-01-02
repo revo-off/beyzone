@@ -50,8 +50,8 @@
     const pct = (n) => `${Math.round(n * 100)} %`;
     // the candies of Maiaxolotl: the effect, in words (a log entry, or the one of the day)
     const candyText = (e) => ({
-        heal: `soin de ${fmt(e.amount ?? 0)} PV (15 % des ${fmt(e.taken ?? 0)} dégâts subis la veille)`,
-        resist: `+10 % de résistance ${e.kind === "m" ? "magique" : "physique"} (total : ${pct(e.total ?? 0.1)})`,
+        heal: `soin de ${fmt(e.amount ?? 0)} PV (5 % des ${fmt(e.taken ?? 0)} dégâts subis la veille)`,
+        resist: `+5 % de résistance ${e.kind === "m" ? "magique" : "physique"} (total : ${pct(e.total ?? 0.05)})`,
         rage: "dégâts du boss ×1,5 aujourd'hui",
         extra: "une attaque de plus aujourd'hui (4 au lieu de 3)",
         sleep: "une carte endormie par joueur aujourd'hui",
@@ -124,7 +124,7 @@
                         raid.resistance ? [h("span", { class: raid.resistance === "m" ? "raid-magic" : "raid-physical" }, KIND[raid.resistance]), " (dégâts ×0,5 avec une carte de ce type)."] : "aucune."),
                     raid.boss === CLOWN
                         ? h("li", {}, h("b", {}, "Sbires : "), `chaque jour de combat, le boss en invoque 2 (${fmt(MINION.hp)} PV, ${fmt(MINION.damage)} de dégâts par jour chacun). Il faut tous les tuer avant de pouvoir blesser le boss.`)
-                        : h("li", {}, h("b", {}, "Bonbons : "), "chaque soir, le boss mange un bonbon au hasard : soin de 15 % des dégâts subis la veille, +10 % de résistance (cumulable) contre la magie ou le physique, dégâts ×1,5, une attaque de plus, ou une carte endormie par joueur.",
+                        : h("li", {}, h("b", {}, "Bonbons : "), "chaque soir, le boss mange un bonbon au hasard : soin de 5 % des dégâts subis la veille, +5 % de résistance (cumulable) contre la magie ou le physique, dégâts ×1,5, une attaque de plus, ou une carte endormie par joueur.",
                             (raid.resistM > 0 || raid.resistP > 0) && ` Résistances gagnées : magie ${pct(raid.resistM)}, physique ${pct(raid.resistP)}.`,
                             raid.candy && ` Bonbon du jour : ${candyText(raid.candy)}.`),
                     h("li", {}, h("b", {}, "Coup critique : "), "dégâts ×2. ",

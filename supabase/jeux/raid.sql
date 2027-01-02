@@ -9,8 +9,8 @@
 --     summons 2 minions (20 000 hit points, 5 000 damage a day) that must die before the boss can be hurt. After the 5 days of
 --     preparation, nobody can change his cards or join the raid any more.
 --   * two bosses, drawn at random with the raid: "maiaclown" (2 minions a day) and "maiaxolotl" (Maiaxolotl le Gourmand: no minions,
---     but at the end of each day of the fight it eats a candy that gives it, for the next day, one of: a heal of 15 % of the damage
---     it took the day before, +10 % of resistance (cumulative, 50 % at most) against magic or physical, damage x1.5, one more attack, or a
+--     but at the end of each day of the fight it eats a candy that gives it, for the next day, one of: a heal of 5 % of the damage
+--     it took the day before, +5 % of resistance (cumulative, 30 % at most) against magic or physical, damage x1.5, one more attack, or a
 --     sleeping card (one random card of each player cannot attack).
 --   * each card of a player attacks once a day (the damage of the card, x1.5 on the weakness, x2 on a critical hit:
 --     the chance depends on the rarity, config "rarities" > "crit"). The team can only be chosen during the days of preparation.
@@ -50,7 +50,7 @@ create table if not exists public.raids (
 -- (a raid made before the resistances and the null weakness)
 alter table public.raids add column if not exists resistance text check (resistance in ('m', 'p'));
 alter table public.raids alter column weakness drop not null;
--- (the candies of Maiaxolotl: the effect of the day, and the resistances won, cumulative: 0.1 = 10 % less damage)
+-- (the candies of Maiaxolotl: the effect of the day, and the resistances won, cumulative: 0.05 = 5 % less damage)
 alter table public.raids add column if not exists candy jsonb;
 alter table public.raids add column if not exists resist_m numeric not null default 0;
 alter table public.raids add column if not exists resist_p numeric not null default 0;
@@ -245,14 +245,14 @@ begin
         from public.raid_log l
         where l.raid = rid and l.kind = 'player' and l.info ->> 'target' = 'boss'
           and (l.at at time zone 'Europe/Paris')::date = day - 1;
-        heal := least(round(taken * 0.15), r.max_hp - r.hp);
+        heal := least(round(taken * 0.05), r.max_hp - r.hp);
         update public.raids set hp = hp + heal where id = rid;
         info := jsonb_build_object('taken', taken, 'amount', heal);
     elsif effect = 'resist' then
         kind := case when random() < 0.5 then 'm' else 'p' end;
         update public.raids
-        set resist_m = least(0.5, resist_m + case when kind = 'm' then 0.1 else 0 end),
-            resist_p = least(0.5, resist_p + case when kind = 'p' then 0.1 else 0 end)
+        set resist_m = least(0.3, resist_m + case when kind = 'm' then 0.05 else 0 end),
+            resist_p = least(0.3, resist_p + case when kind = 'p' then 0.05 else 0 end)
         where id = rid returning * into r;
         info := jsonb_build_object('kind', kind, 'total', case when kind = 'm' then r.resist_m else r.resist_p end);
     elsif effect = 'rage' then
