@@ -14,6 +14,7 @@ window.BEYZONE_RESOURCES = {
         "67Maia.gif",
         "abrisMaia.gif",
         "AbsoluteMaia.gif",
+        "actuallyMaia.gif",
         "baldMaia.gif",
         "boule2feuMaia.gif",
         "calinouMaia.gif",
