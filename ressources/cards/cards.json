@@ -19,7 +19,7 @@
         "legendaire": ["boule2feuMaia", "holyMaia", "loveMaia", "Tableau Maia"],
         "epic": ["scubaMaia", "danceMaia", "rageMaia", "baldMaia", "mafiabey", "calinouMaia"],
         "tres-rare": ["flashMaia", "vouvouvouvouMaia", "pleurMaia", "MaiaCanard", "miroirMaia", "cupidonMaia", "gGlisséMaia", "Don Maia"],
-        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia", "commentçaMaia", "thugMaia", "thugMaia2", "MaiaxolotlLeGourmand"],
+        "rare": ["AbsoluteMaia", "euhMaia", "67Maia", "pouceMaia", "souffleCoeurMaia", "dodoMaia", "abrisMaia", "FCHeartMaia", "commentçaMaia", "thugMaia", "thugMaia2", "MaiaxolotlLeGourmand", "actuallyMaia"],
         "commune": ["pioupiouMaia", "peurMaia", "oupsiMaia", "noMaia", "mdrrrMaia", "mdrrMaia", "hydrateMaia", "fuckMaia", "scubaMaia2", "choqueMaia", "dinguerieMaia", "helloMaia", "ptnMaia", "tlebestMaia", "FCMaia", "mauvaisModoMaia", "drillMaia", "petMaia"]
       }
     },
@@ -91,6 +91,7 @@
     "thugMaia": "Maia/rare/thugMaia.gif",
     "thugMaia2": "Maia/rare/thugMaia2.gif",
     "MaiaxolotlLeGourmand": "Maia/rare/MaiaxolotlLeGourmand.png",
+    "actuallyMaia": "Maia/rare/actuallyMaia.gif",
     "pioupiouMaia": "Maia/commune/pioupiouMaia.gif",
     "peurMaia": "Maia/commune/peurMaia.gif",
     "oupsiMaia": "Maia/commune/oupsiMaia.gif",
